@@ -1,7 +1,7 @@
 # Status
 
 _What is in flight. Layer 4: volatile, rewritten freely; GitHub issues are the source of truth for tasks, this file is
-the index an agent reads first._ Updated: 2026-11-27
+the index an agent reads first._ Updated: 2026-11-29
 
 ## Current focus
 
@@ -12,8 +12,8 @@ barrier options #80).
 
 | Item | Branch | Issue | Next step |
 |:--|:--|:--|:--|
-| TaylorSeries `JetSpace` | `master` | #91 #90 | CI green, patch release 0.8.2, tag |
-| `blsimpv` under Reactant: Let's Be Rational through `@lbr_branch`/`householder_iterations`, traced by the extension; derivatives by the implicit function theorem (D-010) | `reactant-blsimpv` | #92 | merge, release 0.8.2 with the TaylorSeries changes; then report Enzyme forward mode (`active_reg_inner(::TypeVar)`) on the traced solver |
+| TaylorSeries `JetSpace` | `master` | #91 #90 | in 0.8.2 |
+| `blsimpv` under Reactant: Let's Be Rational through `@lbr_branch`/`householder_iterations`, traced by the extension; derivatives by the implicit function theorem (D-010) | `master` (9696a80), 0.8.2 | #92 | registration of 0.8.2 on General; then report Enzyme forward mode (`active_reg_inner(::TypeVar)`) on the traced solver |
 
 ## Known issues
 
