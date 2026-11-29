@@ -6,14 +6,14 @@ the index an agent reads first._ Updated: 2026-11-29
 ## Current focus
 
 A traced call/put flag under Reactant (#93, for FinancialCalibrator's out-of-the-money smiles): the flag is untyped in
-every signature, `call_put_sign(::Bool)` checks it (D-011), branch `traced-flag`. Last release 0.8.2 (2026-11-29,
-`blsimpv` under Reactant #92, TaylorSeries `JetSpace` #91 #90).
+every signature, `call_put_sign(::Bool)` checks it (D-011), merged d432f29, released 0.8.3 (2026-11-29). Before: 0.8.2
+(`blsimpv` under Reactant #92, TaylorSeries `JetSpace` #91 #90).
 
 ## Active work
 
 | Item | Branch | Issue | Next step |
 |:--|:--|:--|:--|
-| Traced call/put flag: `call_put_sign(::TracedRNumber{Bool})` in the Reactant extension, `::Bool` dropped elsewhere except the AD rules (D-011) | `traced-flag` | #93 | bit-identical to master (7498 values); test/reactant Linux CPU; timings master vs branch (CPU, CUDA, AD); CUDA Reactant run; merge, release 0.8.3 |
+| Traced call/put flag (D-011) | `master` (d432f29), 0.8.3 | #93 | done; FinancialMonteCarlo #91 and FinancialCalibrator's closed forms under Reactant next |
 | `blsimpv` under Reactant: Let's Be Rational through `@lbr_branch`/`householder_iterations`, traced by the extension; derivatives by the implicit function theorem (D-010) | `master` (9696a80), released 0.8.2 | #92 (closed) | done; Enzyme forward mode on the traced solver waits on EnzymeAD/Reactant.jl#3853 |
 
 ## Known issues
