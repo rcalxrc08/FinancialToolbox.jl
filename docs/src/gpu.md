@@ -239,4 +239,5 @@ What differs from the concrete numbers (Reactant 0.2.309):
 - On Windows the XLA CPU compiler cannot link the barrier prices and the implied volatility
   ([EnzymeAD/Reactant.jl#3848](https://github.com/EnzymeAD/Reactant.jl/issues/3848)); Linux, CPU and CUDA, compile
   them.
-- Enzyme's forward mode does not differentiate the compiled implied volatility yet (reverse mode does).
+- Enzyme's forward mode does not differentiate the compiled implied volatility yet (reverse mode does,
+  [EnzymeAD/Reactant.jl#3853](https://github.com/EnzymeAD/Reactant.jl/issues/3853)).

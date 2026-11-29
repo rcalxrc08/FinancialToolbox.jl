@@ -29,7 +29,7 @@ Upstream workarounds (cite issue and version; recheck on every upstream release,
 | `@test_broken` Enzyme `blsimpv` in CUDA kernels | EnzymeAD/Enzyme.jl#3962 | Enzyme 0.13 | 2026-11-19 |
 | `@test_broken` Reactant barrier prices and `blsimpv` on Windows (`___chkstk_ms` not found by the XLA CPU JIT) | EnzymeAD/Reactant.jl#3848 | Reactant 0.2.309 (Reactant_jll 0.0.447) | 2026-11-29 |
 | traced `blsimpv` tolerances (1e-11 Float64, 1e-3 Float32) and the Float32 range `σ√T < 10` in `test/reactant` | EnzymeAD/Reactant.jl#3850 (`erfcx` as `exp(x²)·erfc(x)`, `erfc` ~500 ulp) | Reactant 0.2.309 | 2026-11-29 |
-| `@test_broken` Enzyme forward mode on the traced `blsimpv` (`active_reg_inner(::TypeVar)`) | not reported yet | Reactant 0.2.309, Enzyme 0.13.220 | 2026-11-29 |
+| `@test_broken` Enzyme forward mode on the traced `blsimpv` (`active_reg_inner(::TypeVar)`, any `@trace if` in a broadcast) | EnzymeAD/Reactant.jl#3853 | Reactant 0.2.309, Enzyme 0.13.220 | 2026-11-29 |
 | branch-free code, `promote` instead of `oftype`, Zygote benchmarks without splats | FluxML/Zygote.jl#1736, #1751 (open); #1752, #1754 fixed in Zygote 0.7.19 (reported 2026-11-19 from FinancialCalibrator#39) | Zygote 0.7.19 | 2026-11-22 |
 
 Resolved: TaylorDiff 0.3.6 (2026-11-12) fixed its `erfc` and the precompilation with ChainRules 1.74.11

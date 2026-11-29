@@ -139,7 +139,7 @@ end
             dσ_dK = [-(call_price(K[i] + h, T[i], σ[i]) - call_price(K[i] - h, T[i], σ[i])) / (2h) / vega(K[i], T[i], σ[i]) for i in eachindex(K)]
             @test Array(@jit(Enzyme.gradient(Reverse, sum_of_implied_vols_strike, Kr, Const(pr), Const(Tr)))[1])[well_determined] ≈ dσ_dK[well_determined] rtol = 1e-6
             # Enzyme forward mode on the traced solver: MethodError in Enzyme's activity analysis, active_reg_inner(::TypeVar, …)
-            # (Reactant 0.2.309, Enzyme 0.13.220), to be reported; reverse mode works
+            # for any @trace if in a broadcast (EnzymeAD/Reactant.jl#3853, Reactant 0.2.309, Enzyme 0.13.220); reverse mode works
             tangent = Reactant.to_rarray(Float64.(well_determined))
             @test_broken only(@jit(Enzyme.autodiff(Forward, sum_of_implied_vols, Duplicated(pr, tangent), Const(Kr), Const(Tr)))) ≈ sum(inv.(vega.(K, T, σ))[well_determined]) rtol = 1e-12
         end
