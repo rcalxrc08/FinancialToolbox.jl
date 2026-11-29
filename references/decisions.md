@@ -80,3 +80,19 @@ _Architecture decisions, oldest first. Append; a reversed decision gets a new en
   `ifelse` on a scalar flag stays ~4x a sign weight. Mooncake and Enzyme never cared.
 - **Consequences:** the tests require Zygote 0.7.19; rule in `CLAUDE.md`, `conventions.md`.
 - **Status:** active
+
+## D-010 (2026-11-29) Let's Be Rational branches through `lbr_if`, traced by the Reactant extension
+
+- **Decision:** every value branch of the solver is `@lbr_branch(cond, a, b)` (`lbr_if(cond, () -> a, () -> b)`, the
+  closures `@inline`), every Householder loop `householder_iterations(step, s, N, tol)`; plain `if`/`while` for every
+  number type with values. `FinancialToolboxReactantExt` overrides them for traced numbers (`Reactant.@trace if`, N steps
+  that keep the converged value) and computes the derivatives of `blsimpv` by the implicit function theorem
+  (`σ + (r - r̄)/vega` on a solve without derivatives). No ReactantCore dependency.
+- **Why:** one solver for every backend instead of a second one for XLA (#92). Measured against `master` in one
+  process: bit-identical on 2640 points (Float64, Float32, Float16, BigFloat), CPU and CUDA timings 0.987-1.005, every
+  AD backend within the noise. Differentiating the traced solver took more than 25 minutes and 7 GB to compile; the
+  implicit-function form ~30 s and matches 1/vega to 1e-14.
+- **Consequences:** no `if`/`&&`/`while` on a value in the solver (`src/04_implied_volatility/CONTEXT.md`); XLA's
+  special functions limit the traced accuracy (EnzymeAD/Reactant.jl#3850); Windows cannot link the traced solver
+  (EnzymeAD/Reactant.jl#3848).
+- **Status:** active

@@ -28,7 +28,7 @@ How the suite is organized, how to run a part of it, what CI runs.
 | `gpu/gpu_suite.jl` | the GPU suite shared with CUDA |
 | `cuda/runtests.jl` | the GPU suite on CUDA, locally only |
 | `cuda/ad_suite.jl` | ForwardDiff, DualNumbers, Zygote, Mooncake, TaylorDiff, Enzyme in kernels |
-| `reactant/runtests.jl` | prices, Greeks and Enzyme derivatives compiled by Reactant against plain Julia, locally only (`blsimpv` `@test_broken`, #92) |
+| `reactant/runtests.jl` | prices, Greeks, `blsimpv` (a grid across the branches, Float64 and Float32, calls and puts) and Enzyme derivatives compiled by Reactant against plain Julia, locally only; Windows `@test_broken` for barriers and `blsimpv` (Reactant#3848) |
 | `aqua.jl` | Aqua |
 | `context.jl` | the context layers follow the code |
 | `references/testing.md` | the reference values and their sources, the layout rules |
