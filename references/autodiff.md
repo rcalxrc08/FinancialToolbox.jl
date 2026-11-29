@@ -28,8 +28,11 @@ _What each backend needs and why._ (Layer 3 reference.)
 - Symbolics: `domain_value(::Num)` is `nothing` (no check); `blimpv` is a registered symbolic function with its
   derivative; derivatives are not simplified in tests (slow).
 - Reactant (XLA): `domain_value(::TracedRNumber)` is `nothing`, as for Symbolics: the checks would branch on traced
-  values. Enzyme differentiates the compiled prices (reverse and forward). `blsimpv` does not compile: Let's Be
-  Rational branches on values and loops until convergence (#92).
+  values. Enzyme differentiates the compiled prices (reverse and forward). `blsimpv` compiles with Let's Be Rational
+  traced (D-010); its derivatives by the implicit function theorem: the solver runs on inputs whose derivatives are
+  ignored (`Reactant.Ops.ignore_derivatives`) and the result is `σ + (r - r̄)/vega`, `r = price - blprice(σ)` (value σ,
+  derivative `dr/vega`). Differentiating the traced solver instead took more than 25 minutes and 7 GB to compile; this
+  compiles in ~30 s. Forward mode fails in Enzyme's activity analysis (`active_reg_inner(::TypeVar)`), reverse works.
 - Complex numbers: complex step through the whole code; the implied volatility by Newton (analytic continuation).
 - Zygote and branches: see `conventions.md` and the upstream issues in `dependencies.md` (FluxML/Zygote.jl#1736, #1751;
   #1752 and #1754 fixed in Zygote 0.7.19, which the tests require: a branch now costs Zygote no more than a select, D-005).

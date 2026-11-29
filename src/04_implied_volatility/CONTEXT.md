@@ -21,6 +21,10 @@ implicit function theorem.
 - `blimpv_impl` dispatches on `promote_type` of the inputs (a type, not a value): real floats run the domain checks and
   the solver, `Complex` runs Newton from the real solution (analytic continuation), extensions add their number types.
 - Solver constants stay `@irrational` (exact for `BigFloat`, no promotion for `Float32`).
+- Every branch on a value in Let's Be Rational is `@lbr_branch(cond, a, b)` and every iteration `householder_iterations`
+  (plain `if`/`while` here, traced by the Reactant extension, D-010): no `if`, `&&`, `||` or `while` on a value in the
+  solver. Names assigned inside a branch must not exist outside it (closures box them); helpers called in branches stay
+  `@inline` (a non-inlined closure costs 20% on CUDA in Float32). Check with the timing script of D-010 against `master`.
 
 ## Outputs
 

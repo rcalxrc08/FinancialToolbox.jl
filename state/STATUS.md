@@ -13,12 +13,14 @@ barrier options #80).
 | Item | Branch | Issue | Next step |
 |:--|:--|:--|:--|
 | TaylorSeries `JetSpace` | `master` | #91 #90 | CI green, patch release 0.8.2, tag |
-| Reactant extension (`domain_value(::TracedRNumber)`) | `master` | #92 | `blsimpv` under Reactant: `@trace` if/while/for work inside broadcasts (2026-11-27 probe), gradients only through `@trace for`; decided 2026-11-27: no ReactantCore dependency, `blimpv_impl(::Type{<:TracedRNumber})` in the extension (Reactant's `@trace`, fixed Householder steps; gradients through `@trace for` only) |
+| `blsimpv` under Reactant: Let's Be Rational through `@lbr_branch`/`householder_iterations`, traced by the extension; derivatives by the implicit function theorem (D-010) | `reactant-blsimpv` | #92 | merge, release 0.8.2 with the TaylorSeries changes; then report Enzyme forward mode (`active_reg_inner(::TypeVar)`) on the traced solver |
 
 ## Known issues
 
 | Issue | Symptom | Workaround |
 |:--|:--|:--|
+| EnzymeAD/Reactant.jl#3850 (Reactant 0.2.309) | `erfcx` = `exp(x²)·erfc(x)`: `NaN` above 26.65 (Float64), 9.42 (Float32); `erfc` up to ~500 ulp in the tail | traced `blsimpv` agrees with the concrete one to ~1e-12 (Float64), 1e-3 (Float32) where σ is well determined; documented in `docs/src/gpu.md` |
+| Enzyme forward mode on the traced `blsimpv` (Reactant 0.2.309, Enzyme 0.13.220) | `MethodError: active_reg_inner(::TypeVar, …)`; reverse mode works | `@test_broken` in `test/reactant/runtests.jl`; to report with an MWE |
 | EnzymeAD/Enzyme.jl#3962 | Enzyme custom rules miss CUDA device overrides: `blsimpv` not differentiable with Enzyme in kernels | `@test_broken` in `test/cuda/ad_suite.jl` |
 | EnzymeAD/Reactant.jl#3848 (Reactant 0.2.309) | barrier prices fail to link, `Symbols not found: [ ___chkstk_ms ]` | `@test_broken` on Windows in `test/reactant/runtests.jl`; Linux CPU and CUDA pass |
 | JuliaDiff/ForwardDiff.jl#759 | ForwardDiff `gradient`/`jacobian` on GPU arrays | broadcast `ForwardDiff.derivative` |

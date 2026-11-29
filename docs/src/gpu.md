@@ -215,5 +215,28 @@ total(σ, K) = sum(prices(σ, K))
 @jit Enzyme.gradient(Reverse, total, σ, Const(K))     # the vegas
 ```
 
-`blsimpv` does not compile yet: Let's Be Rational branches on values, which XLA cannot express element by element
-([#92](https://github.com/rcalxrc08/FinancialToolbox.jl/issues/92)).
+`blsimpv` and `blkimpv` compile too, with the same solver (Let's Be Rational): its branches become conditionals of the
+XLA program, its Householder iterations a fixed number of steps that keep the converged value. Their derivatives
+come from the implicit function theorem, as on the other backends (`dσ/dprice = 1/vega`): the solver itself is not
+differentiated.
+
+```julia
+price = Reactant.to_rarray(blsprice.(S0, collect(range(70.0, 140.0, length = 10^6)), r, T, 0.2, d))
+vols(price, K) = blsimpv.(S0, K, r, T, price, d)
+@jit vols(price, K)
+total_vol(price, K) = sum(vols(price, K))
+@jit Enzyme.gradient(Reverse, total_vol, price, Const(K))       # 1 ./ vega
+```
+
+What differs from the concrete numbers (Reactant 0.2.309):
+
+- Accuracy: XLA's `erfc` is less accurate in the tails (up to ~500 ulp) and `erfcx` overflows to `NaN` above 26.65
+  in Float64 and 9.42 in Float32
+  ([EnzymeAD/Reactant.jl#3850](https://github.com/EnzymeAD/Reactant.jl/issues/3850)). Where the implied volatility is
+  well determined it agrees with the one of the concrete numbers to about `1e-12` in Float64 and `1e-3` in Float32;
+  Float32 on CUDA can give `NaN` for `σ√T` around 20.
+- XLA on the CPU flushes subnormal numbers to zero: a Float32 price below `floatmin(Float32)` gives `σ = 0`.
+- On Windows the XLA CPU compiler cannot link the barrier prices and the implied volatility
+  ([EnzymeAD/Reactant.jl#3848](https://github.com/EnzymeAD/Reactant.jl/issues/3848)); Linux, CPU and CUDA, compile
+  them.
+- Enzyme's forward mode does not differentiate the compiled implied volatility yet (reverse mode does).
