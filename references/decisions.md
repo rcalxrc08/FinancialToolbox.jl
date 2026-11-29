@@ -94,7 +94,9 @@ _Architecture decisions, oldest first. Append; a reversed decision gets a new en
   implicit-function form ~30 s and matches 1/vega to 1e-14.
 - **Consequences:** no `if`/`&&`/`while` on a value in the solver (`src/04_implied_volatility/CONTEXT.md`); XLA's
   special functions limit the traced accuracy (EnzymeAD/Reactant.jl#3850); Windows cannot link the traced solver
-  (EnzymeAD/Reactant.jl#3848).
+  (EnzymeAD/Reactant.jl#3848). The conditionals cost speed (CPU 1.8x slower than the concrete numbers per quote at
+  10⁴; MX150 GPU 0.3 ms per quote); selects for both (2026-11-29, measured) are 6-16x faster on that GPU but
+  1.4-4.8x slower on the CPU, rejected: choosing per backend at trace time is fragile.
 - **Status:** active
 
 ## D-011 (2026-11-29) The call/put flag is untyped, `call_put_sign(::Bool)` checks it

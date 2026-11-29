@@ -252,3 +252,9 @@ What differs from the concrete numbers (Reactant 0.2.309):
   them.
 - Enzyme's forward mode does not differentiate the compiled implied volatility yet (reverse mode does,
   [EnzymeAD/Reactant.jl#3853](https://github.com/EnzymeAD/Reactant.jl/issues/3853)).
+- Speed of the implied volatility: the solver's branches are XLA conditionals, slower per quote than the concrete
+  numbers (Linux, Reactant 0.2.309, Float64): on the CPU 0.5 ms for 100 quotes, 6.7 ms for 10⁴, 0.62 s for 10⁶
+  (concrete 40 μs, 3.8 ms, 0.37 s); on an MX150 GPU 30 ms for 100 quotes and 2.9 s for 10⁴. Computing both sides
+  of every branch instead (selects) is 6-16 times faster on that GPU but 1.4-4.8 times slower on the CPU, so the
+  conditionals stay. The prices have no conditionals: on the CPU 6.4 ms for 10⁶ quotes (concrete 0.10 s), on the
+  GPU 19 ms.
