@@ -47,6 +47,9 @@ Every function is generic in the number type:
   [TaylorSeries](https://github.com/JuliaDiff/TaylorSeries.jl), [TaylorDiff](https://github.com/JuliaDiff/TaylorDiff.jl),
   [Dual Numbers](https://github.com/JuliaDiff/DualNumbers.jl), [HyperDual Numbers](https://github.com/JuliaDiff/HyperDualNumbers.jl).
 - Symbolic computations with [Symbolics](https://github.com/JuliaSymbolics/Symbolics.jl).
+- GPU broadcasts over `CuArray`s ([CUDA.jl](https://github.com/JuliaGPU/CUDA.jl)), and XLA programs with [Reactant](https://github.com/EnzymeAD/Reactant.jl):
+  every exported function compiles with traced numbers and traced call/put flags (one per strike), on the CPU and CUDA,
+  differentiated by Enzyme (see the [documentation](https://rcalxrc08.github.io/FinancialToolbox.jl/gpu/#Reactant-(XLA))).
 
 The implied volatility is never differentiated through the numerical solver: its derivatives are defined analytically via the
 implicit function theorem, $\partial_\theta \sigma = -\partial_\theta f / \partial_\sigma f$ where $f$ is the Black and Scholes price

@@ -11,7 +11,7 @@ to a single GPU kernel, with no scalar indexing. Every option of a smile, a surf
 in parallel.
 
 ```@raw html
-<div class="fc-meta"><span>CUDA</span><span>Zygote</span><span>calibration</span><span>implicit function theorem</span><span class="is-live">computed at build time</span></div>
+<div class="fc-meta"><span>CUDA</span><span>Reactant</span><span>Zygote</span><span>calibration</span><span>implicit function theorem</span><span class="is-live">computed at build time</span></div>
 <nav class="fc-toc">
 <a href="#Automatic-differentiation-on-the-GPU"><b>01</b>Automatic differentiation on the GPU</a>
 <a href="#A-calibration"><b>02</b>A calibration</a>
@@ -200,9 +200,10 @@ about 100 μs on this machine, is comparable to the work: there the CPU is as fa
 
 ## Reactant (XLA)
 
-The prices, the Greeks and the barrier options also compile with [Reactant.jl](https://github.com/EnzymeAD/Reactant.jl),
-which traces a Julia function into an XLA program for the CPU, CUDA or TPUs, and Enzyme differentiates the compiled
-program. The domain checks are skipped on traced values (they are checked on concrete ones):
+Every exported function compiles with [Reactant.jl](https://github.com/EnzymeAD/Reactant.jl), which traces a Julia
+function into an XLA program for the CPU, CUDA or TPUs, and Enzyme differentiates the compiled program: the prices, the
+Greeks, the barrier options and the implied volatilities, with traced numbers and a traced call/put flag (one per
+strike), in Float64 and Float32. The domain checks are skipped on traced values (they are checked on concrete ones):
 
 ```julia
 using FinancialToolbox, Reactant, Enzyme
@@ -226,6 +227,16 @@ vols(price, K) = blsimpv.(S0, K, r, T, price, d)
 @jit vols(price, K)
 total_vol(price, K) = sum(vols(price, K))
 @jit Enzyme.gradient(Reverse, total_vol, price, Const(K))       # 1 ./ vega
+```
+
+The call/put flag can be traced too, one per strike, e.g. out-of-the-money quotes (puts below the forward, calls above):
+
+```julia
+Kc = collect(range(70.0, 140.0, length = 10^6))
+flags = Kc .>= S0 * exp((r - d) * T)
+otm = Reactant.to_rarray(blsprice.(S0, Kc, r, T, 0.2, d, flags))
+otm_vols(price, K, flag) = blsimpv.(S0, K, r, T, price, d, flag)
+@jit otm_vols(otm, K, Reactant.to_rarray(flags))
 ```
 
 What differs from the concrete numbers (Reactant 0.2.309):

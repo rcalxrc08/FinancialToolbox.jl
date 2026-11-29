@@ -96,3 +96,18 @@ _Architecture decisions, oldest first. Append; a reversed decision gets a new en
   special functions limit the traced accuracy (EnzymeAD/Reactant.jl#3850); Windows cannot link the traced solver
   (EnzymeAD/Reactant.jl#3848).
 - **Status:** active
+
+## D-011 (2026-11-29) The call/put flag is untyped, `call_put_sign(::Bool)` checks it
+
+- **Decision:** no signature types the flag (`FlagIsCall = true`, public and internal); `call_put_sign(::Bool)` is its
+  type check, and every function goes through it (the Greeks that ignore the flag and `blimpv` call it once). The AD
+  rules keep `FlagIsCall::Bool`. The Reactant extension adds `call_put_sign(::TracedRNumber{Bool})`, a select, so a
+  traced flag (one per strike) compiles; the price bound of `blimpv_impl` is a `check_positive`, skipped on traced values.
+- **Why:** a flag per strike in a Reactant broadcast is a traced `Bool` (#93, for FinancialCalibrator's out-of-the-money
+  smiles). Loosening the flag to `Number` was rejected (the check of the API is kept), and so were internal `*_impl`
+  functions per public one (too many new functions). Measured against `master`: 7498 values bit-identical (every function
+  with a flag, Float64, Float32, Float16, BigFloat, ComplexF64), a flag of another type still a `MethodError`.
+- **Consequences:** a new function with a flag calls `call_put_sign` (directly or through `blprice_impl`); never
+  `::Bool` on a flag outside `call_put_sign` and the AD rules.
+- **Status:** active
+

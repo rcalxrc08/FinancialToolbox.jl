@@ -455,8 +455,8 @@ end
 
 # In the money options are mapped to out of the money ones (price - intrinsic is the price of the opposite option)
 # Inputs of different types (e.g. Float16 with an Int strike, whose sqrt is a Float64) are promoted to a common type
-blimpv_lets_be_rational(F, K, T, price, FlagIsCall::Bool, xtol::Real, niter::Integer) = blimpv_lets_be_rational_promoted(promote(F, K, T, price)..., FlagIsCall, xtol, niter)
-function blimpv_lets_be_rational_promoted(F, K, T, price, FlagIsCall::Bool, ::Real, niter::Integer)
+blimpv_lets_be_rational(F, K, T, price, FlagIsCall, xtol::Real, niter::Integer) = blimpv_lets_be_rational_promoted(promote(F, K, T, price)..., FlagIsCall, xtol, niter)
+function blimpv_lets_be_rational_promoted(F, K, T, price, FlagIsCall, ::Real, niter::Integer)
     intrinsic = ifelse(FlagIsCall, F - K, K - F)
     β = (@lbr_branch(intrinsic > 0, price - intrinsic, price)) / (sqrt(F) * sqrt(K))
     σ = lets_be_rational(β, -abs(log(F / K)), niter) / sqrt(T)
@@ -467,6 +467,6 @@ end
 # Float16 is solved in Float32: some approximations of the solver return Float64 for Float16 arguments, which made
 # their types unstable (runtime dispatch, allocations), erfinv of SpecialFunctions was wrong for Float16 before 2.9.2
 # (JuliaMath/SpecialFunctions.jl#571), and CPUs emulate Float16 arithmetic through Float32 anyway.
-function blimpv_lets_be_rational_promoted(F::Float16, K::Float16, T::Float16, price::Float16, FlagIsCall::Bool, xtol::Real, niter::Integer)
+function blimpv_lets_be_rational_promoted(F::Float16, K::Float16, T::Float16, price::Float16, FlagIsCall, xtol::Real, niter::Integer)
     return Float16(blimpv_lets_be_rational_promoted(Float32(F), Float32(K), Float32(T), Float32(price), FlagIsCall, xtol, niter))
 end
