@@ -4,9 +4,8 @@ function blimpv_impl(::Type{<:AbstractFloat}, S0, K, T, price_d, FlagIsCall, xto
         check_positive(xtol, "x tolerance must be positive")
         check_positive(n_iter_max, "maximum number of iterations must be positive")
         check_positive(price_d, "Price must be positive")
-        if ifelse(FlagIsCall, S0, K) <= price_d
-            throw(DomainError(price_d, "Price must be below the spot price (call) or the strike price (put)"))
-        end
+        # through domain_value, as the other checks: skipped for a traced flag (Reactant)
+        check_positive(ifelse(FlagIsCall, S0, K) - price_d, "Price must be below the spot price (call) or the strike price (put)")
     end
     return blimpv_lets_be_rational(S0, K, T, price_d, FlagIsCall, xtol, n_iter_max)
 end
@@ -32,7 +31,8 @@ end
 
 # Dispatch on the common type of the inputs: blimpv_impl(::Type{<:AbstractFloat}, ...) solves with Let's Be Rational,
 # the other methods (complex numbers here, number types of the extensions) reduce to it.
-function blimpv(S0::num1, K::num2, T::num4, Price::num5, FlagIsCall::Bool, xtol::Real, n_iter_max::Integer) where {num1, num2, num4, num5}
+function blimpv(S0::num1, K::num2, T::num4, Price::num5, FlagIsCall, xtol::Real, n_iter_max::Integer) where {num1, num2, num4, num5}
+    call_put_sign(FlagIsCall) # the type check of the flag (Let's Be Rational only selects with it)
     return blimpv_impl(promote_type(num1, num2, num4, num5), S0, K, T, Price, FlagIsCall, xtol, n_iter_max)
 end
 
@@ -83,7 +83,7 @@ julia> blsimpv(10.0, 10.0, 0.01, 2.0, price, 0.01)
 
 See also [`blkimpv`](@ref), [`blsprice`](@ref).
 """
-function blsimpv(S0, K, r, T, Price, d, FlagIsCall::Bool = true, xtol::Real = default_xtol(100 * eps(Float64), S0, K, r, T, Price, d), n_iter_max::Integer = 4)
+function blsimpv(S0, K, r, T, Price, d, FlagIsCall = true, xtol::Real = default_xtol(100 * eps(Float64), S0, K, r, T, Price, d), n_iter_max::Integer = 4)
     cv = exp(r * T)
     cv2 = exp(-d * T)
     adj_S0 = S0 * cv * cv2
@@ -121,7 +121,7 @@ julia> blkimpv(10.0, 10.0, 0.01, 2.0, price)
 
 See also [`blsimpv`](@ref), [`blkprice`](@ref).
 """
-function blkimpv(F0, K, r, T, Price, FlagIsCall::Bool = true, xtol::Real = default_xtol(1e-14, F0, K, r, T, Price), n_iter_max::Integer = 4)
+function blkimpv(F0, K, r, T, Price, FlagIsCall = true, xtol::Real = default_xtol(1e-14, F0, K, r, T, Price), n_iter_max::Integer = 4)
     adj_price = Price * exp(r * T)
     σ = blimpv(F0, K, T, adj_price, FlagIsCall, xtol, n_iter_max)
     return σ
@@ -135,7 +135,7 @@ end
 
 # Sensitivities of σ = blimpv(S0, K, T, price_d) via the implicit function theorem:
 # dσ/dθ = -(∂P/∂θ) / vega, with closed-form partials of blprice_impl.
-function blimpv_sensitivities(S0, K, T, σ, FlagIsCall::Bool)
+function blimpv_sensitivities(S0, K, T, σ, FlagIsCall)
     _, der_S0, der_K, _, vega = blprice_and_sensitivities(S0, K, T, σ, FlagIsCall)
     inv_vega = inv(vega)
     minus_inv_vega = -inv_vega
@@ -149,7 +149,7 @@ end
 # m steps it is O(t^(2^m)), beyond the truncation order once 2^m > order. Hence the fixed number of steps
 # and no convergence check; only rounding and the accuracy of the constant term (xtol) remain.
 # Solving one coefficient at a time with the constant vega is equivalent but needs `order` steps.
-function blimpv_series_newton(σ, S0, K, T, price_d, FlagIsCall::Bool, order::Integer)
+function blimpv_series_newton(σ, S0, K, T, price_d, FlagIsCall, order::Integer)
     for _ = 1:ceil(Int, log2(order+1))
         σ += (price_d - blprice_impl(S0, K, T, σ, FlagIsCall)) / blvega_impl(S0, K, T, σ)
     end

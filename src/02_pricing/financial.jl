@@ -71,7 +71,7 @@ julia> blsbin(10.0, 10.0, 0.01, 2.0, 0.2, 0.01)
 0.4349813361147117
 ```
 """
-function blsbin(S0, K, r, T, σ, d, FlagIsCall::Bool = true)
+function blsbin(S0, K, r, T, σ, d, FlagIsCall = true)
     blcheck(S0, K, T, σ)
     rt = r * T
     dt = -d * T
@@ -105,7 +105,7 @@ julia> blsdelta(10.0, 10.0, 0.01, 2.0, 0.2, 0.01)
 
 See also [`blsprice`](@ref).
 """
-function blsdelta(S0, K, r, T, σ, d, FlagIsCall::Bool = true)
+function blsdelta(S0, K, r, T, σ, d, FlagIsCall = true)
     blcheck(S0, K, T, σ)
     rt = r * T
     dt = -d * T
@@ -117,7 +117,7 @@ function blsdelta(S0, K, r, T, σ, d, FlagIsCall::Bool = true)
     return Δ
 end
 
-function blprice_impl(S0, K, T, σ, FlagIsCall::Bool = true)
+function blprice_impl(S0, K, T, σ, FlagIsCall = true)
     iscall = call_put_sign(FlagIsCall)
     sigma_sqrtT = σ * internal_sqrt(T)
     d1 = log(S0 / K) / sigma_sqrtT + sigma_sqrtT / two_internal
@@ -127,7 +127,7 @@ end
 
 # Price of blprice_impl and its closed form partial derivatives with respect to S0, K, T and σ:
 # ∂S0 = ±N(±d1), ∂K = ∓N(±d2), ∂σ = S0 φ(d1) √T (vega) and ∂T = vega σ / (2T)
-function blprice_and_sensitivities(S0, K, T, σ, FlagIsCall::Bool)
+function blprice_and_sensitivities(S0, K, T, σ, FlagIsCall)
     iscall = call_put_sign(FlagIsCall)
     sqrtT = internal_sqrt(T)
     sigma_sqrtT = σ * sqrtT
@@ -154,7 +154,7 @@ function ChainRulesCore.frule((_, dS0, dK, dT, dσ, _)::Tuple, ::typeof(blprice_
     return Price, muladd(dS0, der_S0, muladd(dK, der_K, muladd(dT, der_T, dσ * der_σ)))
 end
 
-function blprice(S0, K, T, σ, FlagIsCall::Bool = true)
+function blprice(S0, K, T, σ, FlagIsCall = true)
     blcheck(S0, K, T, σ)
     return blprice_impl(S0, K, T, σ, FlagIsCall)
 end
@@ -183,7 +183,7 @@ julia> blsprice(10.0, 10.0, 0.01, 2.0, 0.2, 0.01, false)
 
 See also [`blkprice`](@ref), [`blsimpv`](@ref).
 """
-function blsprice(S0, K, r, T, σ, d, FlagIsCall::Bool = true)
+function blsprice(S0, K, r, T, σ, d, FlagIsCall = true)
     cv = exp(r * T)
     cv2 = exp((r - d) * T)
     F = S0 * cv2
@@ -210,7 +210,7 @@ julia> blkprice(10.0, 10.0, 0.01, 2.0, 0.2)
 
 See also [`blsprice`](@ref), [`blkimpv`](@ref).
 """
-function blkprice(F0, K, r, T, σ, FlagIsCall::Bool = true)
+function blkprice(F0, K, r, T, σ, FlagIsCall = true)
     cv = exp(r * T)
     return blprice(F0, K, T, σ, FlagIsCall) / cv
 end
@@ -236,7 +236,8 @@ julia> blsgamma(10.0, 10.0, 0.01, 2.0, 0.2, 0.01)
 
 See also [`blsprice`](@ref).
 """
-function blsgamma(S0, K, r, T, σ, d, ::Bool = true)
+function blsgamma(S0, K, r, T, σ, d, FlagIsCall = true)
+    call_put_sign(FlagIsCall) # the type check of the flag, which gamma does not depend on
     blcheck(S0, K, T, σ)
     rt = r * T
     dt = -d * T
@@ -279,7 +280,8 @@ julia> blsvega(10.0, 10.0, 0.01, 2.0, 0.2, 0.01)
 
 See also [`blsprice`](@ref).
 """
-function blsvega(S0, K, r, T, σ, d, ::Bool = true)
+function blsvega(S0, K, r, T, σ, d, FlagIsCall = true)
+    call_put_sign(FlagIsCall) # the type check of the flag, which vega does not depend on
     cv = exp(r * T)
     cv2 = exp(-d * T)
     F = S0 * cv * cv2
@@ -308,7 +310,7 @@ julia> blsrho(10.0, 10.0, 0.01, 2.0, 0.2, 0.01)
 
 See also [`blsprice`](@ref).
 """
-function blsrho(S0, K, r, T, σ, d, FlagIsCall::Bool = true)
+function blsrho(S0, K, r, T, σ, d, FlagIsCall = true)
     blcheck(S0, K, T, σ)
     iscall = call_put_sign(FlagIsCall)
     rt = r * T
@@ -342,7 +344,7 @@ julia> blstheta(10.0, 10.0, 0.01, 2.0, 0.2, 0.01)
 
 See also [`blsprice`](@ref).
 """
-function blstheta(S0, K, r, T, σ, d, FlagIsCall::Bool = true)
+function blstheta(S0, K, r, T, σ, d, FlagIsCall = true)
     blcheck(S0, K, T, σ)
     rt = r * T
     dt = -d * T
@@ -381,7 +383,7 @@ julia> blslambda(10.0, 10.0, 0.01, 2.0, 0.2, 0.01)
 
 See also [`blsprice`](@ref).
 """
-function blslambda(S0, K, r, T, σ, d, FlagIsCall::Bool = true)
+function blslambda(S0, K, r, T, σ, d, FlagIsCall = true)
     blcheck(S0, K, T, σ)
     rt = r * T
     dt = -d * T
@@ -451,7 +453,7 @@ julia> blspsi(10.0, 10.0, 0.01, 2.0, 0.2, 0.01)
 
 See also [`blsprice`](@ref).
 """
-function blspsi(S0, K, r, T, σ, d, FlagIsCall::Bool = true)
+function blspsi(S0, K, r, T, σ, d, FlagIsCall = true)
     blcheck(S0, K, T, σ)
     rt = r * T
     dt = -d * T
@@ -485,7 +487,8 @@ julia> blsvanna(10.0, 10.0, 0.01, 2.0, 0.2, 0.01)
 
 See also [`blsprice`](@ref).
 """
-function blsvanna(S0, K, r, T, σ, d, ::Bool = true)
+function blsvanna(S0, K, r, T, σ, d, FlagIsCall = true)
+    call_put_sign(FlagIsCall) # the type check of the flag, which vanna does not depend on
     blcheck(S0, K, T, σ)
     rt = r * T
     dt = -d * T

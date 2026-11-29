@@ -17,6 +17,8 @@
   not a rule per public function.
 - Domain checks go argument by argument through `domain_value` (extensions add methods); reuse `check_positive`,
   messages are constant strings (GPU kernels).
+- The flag is untyped in every signature; `call_put_sign(::Bool)` is its type check and every function with a flag goes
+  through it (D-011, #93).
 - `check_positive`, `blcheck` and `call_put_sign` stay non-differentiable for ChainRules and `@zero_adjoint` for
   Mooncake.
 - A new exported function: docstring with all its arguments, a row in `DERIVATIVE_CASES` (`test/setup.jl`), a line in

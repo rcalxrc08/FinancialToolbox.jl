@@ -1,11 +1,16 @@
 module FinancialToolboxReactantExt
 
 using Reactant: Reactant, TracedRNumber
-import FinancialToolbox: domain_value, blimpv_impl, blimpv_lets_be_rational, blprice_impl, blvega_impl, lbr_if, householder_iterations, typed_literal, uses_double_approximations, dbl_min, dbl_max, dbl_epsilon
+import FinancialToolbox: domain_value, call_put_sign, one_internal, minus_one_internal, blimpv_impl, blimpv_lets_be_rational, blprice_impl, blvega_impl, lbr_if, householder_iterations, typed_literal, uses_double_approximations, dbl_min, dbl_max, dbl_epsilon
 
 # Traced numbers have no value while Reactant traces a function: a check on them would be a branch on a traced value,
 # which XLA cannot compile. They are not checked, like the symbolic values (the concrete arguments still are).
 domain_value(::TracedRNumber) = nothing
+
+# A traced call/put flag (one flag per strike, #93): the sign of the payoff is a select of the program. call_put_sign(::Bool)
+# is the type check of the flag in every function; this is its only other method, so a flag of any other type is still a
+# MethodError.
+call_put_sign(FlagIsCall::TracedRNumber{Bool}) = ifelse(FlagIsCall, one_internal, minus_one_internal)
 
 ## Implied volatility: Let's Be Rational, with its branches and iterations traced
 

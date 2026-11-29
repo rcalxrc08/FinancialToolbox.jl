@@ -25,11 +25,11 @@ forward_below(S0, K, r, T, σ, d, z) = muladd(K - z, blsbin(S0, z, r, T, σ, d, 
 
 # European prices of the knock-out payoffs restricted to the alive side of the barrier. (K - x)⁺ = (x - K)⁺ - (x - K):
 # above the barrier the put is the call minus (x - K) 1{x > H}, below it the call is the put minus (K - x) 1{x < H}
-function downout_alive_price(S0, K, r, T, σ, d, H, FlagIsCall::Bool)
+function downout_alive_price(S0, K, r, T, σ, d, H, FlagIsCall)
     minus_isput = (call_put_sign(FlagIsCall) - one_internal) ÷ two_internal # 0 for a call, -1 for a put
     return muladd(minus_isput, forward_above(S0, K, r, T, σ, d, H), forward_above(S0, K, r, T, σ, d, barrier_max(K, H)))
 end
-function upout_alive_price(S0, K, r, T, σ, d, H, FlagIsCall::Bool)
+function upout_alive_price(S0, K, r, T, σ, d, H, FlagIsCall)
     minus_iscall = (minus_one_internal - call_put_sign(FlagIsCall)) ÷ two_internal # -1 for a call, 0 for a put
     return muladd(minus_iscall, forward_below(S0, K, r, T, σ, d, H), forward_below(S0, K, r, T, σ, d, barrier_min(K, H)))
 end
@@ -58,7 +58,7 @@ julia> blsdownout(10.0, 10.0, 0.01, 2.0, 0.2, 0.01, 8.0)
 
 See also [`blsdownin`](@ref), [`blsupout`](@ref), [`blsprice`](@ref).
 """
-function blsdownout(S0, K, r, T, σ, d, H, FlagIsCall::Bool = true)
+function blsdownout(S0, K, r, T, σ, d, H, FlagIsCall = true)
     check_positive(K, "Strike price must be positive")
     check_positive(H, "Barrier must be positive")
     check_positive(S0 - H, "Spot price must be above the barrier")
@@ -91,7 +91,7 @@ julia> blsupout(10.0, 10.0, 0.01, 2.0, 0.2, 0.01, 12.0, false)
 
 See also [`blsupin`](@ref), [`blsdownout`](@ref), [`blsprice`](@ref).
 """
-function blsupout(S0, K, r, T, σ, d, H, FlagIsCall::Bool = true)
+function blsupout(S0, K, r, T, σ, d, H, FlagIsCall = true)
     check_positive(K, "Strike price must be positive")
     check_positive(H, "Barrier must be positive")
     check_positive(H - S0, "Spot price must be below the barrier")
@@ -125,7 +125,7 @@ julia> blsdownin(10.0, 10.0, 0.01, 2.0, 0.2, 0.01, 8.0, false)
 
 See also [`blsdownout`](@ref), [`blsupin`](@ref), [`blsprice`](@ref).
 """
-function blsdownin(S0, K, r, T, σ, d, H, FlagIsCall::Bool = true)
+function blsdownin(S0, K, r, T, σ, d, H, FlagIsCall = true)
     return blsprice(S0, K, r, T, σ, d, FlagIsCall) - blsdownout(S0, K, r, T, σ, d, H, FlagIsCall)
 end
 
@@ -154,6 +154,6 @@ julia> blsupin(10.0, 10.0, 0.01, 2.0, 0.2, 0.01, 12.0)
 
 See also [`blsupout`](@ref), [`blsdownin`](@ref), [`blsprice`](@ref).
 """
-function blsupin(S0, K, r, T, σ, d, H, FlagIsCall::Bool = true)
+function blsupin(S0, K, r, T, σ, d, H, FlagIsCall = true)
     return blsprice(S0, K, r, T, σ, d, FlagIsCall) - blsupout(S0, K, r, T, σ, d, H, FlagIsCall)
 end

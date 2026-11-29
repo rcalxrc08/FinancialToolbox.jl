@@ -33,6 +33,9 @@ _What each backend needs and why._ (Layer 3 reference.)
   ignored (`Reactant.Ops.ignore_derivatives`) and the result is `σ + (r - r̄)/vega`, `r = price - blprice(σ)` (value σ,
   derivative `dr/vega`). Differentiating the traced solver instead took more than 25 minutes and 7 GB to compile; this
   compiles in ~30 s. Forward mode fails in Enzyme's activity analysis (`active_reg_inner(::TypeVar)`), reverse works.
+  A traced call/put flag (one per strike) goes through `call_put_sign(::TracedRNumber{Bool})`, a select (D-011, #93):
+  Enzyme reverse of `blsimpv` with mixed calls and puts matches 1/vega to 2e-11 (XLA's `erfc` on deep out-of-the-money
+  puts, EnzymeAD/Reactant.jl#3850).
 - Complex numbers: complex step through the whole code; the implied volatility by Newton (analytic continuation).
 - Zygote and branches: see `conventions.md` and the upstream issues in `dependencies.md` (FluxML/Zygote.jl#1736, #1751;
   #1752 and #1754 fixed in Zygote 0.7.19, which the tests require: a branch now costs Zygote no more than a select, D-005).

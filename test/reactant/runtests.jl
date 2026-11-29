@@ -38,6 +38,7 @@ implied_vol(K::F, T, price, ::Val{call}) where {F, call} = blsimpv(F(S0), K, F(r
 traced_implied_vol(K, T, price, call) = implied_vol.(K, T, price, call)
 sum_of_implied_vols(price, K, T) = sum(implied_vol.(K, T, price))
 sum_of_implied_vols_strike(K, price, T) = sum(implied_vol.(K, T, price))
+sum_of_implied_vols_flag(price, K, T, flag) = sum(blsimpv.(S0, K, r, T, price, d, flag))
 # Strikes, maturities and volatilities across the branches of Let's Be Rational (deep in and out of the money, short
 # and long maturities), as vectors: the points the solver of the concrete numbers accepts (a price strictly between its
 # bounds, not rounded to one of them)
@@ -71,6 +72,28 @@ end
             end
         else
             @test Array(@jit(traced_broadcast(f, Kr, Tr, σr))) ≈ expected rtol = 1e-12 atol = 1e-12
+        end
+    end
+    # A traced call/put flag, one per strike (#93): every function with a flag, Float64 and Float32
+    @testset "traced flag / $f" for f in (blsprice, blsbin, blsdelta, blsgamma, blsvega, blsrho, blstheta, blslambda, blspsi, blsvanna, blsdownout, blsdownin, blsupout, blsupin, blkprice)
+        for F in (Float64, Float32)
+            Kf, Tf, σf = F.(K), F.(T), F.(σ)
+            flags = Kf .>= F(S0)
+            args(K, T, σ, flag) = f in (blsdownout, blsdownin) ? (F(S0), K, F(r), T, σ, F(d), F(H_down), flag) : f in (blsupout, blsupin) ? (F(S0), K, F(r), T, σ, F(d), F(H_up), flag) : f === blkprice ? (F(S0), K, F(r), T, σ, flag) : (F(S0), K, F(r), T, σ, F(d), flag)
+            expected = [f(args(Kf[i], Tf[i], σf[i], flags[i])...) for i in eachindex(Kf)]
+            traced(K, T, σ, flag) = f.(args(K, T, σ, flag)...)
+            if Sys.iswindows() && f in (blsdownout, blsdownin, blsupout, blsupin)
+                continue # EnzymeAD/Reactant.jl#3848, see WINDOWS_BROKEN
+            end
+            out = Array(@jit(traced(Reactant.to_rarray.((Kf, Tf, σf, flags))...)))
+            @test eltype(out) == F
+            # the puts are deep out of the money at the low strikes: XLA's erfc in the tail (EnzymeAD/Reactant.jl#3850) moves
+            # the elasticity (delta·S0/price) there by 3e-11 in Float64 and 1e-3 in Float32 (K = 61, T = 0.1: a price with
+            # few Float32 digits). Where the Float32 price is near the subnormal range XLA on the CPU flushes it to zero
+            # (NaN elasticity): compared where the price is above 1e-30
+            valid = blsprice.(F(S0), Kf, F(r), Tf, σf, F(d), flags) .> F(1e-30)
+            rtol = F == Float64 ? 1e-10 : f === blslambda ? 5e-3 : 1e-4
+            @test isapprox(out[valid], expected[valid]; rtol = rtol, atol = (F == Float64 ? 1e-12 : 1e-4))
         end
     end
     @testset "Float32" begin
@@ -118,6 +141,27 @@ end
         price_error(σ_found) = abs.(blsprice.(S, Kg[repriced], rate, tg[repriced], σ_found[repriced], div, call) .- pg[repriced]) ./ pg[repriced]
         @test all(price_error(out) .<= 10 .* price_error(expected) .+ 100 * eps(T_float))
     end
+    # The calls and the puts of the grid in one broadcast, with a traced flag per quote (#93), against the concrete numbers
+    # where σ is well determined (see above)
+    traced_implied_vol_flag(K, T, price, flag) = blsimpv.(S0, K, r, T, price, d, flag)
+    @testset "blsimpv with a traced flag" begin
+        grids = [implied_vol_grid(Float64, call) for call in (true, false)]
+        Kg, tg, σg, pg = map(i -> vcat(grids[1][i], grids[2][i]), 1:4)
+        flags = vcat(trues(length(grids[1][1])), falses(length(grids[2][1])))
+        expected = blsimpv.(S0, Kg, r, tg, pg, d, flags)
+        if Sys.iswindows() # EnzymeAD/Reactant.jl#3848, as above
+            @test_broken try
+                Array(@jit(traced_implied_vol_flag(Reactant.to_rarray.((Kg, tg, pg, flags))...))) ≈ expected
+            catch
+                false
+            end
+        else
+            out = Array(@jit(traced_implied_vol_flag(Reactant.to_rarray.((Kg, tg, pg, flags))...)))
+            well_determined = (pg ./ (σg .* blsvega.(S0, Kg, r, tg, σg, d)) .< 100) .& (pg .>= floatmin(Float64))
+            @test count(well_determined) > length(pg) ÷ 2
+            @test maximum(abs.(out[well_determined] .- expected[well_determined]) ./ expected[well_determined]) < 1e-11
+        end
+    end
     # The derivatives of blsimpv come from the implicit function theorem (the extension), not from differentiating the
     # solver: dσ/dprice = 1/vega, dσ/dK = -(∂price/∂K)/vega
     @testset "blsimpv Enzyme" begin
@@ -138,6 +182,14 @@ end
             h = 1e-5
             dσ_dK = [-(call_price(K[i] + h, T[i], σ[i]) - call_price(K[i] - h, T[i], σ[i])) / (2h) / vega(K[i], T[i], σ[i]) for i in eachindex(K)]
             @test Array(@jit(Enzyme.gradient(Reverse, sum_of_implied_vols_strike, Kr, Const(pr), Const(Tr)))[1])[well_determined] ≈ dσ_dK[well_determined] rtol = 1e-6
+            # out-of-the-money quotes, a traced flag per quote (#93): dσ/dprice = 1/vega for the calls and the puts
+            flags = K .>= S0
+            otm = ifelse.(flags, price, put_price.(K, T, σ))
+            dσ_dotm = Array(@jit(Enzyme.gradient(Reverse, sum_of_implied_vols_flag, Reactant.to_rarray(otm), Const(Kr), Const(Tr), Const(Reactant.to_rarray(flags))))[1])
+            well_otm = otm ./ (σ .* vega.(K, T, σ)) .< 100
+            @test count(well_otm) > n ÷ 2
+            # 2e-11 on the deep out-of-the-money puts (XLA's erfc, EnzymeAD/Reactant.jl#3850)
+            @test dσ_dotm[well_otm] ≈ inv.(vega.(K, T, σ))[well_otm] rtol = 1e-10
             # Enzyme forward mode on the traced solver: MethodError in Enzyme's activity analysis, active_reg_inner(::TypeVar, …)
             # for any @trace if in a broadcast (EnzymeAD/Reactant.jl#3853, Reactant 0.2.309, Enzyme 0.13.220); reverse mode works
             tangent = Reactant.to_rarray(Float64.(well_determined))
