@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "FinancialToolbox.jl"
+abstract: "Black–Scholes option pricing, Greeks, implied volatility and barrier options in Julia, with the syntax of the MATLAB Financial Toolbox."
+authors:
+  - family-names: Scaramuzzino
+    given-names: Nicola
+version: "0.8.3"
+license: MIT
+repository-code: "https://github.com/rcalxrc08/FinancialToolbox.jl"
+url: "https://rcalxrc08.github.io/FinancialToolbox.jl/"
+keywords:
+  - black-scholes
+  - option pricing
+  - greeks
+  - implied volatility
+  - barrier options
+  - quantitative finance
+  - julia

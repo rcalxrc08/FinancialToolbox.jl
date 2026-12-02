@@ -4,8 +4,9 @@
 [![CI](https://github.com/rcalxrc08/FinancialToolbox.jl/actions/workflows/CI.yml/badge.svg?branch=master)](https://github.com/rcalxrc08/FinancialToolbox.jl/actions/workflows/CI.yml)
 [![codecov](https://codecov.io/gh/rcalxrc08/FinancialToolbox.jl/branch/master/graph/badge.svg)](https://codecov.io/gh/rcalxrc08/FinancialToolbox.jl?branch=master)
 [![Aqua QA](https://raw.githubusercontent.com/JuliaTesting/Aqua.jl/master/badge.svg)](https://github.com/JuliaTesting/Aqua.jl)
-##### This is a Julia package containing some useful Financial functions for Pricing and Risk Management under the Black and Scholes Model.
-###### The syntax is the same of the Matlab Financial Toolbox.
+
+Black–Scholes option pricing, Greeks, implied volatility and barrier options in Julia, with the syntax of the MATLAB Financial Toolbox, differentiable by automatic differentiation and ready for GPUs.
+
 It currently contains the following functions:
 
 - blsprice : Black & Scholes Price for European Options.

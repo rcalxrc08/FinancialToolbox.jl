@@ -38,3 +38,5 @@ Rules for every change (details in `references/conventions.md`):
 - Reuse the author's packages and established libraries; every exported function documents all its arguments.
 - Format with `.JuliaFormatter.toml`; update the CONTEXT.md, references and `state/STATUS.md` a change touches in the
   same commit (a new rule also gets an entry in `references/decisions.md`); default branch `master`; push to `origin`.
+- `CITATION.cff` carries the citation metadata (GitHub "Cite this repository", Zenodo): bump its `version` with
+  `Project.toml` on every release.

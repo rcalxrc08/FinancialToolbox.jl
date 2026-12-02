@@ -113,3 +113,9 @@ _Architecture decisions, oldest first. Append; a reversed decision gets a new en
   `::Bool` on a flag outside `call_put_sign` and the AD rules.
 - **Status:** active
 
+
+## Search visibility (2026-12-02)
+
+The docs set `canonical` to https://rcalxrc08.github.io/FinancialToolbox.jl/, so the versioned and unversioned copies of a page count as one for search
+engines, and `CITATION.cff` gives GitHub and Zenodo the citation metadata; the GitHub description, homepage and topics
+were set at the same time.
