@@ -84,7 +84,7 @@ end
 
 # Accuracy of blsimpv on a wide grid: log-moneyness in [-3, 3], σ from 0.01 to 4, T from 0.02 to 10, calls and puts.
 # Backward error |price(σ̂) - P|/P with the price at σ̂ in BigFloat (σ̂ = 0: the discounted intrinsic value), over the
-# options the package accepts; forward difference from the package where it recovers the σ of P within 1e-4.
+# options the package accepts with a normal (not subnormal) price; forward difference from the package where it recovers the σ of P within 1e-4.
 println("\nblsimpv on a wide grid: worst backward error |price(σ̂) - P|/P, and worst |σ̂ - σ̂_package|/σ̂_package where σ is well determined")
 for T in (Float32, Float64)
     bwd = Dict(name => 0.0 for (name, _) in VARIANTS)
@@ -99,7 +99,7 @@ for T in (Float32, Float64)
         catch
             continue
         end
-        isfinite(p) || continue
+        isfinite(p) && P >= floatmin(T) || continue # a subnormal price has too few digits for a backward error
         n += 1
         well = abs(p - T(σ)) <= 1e-4 * T(σ)
         nwell += well

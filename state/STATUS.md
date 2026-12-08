@@ -5,15 +5,14 @@ the index an agent reads first._ Updated: 2026-12-08
 
 ## Current focus
 
-Float32 speed (2026-12-08, branch `claude/compassionate-pascal-nj2lwh`, experiment only): Float32 `blsprice` is no
-faster than Float64 because `erfc` (openlibm `ccall`), `exp` and `log` (Base) are scalar; branch-free Float32 kernels
-in `benchmark/simd/` make a strike broadcast 4x faster (#95), once `normcdf` is inlined and `blcheck` leaves the
-loop (#96). Not wired into `src/`; #94 (`erfcx` in kernels) is the same work. Extended to Float64 and `blsimpv`
-(2026-12-08, in progress): Float64 kernels and `erfcx`, and `variants.jl`, which rebuilds the package with selects for
-the solver's branches and 4 unrolled Householder steps, so that a `blsimpv` broadcast vectorizes; timings pending.
-
-Docs (2026-12-08, branch `docs-symbolics`, for review): `pricing.md` shows the closed forms of the call Greeks,
-derived with Symbolics from the price and checked against the Greek functions (`docs/formulas.jl`).
+Vectorized broadcasts (2026-12-08, branch `claude/compassionate-pascal-nj2lwh`, experiment only, `benchmark/simd/`):
+Float32 `blsprice` is no faster than Float64 because `erfc` (openlibm `ccall`), `exp` and `log` (Base) are scalar.
+Branch-free Float32/Float64 `exp`, `log`, `erfc`, `erfcx`, `cbrt` (within 2.7 ulp) vectorize 8 (Float32) and 4
+(Float64) wide; a strike broadcast of `blsprice` goes from 35 to 9.8 ns (Float32) and from 38 to 15 ns (Float64), once
+`blcheck` leaves the loop (#96; with it 25 and 36 ns). `blsimpv` with every `@lbr_branch` as a select and unrolled
+Householder steps vectorizes too but evaluates every branch: Float32 1 step 115 ns against 150 (as accurate as the
+package), Float64 2 steps (1 is not enough) 481 ns against 189. A vectorized `blsimpv` that pays needs the solver
+restructured around one shared Householder step (#95). Not wired into `src/`; #94 (`erfcx` in kernels) is the same work.
 
 A traced call/put flag under Reactant (#93, for FinancialCalibrator's out-of-the-money smiles): the flag is untyped in
 every signature, `call_put_sign(::Bool)` checks it (D-011), merged d432f29, released 0.8.3 (2026-11-29). Before: 0.8.2
@@ -38,7 +37,8 @@ every signature, `call_put_sign(::Bool)` checks it (D-011), merged d432f29, rele
 
 ## Enhancements
 
-- #95 internal branch-free Float32 `exp`/`log`/`erfc` (vectorized broadcasts; Float64 and AD rules still to do).
+- #95 internal branch-free `exp`/`log`/`erfc`/`erfcx` (Float32 and Float64 measured in `benchmark/simd/`; AD rules, GPU
+  and a solver restructured around one shared Householder step still to do).
 - #96 vectorization blockers of broadcasts: `blcheck` in the loop, `normcdf` not inlined.
 - #85 other options with analytical prices under Black–Scholes (references for FinancialMonteCarlo).
 - #84 Bachelier price and implied normal volatility.
