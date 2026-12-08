@@ -7,7 +7,7 @@ _Where the numbers live and how to measure._ (Layer 3 reference; `benchmark/` up
 | Scalar calls and gradients, a 1000-option smile | BenchmarkCI on each PR/push (`benchmark/benchmarks.jl`) | CI runner, compared with the base commit |
 | Performance page | `docs/src/performance.md` | measured at build time on the building machine |
 | GPU vs CPU | `docs/src/gpu.md` (static) | MX150, `benchmark/gpu/run.jl` |
-| Float32 vs Float64, branch-free `erfc`/`exp`/`log` | #95, #96 (`benchmark/float32/run.jl`) | Xeon 2.3 GHz AVX-512, Julia 1.13.4: strike broadcast of `blsprice` 36 ns (Float32), 42 ns (Float64), 8.7 ns with the kernels |
+| Float32 vs Float64, branch-free `erfc`/`exp`/`log` | #95, #96 (`benchmark/simd/run.jl`) | Xeon 2.3 GHz AVX-512, Julia 1.13.4: strike broadcast of `blsprice` 36 ns (Float32), 42 ns (Float64), 8.7 ns with the kernels |
 | Branches under Zygote | `conventions.md` | barrier gradient 55 μs with `if`, 2.8 μs branch free (#80) |
 | `x^2` vs `square` | `conventions.md` | BigFloat, DualNumbers, TaylorN |
 

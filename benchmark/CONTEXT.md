@@ -12,7 +12,7 @@ The BenchmarkCI suite (CI compares a pull request with master, a push with the p
 | `tune.jl` | retunes `tune.json` |
 | `summary.jl` | the summary table |
 | `gpu/run.jl` | the GPU vs CPU table of `docs/src/gpu.md` |
-| `float32/` | experiment of #95/#96, not in the suite: branch-free Float32 `erfc`/`exp`/`log` (`kernels.jl`), their Remez fits (`fit.jl`), accuracy and Float32 vs Float64 timings of `blsprice` (`run.jl`); its own environment |
+| `simd/` | experiment of #95/#96, not in the suite, its own environment: branch-free Float32/Float64 `exp`, `log`, `erfc`, `erfcx`, `cbrt` (`kernels.jl`), their Remez fits (`fit.jl`), the package rebuilt from `src/` on them with selects for the solver's branches (`variants.jl`), accuracy and timings of the kernels, `blsprice` and `blsimpv` (`run.jl`) |
 | `references/performance.md` | how to measure, traps |
 
 ## Process

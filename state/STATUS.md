@@ -7,8 +7,10 @@ the index an agent reads first._ Updated: 2026-12-08
 
 Float32 speed (2026-12-08, branch `claude/compassionate-pascal-nj2lwh`, experiment only): Float32 `blsprice` is no
 faster than Float64 because `erfc` (openlibm `ccall`), `exp` and `log` (Base) are scalar; branch-free Float32 kernels
-in `benchmark/float32/` make a strike broadcast 4x faster (#95), once `normcdf` is inlined and `blcheck` leaves the
-loop (#96). Not wired into `src/`; #94 (`erfcx` in kernels) is the same work.
+in `benchmark/simd/` make a strike broadcast 4x faster (#95), once `normcdf` is inlined and `blcheck` leaves the
+loop (#96). Not wired into `src/`; #94 (`erfcx` in kernels) is the same work. Extended to Float64 and `blsimpv`
+(2026-12-08, in progress): Float64 kernels and `erfcx`, and `variants.jl`, which rebuilds the package with selects for
+the solver's branches and 4 unrolled Householder steps, so that a `blsimpv` broadcast vectorizes; timings pending.
 
 Docs (2026-12-08, branch `docs-symbolics`, for review): `pricing.md` shows the closed forms of the call Greeks,
 derived with Symbolics from the price and checked against the Greek functions (`docs/formulas.jl`).
