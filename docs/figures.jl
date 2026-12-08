@@ -33,7 +33,7 @@ function greeks_figure(theme)
     marked = 1:25:length(spots)
     panels = ["Price" => blsprice, "Delta" => blsdelta, "Gamma" => blsgamma, "Vega" => blsvega]
     plots = map(enumerate(panels)) do (i, (name, f))
-        p = base_plot(theme; title = name, xlabel = i > 2 ? "spot" : "", legend = i == 1 ? :topleft : false, left_margin = 2Plots.mm, bottom_margin = 2Plots.mm)
+        p = base_plot(theme; title = name, xlabel = i > 2 ? "spot" : "", legend = i == 1 ? :top : false, left_margin = 2Plots.mm, bottom_margin = 2Plots.mm)
         options = name in ("Gamma", "Vega") ? ["call and put" => true] : ["call" => true, "put" => false]
         for (j, (label, iscall)) in enumerate(options)
             values = f.(spots, K, r, T, σ, d, iscall)
