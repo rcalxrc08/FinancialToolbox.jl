@@ -5,6 +5,11 @@ the index an agent reads first._ Updated: 2026-12-08
 
 ## Current focus
 
+Float32 speed (2026-12-08, branch `claude/compassionate-pascal-nj2lwh`, experiment only): Float32 `blsprice` is no
+faster than Float64 because `erfc` (openlibm `ccall`), `exp` and `log` (Base) are scalar; branch-free Float32 kernels
+in `benchmark/float32/` make a strike broadcast 4x faster (#95), once `normcdf` is inlined and `blcheck` leaves the
+loop (#96). Not wired into `src/`; #94 (`erfcx` in kernels) is the same work.
+
 Docs (2026-12-08, branch `docs-symbolics`, for review): `pricing.md` shows the closed forms of the call Greeks,
 derived with Symbolics from the price and checked against the Greek functions (`docs/formulas.jl`).
 
@@ -31,6 +36,8 @@ every signature, `call_put_sign(::Bool)` checks it (D-011), merged d432f29, rele
 
 ## Enhancements
 
+- #95 internal branch-free Float32 `exp`/`log`/`erfc` (vectorized broadcasts; Float64 and AD rules still to do).
+- #96 vectorization blockers of broadcasts: `blcheck` in the loop, `normcdf` not inlined.
 - #85 other options with analytical prices under Black–Scholes (references for FinancialMonteCarlo).
 - #84 Bachelier price and implied normal volatility.
 - #81 share the forward-mode implied volatility of the extensions (`primal_value`).

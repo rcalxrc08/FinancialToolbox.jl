@@ -7,6 +7,7 @@ _Where the numbers live and how to measure._ (Layer 3 reference; `benchmark/` up
 | Scalar calls and gradients, a 1000-option smile | BenchmarkCI on each PR/push (`benchmark/benchmarks.jl`) | CI runner, compared with the base commit |
 | Performance page | `docs/src/performance.md` | measured at build time on the building machine |
 | GPU vs CPU | `docs/src/gpu.md` (static) | MX150, `benchmark/gpu/run.jl` |
+| Float32 vs Float64, branch-free `erfc`/`exp`/`log` | #95, #96 (`benchmark/float32/run.jl`) | Xeon 2.3 GHz AVX-512, Julia 1.13.4: strike broadcast of `blsprice` 36 ns (Float32), 42 ns (Float64), 8.7 ns with the kernels |
 | Branches under Zygote | `conventions.md` | barrier gradient 55 μs with `if`, 2.8 μs branch free (#80) |
 | `x^2` vs `square` | `conventions.md` | BigFloat, DualNumbers, TaylorN |
 
@@ -17,5 +18,8 @@ How to measure:
   `f::Function`, microseconds of dynamic dispatch once the pullback is not inlined, 57 ns when specialized; it may also
   affect the Zygote rows of BenchmarkCI, not checked). Fixed in Zygote 0.7.19 (2026-11-22).
 - After adding or renaming a benchmark, rerun `benchmark/tune.jl` and commit `tune.json`.
+- A broadcast is fast only if it vectorizes: check `code_llvm` for `<8 x float>`. A `throw` in the loop (`blcheck`), a
+  callee over the inlining threshold (`normcdf` around a pure-Julia `erfc`) or a `Ref` read inside the broadcasted
+  function keeps it scalar; literal arguments constant-fold `exp(r*T)` and flatter the timing.
 - Timings that get written down come from an idle machine and fresh processes; `@allocated` also on Julia 1.10
   (`gpu.md`).

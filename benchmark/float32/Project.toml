@@ -1,0 +1,14 @@
+[deps]
+BenchmarkTools = "6e4b80f9-dd63-53aa-95a3-0cdb28fa8baf"
+FinancialToolbox = "2edd74a5-e968-5e45-af77-76d29aa6a478"
+Remez = "2e7db186-766a-50e7-8928-5c30181fb135"
+SpecialFunctions = "276daf66-3868-5448-9aa4-cd146d93841b"
+
+[sources]
+FinancialToolbox = {path = "../.."}
+
+[compat]
+BenchmarkTools = "1"
+Remez = "0.1"
+SpecialFunctions = "2"
+julia = "1.10"
