@@ -1,9 +1,12 @@
 # Status
 
 _What is in flight. Layer 4: volatile, rewritten freely; GitHub issues are the source of truth for tasks, this file is
-the index an agent reads first._ Updated: 2026-11-29
+the index an agent reads first._ Updated: 2026-12-08
 
 ## Current focus
+
+Docs (2026-12-08, branch `docs-symbolics`, for review): `pricing.md` shows the closed forms of the call Greeks,
+derived with Symbolics from the price and checked against the Greek functions (`docs/formulas.jl`).
 
 A traced call/put flag under Reactant (#93, for FinancialCalibrator's out-of-the-money smiles): the flag is untyped in
 every signature, `call_put_sign(::Bool)` checks it (D-011), merged d432f29, released 0.8.3 (2026-11-29). Before: 0.8.2

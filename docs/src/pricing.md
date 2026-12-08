@@ -107,6 +107,19 @@ The sensitivities of the Black and Scholes price take the same arguments as [`bl
 | [`blslambda`](@ref) | lambda | ``\partial_S V \, S / V`` |
 | [`blsvanna`](@ref) | vanna | ``\partial_S \partial_\sigma V`` |
 
+For a call, the closed forms are below, with ``\varphi`` the standard normal density ([`normpdf`](@ref)). They are not
+typed by hand: [Symbolics.jl](https://github.com/JuliaSymbolics/Symbolics.jl) derives them when this site is built, by
+differentiating the price above and writing the result back in terms of ``d_1`` and ``d_2``. Every first order Greek
+is that simple because of the identity ``K e^{-r T} \varphi(d_2) = S e^{-d T} \varphi(d_1)``, which cancels the
+derivatives of ``d_1`` and ``d_2``. Each formula is checked against the function of the package before it is shown:
+
+```@eval
+Main.DocumentationFormulas.call_greeks()
+```
+
+The Greeks of a put follow from the put-call parity: the same ``\Gamma``, ``\mathcal{V}`` and vanna, and
+``\Delta_P = \Delta_C - e^{-d T}``.
+
 ![Price, delta, gamma and vega of a call and a put as functions of the spot](assets/figures/greeks-light.svg)![Price, delta, gamma and vega of a call and a put as functions of the spot](assets/figures/greeks-dark.svg)
 
 ```@example pricing

@@ -8,6 +8,7 @@ The Documenter site, deployed by `DeployPage.yml` with GitHub Pages from Actions
 |:--|:--|
 | `make.jl` | pages (Guides and Reference), assets copied from `etc/` |
 | `figures.jl` | figures computed at build time (light and dark SVG), `hero_figure`, `barrier_figure`, `hero_stats()` |
+| `formulas.jl` | the closed forms of the call Greeks of `pricing.md`, derived with Symbolics from the Black and Scholes formula and checked against `blsdelta`, `blsgamma`, ... |
 | `references/docs_design.md` | the shared design, what is static, the GPU calibration example, citations |
 | `references/public_api.md` | every exported name is documented |
 | `references/workflows.md` | how to build the docs locally |

@@ -23,3 +23,6 @@ _The site, its shared design and the examples run at build time._ (Layer 3 refer
 - `barriers.md` (Guide 02) has the barrier figure (`barrier_figure`: prices and ForwardDiff deltas against the spot)
   and a Brownian bridge Monte Carlo check run at build time.
 - The logo and favicon live in `etc/` and are copied by `make.jl`.
+- Derived formulas are generated with Symbolics at build time (`docs/formulas.jl`, a module `DocumentationFormulas` of
+  its own in `make.jl`, called by `@eval` blocks), from the package's own functions, and each is checked numerically
+  against the package before it is shown (as in VibratoMonteCarlo.jl): no derived formula is typed by hand.
