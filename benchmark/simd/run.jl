@@ -52,8 +52,8 @@ end
 
 const BRANCHES = load_variant(:Branches; selects = false, checks = true)
 const SELECTS = load_variant(:Selects; selects = true, checks = true)
-const SELECTS_NOCHECK = load_variant(:SelectsNoCheck; selects = true, checks = false)
-const VARIANTS = (("package", FinancialToolbox), ("kernels, branches", BRANCHES), ("kernels, selects", SELECTS), ("kernels, selects, no checks", SELECTS_NOCHECK))
+const NOCHECK = Dict(steps => load_variant(Symbol("SelectsNoCheck", steps); selects = true, checks = false, steps = steps) for steps in (1, 2, 4))
+const VARIANTS = (("package", FinancialToolbox), ("kernels, branches", BRANCHES), ("kernels, selects, 4 steps", SELECTS), ("selects, no checks, 4 steps", NOCHECK[4]), ("selects, no checks, 2 steps", NOCHECK[2]), ("selects, no checks, 1 step", NOCHECK[1]))
 
 @noinline price1(f, S0, K, r, T, σ, d) = f(S0, K, r, T, σ, d)
 @noinline impv1(f, S0, K, r, T, P, d) = f(S0, K, r, T, P, d)
@@ -75,11 +75,43 @@ for T in (Float32, Float64)
     S0, r, M, d = T(10), T(0.02), T(2), T(0.01)
     P = FinancialToolbox.blsprice.(S0, K, r, M, σ, d)
     out = similar(K)
-    σ_ref = [Float64(FinancialToolbox.blsimpv(big(S0), big(K[i]), big(r), big(M), big(P[i]), big(d))) for i = 1:n] # the exact σ of the rounded prices
     for (name, mod) in VARIANTS
         fp, fi = mod.blsprice, mod.blsimpv
-        price_err = maximum(abs.(fp.(S0, K, r, M, σ, d) .- P) ./ P)
-        σ_err = maximum(abs.(fi.(S0, K, r, M, P, d) .- σ_ref) ./ σ_ref)
-        @printf("  %-8s %-28s blsprice one call %6.2f ns, broadcast %6.2f ns %-7s | blsimpv one call %7.2f ns, broadcast %7.2f ns %-7s | rel. diff. price %.1e, rel. error σ %.1e\n", T, name, t(@benchmark loop6(price1, $fp, $S0, $K, $r, $M, $σ, $d)) / n, t(@benchmark bc6($fp, $out, $S0, $K, $r, $M, $σ, $d)) / n, lanes(bc6, (typeof(fp), Vector{T}, T, Vector{T}, T, T, Vector{T}, T)), t(@benchmark loop6(impv1, $fi, $S0, $K, $r, $M, $P, $d)) / n, t(@benchmark bc6($fi, $out, $S0, $K, $r, $M, $P, $d)) / n, lanes(bc6, (typeof(fi), Vector{T}, T, Vector{T}, T, T, Vector{T}, T)), price_err, σ_err)
+        price_diff = maximum(abs.(fp.(S0, K, r, M, σ, d) .- P) ./ P)
+        @printf("  %-8s %-28s blsprice one call %6.2f ns, broadcast %6.2f ns %-7s (rel. diff. from the package %.1e) | blsimpv one call %7.2f ns, broadcast %7.2f ns %-7s\n", T, name, t(@benchmark loop6(price1, $fp, $S0, $K, $r, $M, $σ, $d)) / n, t(@benchmark bc6($fp, $out, $S0, $K, $r, $M, $σ, $d)) / n, lanes(bc6, (typeof(fp), Vector{T}, T, Vector{T}, T, T, Vector{T}, T)), price_diff, t(@benchmark loop6(impv1, $fi, $S0, $K, $r, $M, $P, $d)) / n, t(@benchmark bc6($fi, $out, $S0, $K, $r, $M, $P, $d)) / n, lanes(bc6, (typeof(fi), Vector{T}, T, Vector{T}, T, T, Vector{T}, T)))
+    end
+end
+
+# Accuracy of blsimpv on a wide grid: log-moneyness in [-3, 3], σ from 0.01 to 4, T from 0.02 to 10, calls and puts.
+# Backward error |price(σ̂) - P|/P with the price at σ̂ in BigFloat (σ̂ = 0: the discounted intrinsic value), over the
+# options the package accepts; forward difference from the package where it recovers the σ of P within 1e-4.
+println("\nblsimpv on a wide grid: worst backward error |price(σ̂) - P|/P, and worst |σ̂ - σ̂_package|/σ̂_package where σ is well determined")
+for T in (Float32, Float64)
+    bwd = Dict(name => 0.0 for (name, _) in VARIANTS)
+    fwd = Dict(name => 0.0 for (name, _) in VARIANTS)
+    n = 0
+    nwell = 0
+    for logm in range(-3, 3, length = 41), σ in (0.01, 0.05, 0.2, 0.6, 1.5, 4.0), Tm in (0.02, 1.0, 10.0), call in (true, false)
+        S0, K, r, d, M = T(100), T(100 * exp(logm)), T(0.01), T(0), T(Tm)
+        P = FinancialToolbox.blsprice(S0, K, r, M, T(σ), d, call)
+        p = try
+            FinancialToolbox.blsimpv(S0, K, r, M, P, d, call)
+        catch
+            continue
+        end
+        isfinite(p) || continue
+        n += 1
+        well = abs(p - T(σ)) <= 1e-4 * T(σ)
+        nwell += well
+        intrinsic = max((call ? 1 : -1) * (big(S0) * exp(-big(d) * big(M)) - big(K) * exp(-big(r) * big(M))), 0)
+        backward(v) = !isfinite(v) ? Inf : Float64(abs((v > 0 ? FinancialToolbox.blsprice(big(S0), big(K), big(r), big(M), big(v), big(d), call) : intrinsic) - big(P)) / big(P))
+        for (name, mod) in VARIANTS
+            v = mod.blsimpv(S0, K, r, M, P, d, call)
+            bwd[name] = max(bwd[name], backward(v))
+            well && (fwd[name] = max(fwd[name], isfinite(v) ? Float64(abs(v - p) / p) : Inf))
+        end
+    end
+    for (name, _) in VARIANTS
+        @printf("  %-8s %-28s %d options: backward error %.1e | %d well determined: from the package %.1e\n", T, name, n, bwd[name], nwell, fwd[name])
     end
 end

@@ -5,6 +5,9 @@
 # Coefficients from fit.jl. fma, not muladd, where it carries an error-free correction (an unfused muladd drops it).
 
 const IEEEFloat32or64 = Union{Float32, Float64}
+# Horner's scheme inlined at every degree (Base.evalpoly is not inlined for the 25 coefficients of the Float64 erfcx)
+@inline horner(x, p::Tuple{Any}) = p[1]
+@inline horner(x, p::Tuple) = muladd(x, horner(x, Base.tail(p)), p[1])
 inttype(::Type{Float32}) = Int32
 inttype(::Type{Float64}) = Int64
 mantissa_bits(::Type{Float32}) = Int32(23)
@@ -48,7 +51,7 @@ erfc_underflow(::Type{Float64}) = 27.3
     n = round(-s * T(1.4426950408889634))
     r = fma(n, -ln2_hi(T), -s)
     r = fma(n, -ln2_lo(T), r)
-    p = evalpoly(r, exp_coefficients(T))
+    p = horner(r, exp_coefficients(T))
     I = inttype(T)
     k = unsafe_trunc(I, n)
     k1 = k >> one(I)
@@ -67,7 +70,7 @@ end
     m = reinterpret(T, i - (k << mantissa_bits(T)))
     s = (m - one(T)) / (m + one(T))
     z = s * s
-    lm = fma(s * z, evalpoly(z, log_coefficients(T)), 2 * s)
+    lm = fma(s * z, horner(z, log_coefficients(T)), 2 * s)
     kf = T(k - ifelse(tiny, mantissa_bits(T), zero(I)))
     y = fma(kf, ln2_hi(T), fma(kf, ln2_lo(T), lm))
     y = ifelse(x == 0, T(-Inf), y)
@@ -83,7 +86,7 @@ end
     q = (ac - k) * r
     e = fma(q, -ac, fma(q + one(T), -k, ac)) # a - k - q·(a + k)
     q = fma(r, e, q)
-    p = evalpoly(q, erfcx_coefficients(T))
+    p = horner(q, erfcx_coefficients(T))
     r = inv(fma(2, ac, one(T)))
     y = fma(p, r, r)
     e = fma(fma(y, -ac, T(0.5)), 2, p - y) # 1 + p - y·(1 + 2a)
