@@ -1,6 +1,6 @@
 module FinancialToolboxEnzymeCoreExt
 
-using FinancialToolbox: use_branch_free, blimpv, blimpv_branch_free, blimpv_sensitivities, blprice_impl_branch_free, blprice_and_deltas, blprice_and_sensitivities, BranchFreeMath
+using FinancialToolbox: use_branch_free, branch_free_broadcast, branch_free_results, n_inputs, has_derivative, tangent_sum, cotangent, blimpv, blimpv_branch_free, blimpv_sensitivities, blprice_impl_branch_free, blprice_and_deltas, blprice_and_sensitivities, BranchFreeMath
 using EnzymeCore: Annotation, Const, Active, Duplicated, BatchDuplicated
 using EnzymeCore.EnzymeRules: EnzymeRules, FwdConfig, RevConfig, AugmentedReturn, needs_primal, needs_shadow, width
 
@@ -113,5 +113,54 @@ function EnzymeRules.augmented_primal(config::RevConfig, func::Const{<:RuledFunc
 end
 
 EnzymeRules.reverse(config::RevConfig, ::Const{<:RuledFunction}, ::Type{<:Const}, tape, args::Annotation...) = map(arg -> zero_adjoint(arg, Val(width(config))), args)
+
+
+# A whole vectorized broadcast (stage 06): the values and the partials in one vectorized pass, then the (co)tangents
+# multiplied by the partials, for every lane of a batch
+lane(x::Const, ::Val, _) = false
+lane(x, ::Val{1}, _) = x.dval
+lane(x, ::Val, b) = x.dval[b]
+differentiated(x, i, f) = i <= n_inputs(f) && !(x isa Const) && has_derivative(x.val)
+
+function EnzymeRules.forward(config::FwdConfig, ::Const{typeof(branch_free_broadcast)}, ::Type{<:Annotation}, f::Const, args::Annotation...)
+    results = branch_free_results(f.val, map(arg -> arg.val, args))
+    values = first.(results)
+    needs_shadow(config) || return needs_primal(config) ? values : nothing
+    W = Val(width(config))
+    inputs = ntuple(i -> args[i], Val(n_inputs(f.val)))
+    shadows = ntuple(b -> tangent_sum.(results, map((x, i) -> differentiated(x, i, f.val) ? lane(x, W, b) : false, inputs, ntuple(identity, Val(length(inputs))))...), W)
+    shadow = width(config) == 1 ? only(shadows) : shadows
+    needs_primal(config) || return shadow
+    return width(config) == 1 ? Duplicated(values, shadow) : BatchDuplicated(values, shadow)
+end
+
+function EnzymeRules.augmented_primal(config::RevConfig, ::Const{typeof(branch_free_broadcast)}, ::Type{<:Annotation}, f::Const, args::Annotation...)
+    results = branch_free_results(f.val, map(arg -> arg.val, args))
+    values = first.(results)
+    shadow = needs_shadow(config) ? (width(config) == 1 ? zero(values) : ntuple(_ -> zero(values), Val(width(config)))) : nothing
+    return AugmentedReturn(needs_primal(config) ? values : nothing, shadow, (results, shadow))
+end
+
+# the cotangent of a differentiated argument: returned for an active number, accumulated into the shadow of an array
+function argument_adjoint(x::Active, i, results, dys, W)
+    adjoints = map(dy -> cotangent(x.val, dy, results, i), dys)
+    return W == 1 ? only(adjoints) : adjoints
+end
+function argument_adjoint(x, i, results, dys, W)
+    for b = 1:W
+        dx = W == 1 ? x.dval : x.dval[b]
+        dx .+= cotangent(x.val, dys[b], results, i)
+    end
+    return nothing
+end
+
+function EnzymeRules.reverse(config::RevConfig, ::Const{typeof(branch_free_broadcast)}, ::Type{<:Annotation}, (results, shadow), f::Const, args::Annotation...)
+    W = width(config)
+    shadow === nothing && return (nothing, map(_ -> nothing, args)...)
+    dys = W == 1 ? (shadow,) : shadow
+    adjoints = map((x, i) -> differentiated(x, i, f.val) ? argument_adjoint(x, i, results, dys, W) : nothing, args, ntuple(identity, Val(length(args))))
+    foreach(dy -> fill!(dy, zero(eltype(dy))), dys)
+    return (nothing, adjoints...)
+end
 
 end

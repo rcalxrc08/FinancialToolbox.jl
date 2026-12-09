@@ -27,6 +27,11 @@ for f in (BranchFreeMath.exp, BranchFreeMath.log, BranchFreeMath.sqrt, BranchFre
     @eval @from_chainrules DefaultCtx Tuple{typeof($f), Union{Float32, Float64}}
 end
 @zero_adjoint DefaultCtx Tuple{typeof(FinancialToolbox.use_branch_free), Any, Any, Any}
+# A whole vectorized broadcast: the values and the partials in one vectorized pass (stage 06), instead of a rule per
+# element without SIMD. One signature per number of arguments, 5 to 9 (@from_chainrules does not take a Vararg)
+for n_args = 5:9
+    @eval @from_chainrules DefaultCtx Tuple{typeof(FinancialToolbox.branch_free_broadcast), Any, $(fill(:Any, n_args)...)}
+end
 
 # Inside GPU broadcasts Mooncake does not use the rules above: it evaluates the broadcast function on its own forward
 # mode dual numbers (Nfwd.NDual, a subtype of AbstractFloat, defined from Mooncake 0.5.x on). Without this method they

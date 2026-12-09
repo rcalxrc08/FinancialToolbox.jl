@@ -134,6 +134,19 @@ end
     d1 = BranchFreeMath.log(S0 / K) / sigma_sqrtT + sigma_sqrtT / two_internal
     return iscall * muladd(S0, normcdf_branch_free(iscall * d1), -K * normcdf_branch_free(iscall * (d1 - sigma_sqrtT)))
 end
+# blprice_and_sensitivities (below) with BranchFreeMath, for the rules of whole broadcasts (stage 06): a change to one
+# goes into the other
+@inline normpdf_branch_free(x) = BranchFreeMath.exp(square(x) / minus_two_internal) * invsqrt2π
+@inline function blprice_and_sensitivities_branch_free(S0, K, T, σ, FlagIsCall)
+    iscall = call_put_sign(FlagIsCall)
+    sqrtT = BranchFreeMath.sqrt(T)
+    sigma_sqrtT = σ * sqrtT
+    d1 = BranchFreeMath.log(S0 / K) / sigma_sqrtT + sigma_sqrtT / two_internal
+    der_S0 = iscall * normcdf_branch_free(iscall * d1)
+    der_K = -iscall * normcdf_branch_free(iscall * (d1 - sigma_sqrtT))
+    vega = S0 * normpdf_branch_free(d1) * sqrtT
+    return muladd(S0, der_S0, K * der_K), der_S0, der_K, vega * σ / (two_internal * T), vega
+end
 
 # Price of blprice_impl and its closed form partial derivatives with respect to S0 and K, ∂S0 = ±N(±d1) and
 # ∂K = ∓N(±d2) (the price is S0 ∂S0 + K ∂K), with d1 and √T

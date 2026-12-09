@@ -78,3 +78,97 @@ for (f, f_branch_free, f_valid) in ((:blsprice, :blsprice_branch_free, :blsprice
         return Broadcast.broadcasted(style, $f, args′...)
     end
 end
+
+## Rules of whole broadcasts: values and partials in one vectorized pass
+
+# value_and_partials of stage 05 with the branch-free functions, flattened as broadcast_value_and_partials: the value
+# and the partial derivatives with respect to the inputs (not the flag, xtol, n_iter_max)
+@inline function blsprice_value_and_partials_branch_free(S0, K, r, T, σ, d, FlagIsCall = true)
+    inv_cv = BranchFreeMath.exp(-r * T)
+    F = S0 * BranchFreeMath.exp((r - d) * T)
+    B, ∂F, ∂K, ∂T, ∂σ = blprice_and_sensitivities_branch_free(F, K, T, σ, FlagIsCall)
+    Price = B * inv_cv
+    F∂F = F * ∂F * inv_cv
+    return Price, F∂F / S0, ∂K * inv_cv, T * (F∂F - Price), muladd(-r, Price, muladd(r - d, F∂F, ∂T * inv_cv)), ∂σ * inv_cv, -T * F∂F
+end
+@inline function blkprice_value_and_partials_branch_free(F0, K, r, T, σ, FlagIsCall = true)
+    inv_cv = BranchFreeMath.exp(-r * T)
+    B, ∂F, ∂K, ∂T, ∂σ = blprice_and_sensitivities_branch_free(F0, K, T, σ, FlagIsCall)
+    Price = B * inv_cv
+    return Price, ∂F * inv_cv, ∂K * inv_cv, -T * Price, muladd(∂T, inv_cv, -r * Price), ∂σ * inv_cv
+end
+@inline function blsimpv_value_and_partials_branch_free(S0, K, r, T, Price, d, FlagIsCall = true, xtol::Real = default_xtol(100 * eps(Float64), S0, K, r, T, Price, d), n_iter_max::Integer = 4)
+    cv = BranchFreeMath.exp(r * T)
+    F = S0 * cv * BranchFreeMath.exp(-d * T)
+    adj_price = Price * cv
+    σ = blimpv_branch_free(F, K, T, adj_price, FlagIsCall, xtol, n_iter_max)
+    ∂F, ∂K, ∂T, ∂price = blimpv_sensitivities_branch_free(F, K, T, σ, FlagIsCall)
+    F∂F = F * ∂F
+    P∂P = adj_price * ∂price
+    return σ, F∂F / S0, ∂K, T * (F∂F + P∂P), muladd(r - d, F∂F, muladd(r, P∂P, ∂T)), ∂price * cv, -T * F∂F
+end
+@inline function blkimpv_value_and_partials_branch_free(F0, K, r, T, Price, FlagIsCall = true, xtol::Real = default_xtol(1e-14, F0, K, r, T, Price), n_iter_max::Integer = 4)
+    cv = BranchFreeMath.exp(r * T)
+    adj_price = Price * cv
+    σ = blimpv_branch_free(F0, K, T, adj_price, FlagIsCall, xtol, n_iter_max)
+    ∂F, ∂K, ∂T, ∂price = blimpv_sensitivities_branch_free(F0, K, T, σ, FlagIsCall)
+    P∂P = adj_price * ∂price
+    return σ, ∂F, ∂K, T * P∂P, muladd(r, P∂P, ∂T), ∂price * cv
+end
+
+# broadcast_value_and_partials.(f, args...), which the broadcast rules of stage 05 (Zygote) evaluate: the branch-free
+# version under the conditions of the broadcast of f, otherwise the scalar one, which throws the errors of f
+for (f, f_vp, f_valid) in ((:blsprice, :blsprice_value_and_partials_branch_free, :blsprice_valid), (:blkprice, :blkprice_value_and_partials_branch_free, :blkprice_valid), (:blsimpv, :blsimpv_value_and_partials_branch_free, :blsimpv_valid), (:blkimpv, :blkimpv_value_and_partials_branch_free, :blkimpv_valid))
+    @eval function Broadcast.broadcasted(::typeof(broadcast_value_and_partials), ::typeof($f), arg1, args...)
+        args′ = map(Broadcast.broadcastable, (arg1, args...))
+        style = Broadcast.combine_styles(args′...)
+        use_branch_free(style, $f_valid, args′) && return Broadcast.broadcasted(style, $f_vp, args′...)
+        return Broadcast.broadcasted(style, broadcast_value_and_partials, Ref($f), args′...)
+    end
+end
+
+# Enzyme and Mooncake differentiate a broadcast element by element, a rule per element, without SIMD. A top-level
+# broadcast of a branch-free element function over numbers and arrays (not fused into another broadcast) is
+# materialized by branch_free_broadcast instead, whose rules (here and in the Enzyme extension) evaluate the values and
+# the partials in one vectorized pass (broadcast_value_and_partials) and multiply the partials by the (co)tangents.
+const BranchFreeElementFunction = Union{typeof(blsprice_branch_free), typeof(blkprice_branch_free), typeof(blsimpv_branch_free), typeof(blkimpv_branch_free)}
+const PlainArgument = Union{BranchFreeNumber, Array{<:BranchFreeNumber}}
+function Broadcast.materialize(bc::Broadcast.Broadcasted{Broadcast.DefaultArrayStyle{N}, Nothing, <:BranchFreeElementFunction, <:Tuple{Vararg{PlainArgument}}}) where {N}
+    N == 0 && return copy(Broadcast.instantiate(bc))
+    return branch_free_broadcast(bc.f, bc.args...)
+end
+branch_free_broadcast(f, args...) = copy(Broadcast.instantiate(Broadcast.broadcasted(Broadcast.combine_styles(args...), f, args...)))
+
+public_function(::typeof(blsprice_branch_free)) = blsprice
+public_function(::typeof(blkprice_branch_free)) = blkprice
+public_function(::typeof(blsimpv_branch_free)) = blsimpv
+public_function(::typeof(blkimpv_branch_free)) = blkimpv
+n_inputs(::Union{typeof(blsprice_branch_free), typeof(blsimpv_branch_free)}) = 6
+n_inputs(::Union{typeof(blkprice_branch_free), typeof(blkimpv_branch_free)}) = 5
+# the values and the partials, an array of tuples (value, partials...)
+branch_free_results(f, args) = broadcast_value_and_partials.(public_function(f), args...)
+# the arguments with a derivative: floating point numbers and arrays of them
+has_derivative(x) = eltype(x) <: AbstractFloat
+# the tangent of a broadcast: Σᵢ ∂ᵢ dxᵢ, the zero tangents as `false` (a strong zero)
+@inline tangent_sum(result, dxs::Vararg{Any, N}) where {N} = sum(ntuple(i -> dxs[i] * result[i + 1], Val(N)))
+# the cotangent of an argument of a broadcast, summed over the dimensions it was broadcast along, of its type
+cotangent(x, Δ, results, i) = of_type(x, reduce_to_argument(x, Δ .* getindex.(results, i + 1)))
+of_type(x::Number, g) = convert(typeof(x), g)
+of_type(x::AbstractArray, g) = eltype(g) === eltype(x) ? g : convert(Array{eltype(x)}, g)
+
+function ChainRulesCore.rrule(::typeof(branch_free_broadcast), f::BranchFreeElementFunction, args...)
+    results = branch_free_results(f, args)
+    function branch_free_broadcast_pullback(Δ)
+        Δ = ChainRulesCore.unthunk(Δ)
+        dargs = map((x, i) -> i <= n_inputs(f) && has_derivative(x) ? cotangent(x, Δ, results, i) : ChainRulesCore.NoTangent(), args, ntuple(identity, Val(length(args))))
+        return (ChainRulesCore.NoTangent(), ChainRulesCore.NoTangent(), dargs...)
+    end
+    return first.(results), branch_free_broadcast_pullback
+end
+tangent_or_false(::ChainRulesCore.AbstractZero) = false
+tangent_or_false(dx) = dx
+function ChainRulesCore.frule((_, _, dargs...)::Tuple, ::typeof(branch_free_broadcast), f::BranchFreeElementFunction, args...)
+    results = branch_free_results(f, args)
+    dxs = ntuple(i -> tangent_or_false(dargs[i]), Val(n_inputs(f)))
+    return first.(results), tangent_sum.(results, dxs...)
+end

@@ -160,6 +160,12 @@ end
 # financial_lets_be_rational_branch_free.jl, with the same arguments and rules. No check: the broadcast checks every
 # element first. xtol is not used (as for real inputs of blimpv).
 @inline blimpv_branch_free(S0, K, T, price_d, FlagIsCall, xtol, n_iter_max) = LetsBeRationalBranchFree.blimpv(S0, K, T, price_d, FlagIsCall, n_iter_max)
+# blimpv_sensitivities (below) with BranchFreeMath, for the rules of whole broadcasts (stage 06)
+@inline function blimpv_sensitivities_branch_free(S0, K, T, σ, FlagIsCall)
+    _, der_S0, der_K, _, vega = blprice_and_sensitivities_branch_free(S0, K, T, σ, FlagIsCall)
+    inv_vega = inv(vega)
+    return -der_S0 * inv_vega, -der_K * inv_vega, -σ / (two_internal * T), inv_vega
+end
 
 # The rules of blimpv_branch_free are those of blimpv, value included: a rule runs one element at a time, without SIMD,
 # where the branch-free solver, which evaluates every branch, costs about 3× the scalar one (D-012)
