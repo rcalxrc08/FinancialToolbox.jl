@@ -13,8 +13,12 @@ Branch-free Float32/Float64 `exp`, `log`, `erfc`, `erfcx`, `cbrt` (within 2.7 ul
 Householder steps vectorizes too but evaluates every branch: Float32 1 step 115 ns against 150 (as accurate as the
 package), Float64 2 steps (1 is not enough) 481 ns against 189. A vectorized `blsimpv` that pays needs the solver
 restructured around one shared Householder step (#95): `benchmark/simd/solver.jl` (2026-12-09), two `erfcx`, three
-`exp` and one `log` a step whatever the branch, as accurate as the package (Float32 1 step, Float64 2 steps). In the same run (package 188/221 ns): Float32 1 step
-65 ns (2.9× faster), Float64 2 steps 211 ns (on par; the naive selects 597 ns). Not wired into `src/`; #94 (`erfcx` in kernels) is the same work.
+`exp` and one `log` a step whatever the branch, as accurate as the package (Float32 1 step, Float64 2 steps). Profiled (`profile.jl`) and trimmed: the initial
+guesses select their inputs and evaluate one map, one rational cubic interpolation and one inverse normal cdf (rational
+functions merged by selecting coefficients); the step shares one Householder factor per order and replaces divisions
+by constants or repeated divisors with products (41 → about 20 divisions a step: a 4-wide `double` division is the
+costliest operation). Quick runs: Float64 2 steps 158 ns, Float32 1 step 51 ns (package 211–243 and 188–195 ns on
+this noisy machine); same accuracy. Not wired into `src/`; #94 (`erfcx` in kernels) is the same work.
 
 A traced call/put flag under Reactant (#93, for FinancialCalibrator's out-of-the-money smiles): the flag is untyped in
 every signature, `call_put_sign(::Bool)` checks it (D-011), merged d432f29, released 0.8.3 (2026-11-29). Before: 0.8.2

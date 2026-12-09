@@ -87,11 +87,13 @@ end
     e = fma(q, -ac, fma(q + one(T), -k, ac)) # a - k - q·(a + k)
     q = fma(r, e, q)
     p = horner(q, erfcx_coefficients(T))
-    r = inv(fma(2, ac, one(T)))
+    # one division for both forms: 1/(1 + 2a), or 1/a in the asymptotic range (where y is not used)
+    asymptotic = a > erfcx_asymptotic(T)
+    r = inv(ifelse(asymptotic, a, fma(2, ac, one(T))))
     y = fma(p, r, r)
     e = fma(fma(y, -ac, T(0.5)), 2, p - y) # 1 + p - y·(1 + 2a)
     y = fma(e, r, y)
-    return ifelse(a > erfcx_asymptotic(T), T(0.5641895835477563) / a, y)
+    return ifelse(asymptotic, T(0.5641895835477563) * r, y)
 end
 
 # erfcx(x) = exp(x²)·erfc(x); x < 0: 2·exp(x²) - erfcx(-x) (Inf when exp(x²) overflows)
