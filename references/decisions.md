@@ -137,8 +137,12 @@ _Architecture decisions, oldest first. Append; a reversed decision gets a new en
   prices `16eps` below their bound), so that the fast path only takes elements the scalar function accepts; any other
   element sends the whole broadcast to the scalar path, whose errors are unchanged. Let's Be Rational must stay correct
   with both sides of every branch evaluated, and `lets_be_rational_shared_step` mirrors its branches. Enzyme and Mooncake
-  reach the branch-free functions and need their rules; Zygote keeps the broadcast rules of stage 05. Enabling GPU
-  arrays is one line in `use_branch_free`.
+  reach the branch-free functions and need their rules; a rule runs one element at a time, without SIMD, so the rules
+  evaluate the scalar functions (the branch-free solver costs 3× the scalar one there; with it their gradients were
+  1.3–2.4× slower than master), and `use_branch_free` is inactive for every backend. Then Enzyme and Mooncake gradients
+  are 1.0–1.9× faster than on the scalar broadcast. Zygote keeps the broadcast rules of stage 05, per element: a
+  branch-free value-and-partials pass would make them 3.2–3.6× faster in Float32 and 1.6–1.8× in Float64 (prototype,
+  2026-12-09), not done. Enabling GPU arrays is one line in `use_branch_free`.
 - **Status:** active
 
 

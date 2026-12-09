@@ -13,6 +13,9 @@ with selects plus one Householder step shared by every branch (`financial_lets_b
 strikes, Xeon AVX-512: `blsprice` 45.7 → 10.3 ns (Float32), 51.1 → 21.5 ns (Float64); `blsimpv` 203.6 → 55.5 ns,
 255.6 → 168.4 ns. Scalar calls unchanged; invalid or borderline elements, other number types, AD numbers and GPU arrays
 take the scalar broadcast. GPU arrays wait on `benchmark/gpu/branch_free.jl` (CUDA, oneAPI) run on real GPUs.
+Gradients (`benchmark/simd/gradients.jl`): Enzyme and Mooncake reach the branch-free functions, whose rules evaluate
+the scalar ones (one element at a time, no SIMD): 1.0–1.9× faster than on the scalar broadcast, Enzyme forward at
+par; Zygote, ForwardDiff and ReverseDiff unchanged.
 
 A traced call/put flag under Reactant (#93, for FinancialCalibrator's out-of-the-money smiles): the flag is untyped in
 every signature, `call_put_sign(::Bool)` checks it (D-011), merged d432f29, released 0.8.3 (2026-11-29). Before: 0.8.2
@@ -38,6 +41,10 @@ every signature, `call_put_sign(::Bool)` checks it (D-011), merged d432f29, rele
 
 ## Enhancements
 
+- Vectorized Zygote gradients of broadcasts (D-012): the broadcast `rrule`s of stage 05 evaluate `value_and_partials` one
+  element at a time; a branch-free value-and-partials pass (one SIMD loop, the `use_branch_free` check) measured
+  3.2–3.6× faster in Float32 and 1.6–1.8× in Float64 (prototype, 1000 strikes, 2026-12-09). Enzyme and Mooncake would
+  need a rule for the whole broadcast to gain the same.
 - GPU arrays in the vectorized broadcasts (D-012): one change in `use_branch_free` once `benchmark/gpu/branch_free.jl`
   shows a gain on CUDA and oneAPI (the branch-free functions compile where SpecialFunctions' `ccall`s do not, e.g.
   JLArrays/pocl).

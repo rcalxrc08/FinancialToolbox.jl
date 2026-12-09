@@ -26,7 +26,11 @@ unchanged.
   `n_iter_max` of another type gives the scalar `MethodError`.
 - The element functions are the scalar formulas with `BranchFreeMath` and the branch-free Let's Be Rational
   (`blprice_impl_branch_free`, stage 02; `blimpv_branch_free`, stage 04), `@inline`, no check. Their rules are those of
-  the scalar functions; `use_branch_free` is non-differentiable (`@zero_adjoint` for Mooncake).
+  the scalar functions, value included (a rule runs one element at a time, without SIMD: the scalar solver is 3× cheaper
+  there); `use_branch_free` is non-differentiable (`@non_differentiable`, `@zero_adjoint` for Mooncake, `inactive` for
+  Enzyme, which would otherwise compile the check again with the elementary functions out of line).
+- Gradients: `benchmark/simd/gradients.jl` times Enzyme and Mooncake on the vectorized and the scalar broadcast in one
+  process (`references/performance.md`); a change to the rules is checked there.
 - Enabling GPU arrays is one change in `use_branch_free` (D-012): measure `benchmark/gpu/branch_free.jl` first.
 
 ## Outputs

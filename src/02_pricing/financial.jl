@@ -135,16 +135,20 @@ end
     return iscall * muladd(S0, normcdf_branch_free(iscall * d1), -K * normcdf_branch_free(iscall * (d1 - sigma_sqrtT)))
 end
 
-# Price of blprice_impl and its closed form partial derivatives with respect to S0, K, T and σ:
-# ∂S0 = ±N(±d1), ∂K = ∓N(±d2), ∂σ = S0 φ(d1) √T (vega) and ∂T = vega σ / (2T)
-function blprice_and_sensitivities(S0, K, T, σ, FlagIsCall)
+# Price of blprice_impl and its closed form partial derivatives with respect to S0 and K, ∂S0 = ±N(±d1) and
+# ∂K = ∓N(±d2) (the price is S0 ∂S0 + K ∂K), with d1 and √T
+function blprice_and_deltas(S0, K, T, σ, FlagIsCall)
     iscall = call_put_sign(FlagIsCall)
     sqrtT = internal_sqrt(T)
     sigma_sqrtT = σ * sqrtT
     d1 = log(S0 / K) / sigma_sqrtT + sigma_sqrtT / two_internal
     der_S0 = iscall * normcdf(iscall * d1)
     der_K = -iscall * normcdf(iscall * (d1 - sigma_sqrtT))
-    Price = muladd(S0, der_S0, K * der_K)
+    return muladd(S0, der_S0, K * der_K), der_S0, der_K, d1, sqrtT
+end
+# and with respect to T and σ: ∂σ = S0 φ(d1) √T (vega) and ∂T = vega σ / (2T)
+function blprice_and_sensitivities(S0, K, T, σ, FlagIsCall)
+    Price, der_S0, der_K, d1, sqrtT = blprice_and_deltas(S0, K, T, σ, FlagIsCall)
     vega = S0 * normpdf(d1) * sqrtT
     return Price, der_S0, der_K, vega * σ / (two_internal * T), vega
 end

@@ -28,9 +28,14 @@ _What each backend needs and why._ (Layer 3 reference.)
   branch-free element functions have the rules of the scalar ones (`blprice_impl_branch_free` the closed-form partials,
   `blimpv_branch_free` the implicit function theorem; Enzyme rules shared by a `Union` of the two `blimpv`s, Mooncake
   `@from_chainrules`), the `BranchFreeMath` functions their exact derivatives (ChainRules in the module, Enzyme and
-  Mooncake rules in the extensions), and `use_branch_free` (a Bool) is non-differentiable. Never differentiate through
-  the selects themselves: an AD engine differentiates both sides of a select, and the unselected side may be NaN
-  (`log` of a negative number), which makes the gradient NaN.
+  Mooncake rules in the extensions), and `use_branch_free` (a Bool) is non-differentiable (Enzyme: `inactive`). Never
+  differentiate through the selects themselves: an AD engine differentiates both sides of a select, and the unselected
+  side may be NaN (`log` of a negative number), which makes the gradient NaN.
+  A rule runs one element at a time, without SIMD (Enzyme never inlines a function with a rule), so the rules evaluate
+  the scalar functions, value included: the branch-free solver evaluates every branch and costs 3× the scalar one
+  outside a vectorized loop. With the branch-free values the gradients were 1.3–2.4× slower than master; with the scalar
+  ones Enzyme and Mooncake are 1.0–1.9× faster than on the scalar broadcast (`references/performance.md`), Enzyme
+  forward at par (its closed-form rule of `blprice_impl_branch_free` computes vega only when T or σ is differentiated).
   Tests reach the closure of each case through a function barrier (`enzyme_gradient`): through a dynamic call Enzyme
   asks for a shadow of the captured case and fails.
 - Symbolics: `domain_value(::Num)` is `nothing` (no check); `blimpv` is a registered symbolic function with its

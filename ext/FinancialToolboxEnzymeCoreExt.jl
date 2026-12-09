@@ -1,6 +1,6 @@
 module FinancialToolboxEnzymeCoreExt
 
-using FinancialToolbox: blimpv, blimpv_branch_free, blimpv_sensitivities, blprice_impl_branch_free, blprice_and_sensitivities, BranchFreeMath
+using FinancialToolbox: use_branch_free, blimpv, blimpv_branch_free, blimpv_sensitivities, blprice_impl_branch_free, blprice_and_deltas, blprice_and_sensitivities, BranchFreeMath
 using EnzymeCore: Annotation, Const, Active, Duplicated, BatchDuplicated
 using EnzymeCore.EnzymeRules: EnzymeRules, FwdConfig, RevConfig, AugmentedReturn, needs_primal, needs_shadow, width
 
@@ -40,6 +40,10 @@ function EnzymeRules.reverse(::RevConfig, func::Const{<:Blimpv}, dret::Union{Act
     return (adjoint(S0, der_S0), adjoint(K, der_K), adjoint(T, der_T), adjoint(Price, der_price), nothing, adjoint(xtol, zero(xtol.val)), nothing)
 end
 
+# The choice of the vectorized broadcast (a Bool of the values): the primal function, compiled as it is (Enzyme would
+# otherwise compile the check of the elements again, with the elementary functions below out of line, not vectorized)
+EnzymeRules.inactive(::typeof(use_branch_free), args...) = nothing
+
 # The elementary functions of BranchFreeMath, with their exact derivatives (Enzyme would otherwise differentiate the
 # polynomial approximations and the bit manipulations)
 const BranchFreeFunction = Union{typeof(BranchFreeMath.exp), typeof(BranchFreeMath.log), typeof(BranchFreeMath.sqrt), typeof(BranchFreeMath.cbrt), typeof(BranchFreeMath.erfc), typeof(BranchFreeMath.erfcx)}
@@ -67,8 +71,16 @@ end
 # The Black price of the vectorized broadcasts: the closed form partials, value included, one scalar evaluation (Enzyme
 # would otherwise differentiate the branch-free elementary functions one call at a time)
 const BlpriceBranchFree = typeof(blprice_impl_branch_free)
+# the price and its partials, those with respect to T and σ (an exp) only when one of them is differentiated (a constant
+# annotation is known at compile time)
+function price_and_partials(S0, K, T::Const, σ::Const, FlagIsCall)
+    Price, der_S0, der_K, _, _ = blprice_and_deltas(S0.val, K.val, T.val, σ.val, FlagIsCall.val)
+    return Price, der_S0, der_K, zero(Price), zero(Price)
+end
+price_and_partials(S0, K, T, σ, FlagIsCall) = blprice_and_sensitivities(S0.val, K.val, T.val, σ.val, FlagIsCall.val)
+
 function EnzymeRules.forward(config::FwdConfig, ::Const{BlpriceBranchFree}, ::Type{<:Annotation}, S0::FloatArg, K::FloatArg, T::FloatArg, σ::FloatArg, FlagIsCall::Annotation{Bool})
-    Price, der_S0, der_K, der_T, der_σ = blprice_and_sensitivities(S0.val, K.val, T.val, σ.val, FlagIsCall.val)
+    Price, der_S0, der_K, der_T, der_σ = price_and_partials(S0, K, T, σ, FlagIsCall)
     needs_shadow(config) || return needs_primal(config) ? Price : nothing
     N = Val(width(config))
     dPrice = map((dS0, dK, dT, dσ) -> muladd(dS0, der_S0, muladd(dK, der_K, muladd(dT, der_T, dσ * der_σ))), tangents(S0, N), tangents(K, N), tangents(T, N), tangents(σ, N))
@@ -77,7 +89,7 @@ function EnzymeRules.forward(config::FwdConfig, ::Const{BlpriceBranchFree}, ::Ty
 end
 
 function EnzymeRules.augmented_primal(config::RevConfig, ::Const{BlpriceBranchFree}, ::Type{<:Active}, S0::FloatArg, K::FloatArg, T::FloatArg, σ::FloatArg, FlagIsCall::Annotation{Bool})
-    Price, partials... = blprice_and_sensitivities(S0.val, K.val, T.val, σ.val, FlagIsCall.val)
+    Price, partials... = price_and_partials(S0, K, T, σ, FlagIsCall)
     return AugmentedReturn(needs_primal(config) ? Price : nothing, nothing, partials)
 end
 
