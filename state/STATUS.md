@@ -12,7 +12,9 @@ Branch-free Float32/Float64 `exp`, `log`, `erfc`, `erfcx`, `cbrt` (within 2.7 ul
 `blcheck` leaves the loop (#96; with it 25 and 36 ns). `blsimpv` with every `@lbr_branch` as a select and unrolled
 Householder steps vectorizes too but evaluates every branch: Float32 1 step 115 ns against 150 (as accurate as the
 package), Float64 2 steps (1 is not enough) 481 ns against 189. A vectorized `blsimpv` that pays needs the solver
-restructured around one shared Householder step (#95). Not wired into `src/`; #94 (`erfcx` in kernels) is the same work.
+restructured around one shared Householder step (#95): `benchmark/simd/solver.jl` (2026-12-09), two `erfcx`, three
+`exp` and one `log` a step whatever the branch, as accurate as the package (Float32 1 step, Float64 2 steps); timings
+pending. Not wired into `src/`; #94 (`erfcx` in kernels) is the same work.
 
 A traced call/put flag under Reactant (#93, for FinancialCalibrator's out-of-the-money smiles): the flag is untyped in
 every signature, `call_put_sign(::Bool)` checks it (D-011), merged d432f29, released 0.8.3 (2026-11-29). Before: 0.8.2

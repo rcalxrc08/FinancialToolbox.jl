@@ -53,7 +53,8 @@ end
 const BRANCHES = load_variant(:Branches; selects = false, checks = true)
 const SELECTS = load_variant(:Selects; selects = true, checks = true)
 const NOCHECK = Dict(steps => load_variant(Symbol("SelectsNoCheck", steps); selects = true, checks = false, steps = steps) for steps in (1, 2, 4))
-const VARIANTS = (("package", FinancialToolbox), ("kernels, branches", BRANCHES), ("kernels, selects, 4 steps", SELECTS), ("selects, no checks, 4 steps", NOCHECK[4]), ("selects, no checks, 2 steps", NOCHECK[2]), ("selects, no checks, 1 step", NOCHECK[1]))
+const SOLVER = Dict(steps => load_variant(Symbol("SharedStep", steps); selects = true, checks = false, steps = steps, solver = true) for steps in (1, 2, 4))
+const VARIANTS = (("package", FinancialToolbox), ("kernels, branches", BRANCHES), ("kernels, selects, 4 steps", SELECTS), ("selects, no checks, 4 steps", NOCHECK[4]), ("selects, no checks, 2 steps", NOCHECK[2]), ("selects, no checks, 1 step", NOCHECK[1]), ("shared step, no checks, 4 steps", SOLVER[4]), ("shared step, no checks, 2 steps", SOLVER[2]), ("shared step, no checks, 1 step", SOLVER[1]))
 
 @noinline price1(f, S0, K, r, T, σ, d) = f(S0, K, r, T, σ, d)
 @noinline impv1(f, S0, K, r, T, P, d) = f(S0, K, r, T, P, d)
@@ -78,7 +79,7 @@ for T in (Float32, Float64)
     for (name, mod) in VARIANTS
         fp, fi = mod.blsprice, mod.blsimpv
         price_diff = maximum(abs.(fp.(S0, K, r, M, σ, d) .- P) ./ P)
-        @printf("  %-8s %-28s blsprice one call %6.2f ns, broadcast %6.2f ns %-7s (rel. diff. from the package %.1e) | blsimpv one call %7.2f ns, broadcast %7.2f ns %-7s\n", T, name, t(@benchmark loop6(price1, $fp, $S0, $K, $r, $M, $σ, $d)) / n, t(@benchmark bc6($fp, $out, $S0, $K, $r, $M, $σ, $d)) / n, lanes(bc6, (typeof(fp), Vector{T}, T, Vector{T}, T, T, Vector{T}, T)), price_diff, t(@benchmark loop6(impv1, $fi, $S0, $K, $r, $M, $P, $d)) / n, t(@benchmark bc6($fi, $out, $S0, $K, $r, $M, $P, $d)) / n, lanes(bc6, (typeof(fi), Vector{T}, T, Vector{T}, T, T, Vector{T}, T)))
+        @printf("  %-8s %-31s blsprice one call %6.2f ns, broadcast %6.2f ns %-7s (rel. diff. from the package %.1e) | blsimpv one call %7.2f ns, broadcast %7.2f ns %-7s\n", T, name, t(@benchmark loop6(price1, $fp, $S0, $K, $r, $M, $σ, $d)) / n, t(@benchmark bc6($fp, $out, $S0, $K, $r, $M, $σ, $d)) / n, lanes(bc6, (typeof(fp), Vector{T}, T, Vector{T}, T, T, Vector{T}, T)), price_diff, t(@benchmark loop6(impv1, $fi, $S0, $K, $r, $M, $P, $d)) / n, t(@benchmark bc6($fi, $out, $S0, $K, $r, $M, $P, $d)) / n, lanes(bc6, (typeof(fi), Vector{T}, T, Vector{T}, T, T, Vector{T}, T)))
     end
 end
 
@@ -112,6 +113,6 @@ for T in (Float32, Float64)
         end
     end
     for (name, _) in VARIANTS
-        @printf("  %-8s %-28s %d options: backward error %.1e | %d well determined: from the package %.1e\n", T, name, n, bwd[name], nwell, fwd[name])
+        @printf("  %-8s %-31s %d options: backward error %.1e | %d well determined: from the package %.1e\n", T, name, n, bwd[name], nwell, fwd[name])
     end
 end

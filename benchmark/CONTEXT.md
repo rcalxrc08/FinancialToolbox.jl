@@ -12,7 +12,7 @@ The BenchmarkCI suite (CI compares a pull request with master, a push with the p
 | `tune.jl` | retunes `tune.json` |
 | `summary.jl` | the summary table |
 | `gpu/run.jl` | the GPU vs CPU table of `docs/src/gpu.md` |
-| `simd/` | experiment of #95/#96, not in the suite, its own environment: branch-free Float32/Float64 `exp`, `log`, `erfc`, `erfcx`, `cbrt` (`kernels.jl`), their Remez fits (`fit.jl`), the package rebuilt from `src/` on them with selects for the solver's branches (`variants.jl`), accuracy and timings of the kernels, `blsprice` and `blsimpv` (`run.jl`) |
+| `simd/` | experiment of #95/#96, not in the suite, its own environment: branch-free Float32/Float64 `exp`, `log`, `erfc`, `erfcx`, `cbrt` (`kernels.jl`), their Remez fits (`fit.jl`), the package rebuilt from `src/` on them with selects for the solver's branches (`variants.jl`), Let's Be Rational restructured around one Householder step shared by every branch (`solver.jl`), accuracy and timings of the kernels, `blsprice` and `blsimpv` (`run.jl`) |
 | `references/performance.md` | how to measure, traps |
 
 ## Process

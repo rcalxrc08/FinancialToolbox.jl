@@ -3,6 +3,8 @@
 # @inline, and optionally:
 #   selects = true: every @lbr_branch evaluates both sides (ifelse) and the Householder loop runs `steps` unrolled
 #                   steps (4, the default n_iter_max of blsimpv; a larger n_iter_max is capped at it), a step kept only while not converged, so that a broadcast of blsimpv has no branch;
+#   solver = true:  (with selects) Let's Be Rational restructured with one Householder step shared by every branch
+#                   (solver.jl), so that a step evaluates erfcx twice and log once whatever the branch;
 #   checks = false: the domain checks (check_positive, blcheck) do nothing, which shows the cost of their throw.
 # An experiment for #95/#96: it measures what vectorized broadcasts would give, src/ is unchanged.
 using SpecialFunctions, ChainRulesCore, Dates, IrrationalConstants, MuladdMacro
@@ -41,7 +43,8 @@ unrolled_householder(steps) = """
 end
 """
 
-function load_variant(name::Symbol; selects::Bool, checks::Bool, steps::Int = 4)
+function load_variant(name::Symbol; selects::Bool, checks::Bool, steps::Int = 4, solver::Bool = false)
+    solver && !selects && error("solver = true needs selects = true")
     lbr = read(joinpath(SRC, "04_implied_volatility", "financial_lets_be_rational.jl"), String)
     coefficients = read(joinpath(SRC, "04_implied_volatility", "financial_lets_be_rational_coefficients.jl"), String)
     lbr = replace(lbr, "using SpecialFunctions: erf, erfc, erfcx, erfinv\n" => "", "include(\"financial_lets_be_rational_coefficients.jl\")" => coefficients)
@@ -90,6 +93,8 @@ function load_variant(name::Symbol; selects::Bool, checks::Bool, steps::Int = 4)
             return z * IrrationalConstants.invsqrt2
         end
     end)
+    # the restructured solver (solver.jl): one shared Householder step for every branch
+    solver && Base.include_string(m, inline_all(replace(read(joinpath(@__DIR__, "solver.jl"), String), "__STEPS__" => string(steps))), "solver.jl")
     checks || Core.eval(m, :(@inline check_positive(x, message::String) = nothing))
     return m
 end
