@@ -61,11 +61,14 @@ if isdefined(Mooncake, :Nfwd) && isdefined(Mooncake.Nfwd, :NDual)
     end
 end
 
-# Vectorized broadcasts (D-012): the branch-free element functions are primitives (the rules of the scalar ones), and so
-# are the elementary functions of BranchFreeMath. Against ForwardDiff, whose dual numbers take the scalar broadcast.
+# Vectorized broadcasts (D-012): a top-level broadcast is branch_free_broadcast, a primitive whose rule evaluates the
+# values and the partials in one vectorized pass; in a broadcast fused into another one (fused_sum), the branch-free
+# element functions are primitives (the rules of the scalar ones), and so are the elementary functions of
+# BranchFreeMath. Against ForwardDiff, whose dual numbers take the scalar broadcast.
 @testset "Vectorized broadcasts" begin
     B = FinancialToolbox.BranchFreeMath
-    for sig in (Tuple{typeof(FinancialToolbox.blimpv_branch_free), Float64, Float64, Float64, Float64, Bool, Float64, Int}, Tuple{typeof(FinancialToolbox.blprice_impl_branch_free), Float32, Float32, Float32, Float32, Bool}, Tuple{typeof(B.erfc), Float32}, Tuple{typeof(B.exp), Float64})
+    FT = FinancialToolbox
+    for sig in (Tuple{typeof(FT.blimpv_branch_free), Float64, Float64, Float64, Float64, Bool, Float64, Int}, Tuple{typeof(FT.blprice_impl_branch_free), Float32, Float32, Float32, Float32, Bool}, Tuple{typeof(B.erfc), Float32}, Tuple{typeof(B.exp), Float64}, Tuple{typeof(FT.branch_free_broadcast), typeof(FT.blsimpv_branch_free), Float64, Vector{Float64}, Float64, Float64, Vector{Float64}, Float64, Vector{Bool}}, Tuple{typeof(FT.branch_free_broadcast), typeof(FT.blkprice_branch_free), Float32, Vector{Float32}, Float32, Float32, Vector{Float32}})
         @test Mooncake.is_primitive(Mooncake.DefaultCtx, Mooncake.ReverseMode, sig, Base.get_world_counter())
     end
     for F in (Float32, Float64)
@@ -74,9 +77,17 @@ end
         flags = [false, true, true]
         s0, rr, M, dd = F(S0), F(r), F(T), F(d)
         Ps = blsprice.(s0, Ks, rr, M, σs, dd, flags)
+        PB = blkprice.(s0, Ks, rr, M, σs, flags)
         price_sum(v) = sum(blsprice.(v[1], Ks, rr, M, v[2:4], dd, flags))
         impv_sum(v) = sum(blsimpv.(v[1], Ks, rr, M, v[2:4], dd, flags))
-        for (f, x) in ((price_sum, [s0; σs]), (impv_sum, [s0; Ps]))
+        black_sum(v) = sum(blkprice.(v[1], Ks, rr, M, v[2:4], flags))
+        blkimpv_sum(v) = sum(blkimpv.(v[1], Ks, rr, M, v[2:4], flags))
+        fused_sum(v) = sum(blsprice.(v[1], Ks, rr, M, 2 .* v[2:4], dd, flags))
+        # a grid of strikes × maturities: the cotangents summed over the dimensions of the broadcast
+        Ms = F[0.5 1 2]
+        Pm = blsprice.(s0, Ks, rr, Ms, σs, dd)
+        grid_sum(v) = sum(blsimpv.(v[1], Ks, rr, reshape(v[2:4], 1, 3), Pm, dd))
+        for (f, x) in ((price_sum, [s0; σs]), (impv_sum, [s0; Ps]), (black_sum, [s0; σs]), (blkimpv_sum, [s0; PB]), (fused_sum, [s0; σs ./ 2]), (grid_sum, [s0; vec(Ms)]))
             g_ref = ForwardDiff.gradient(f, x)
             for backend in (DI.AutoMooncake(), DI.AutoMooncakeForward())
                 @test DI.gradient(f, backend, x) ≈ g_ref rtol = 100 * eps(F)

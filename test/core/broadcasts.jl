@@ -139,6 +139,39 @@ end
     end
 end
 
+# Values and partials of the broadcasts, branch-free (the rules of whole broadcasts, stage 06) against the scalar
+# broadcast_value_and_partials of stage 05: each partial within ulps of the largest one; a top-level broadcast is
+# materialized by branch_free_broadcast; an invalid element takes the scalar function and its error.
+@testset "Values and partials" begin
+    vp_function(f, args...) = Broadcast.broadcasted(FT.broadcast_value_and_partials, f, args...).f
+    for T in (Float32, Float64)
+        K = T.(5 .+ 10 .* rand(n))
+        σ = T.(0.1 .+ 0.5 .* rand(n))
+        flags = rand(Bool, n)
+        S0, r, M, d = T(10), T(0.02), T(2), T(0.01)
+        tol = T == Float32 ? 1e-4 : 1e-11
+        P = blsprice.(S0, K, r, M, σ, d, flags)
+        PB = blkprice.(S0, K, r, M, σ, flags)
+        cases = ((blsprice, FT.blsprice_value_and_partials_branch_free, (S0, K, r, M, σ, d, flags)), (blkprice, FT.blkprice_value_and_partials_branch_free, (S0, K, r, M, σ, flags)), (blsimpv, FT.blsimpv_value_and_partials_branch_free, (S0, K, r, M, P, d, flags)), (blkimpv, FT.blkimpv_value_and_partials_branch_free, (S0, K, r, M, PB, flags)))
+        for (f, f_vp, args) in cases
+            @test vp_function(f, args...) === f_vp
+            vectorized = FT.broadcast_value_and_partials.(f, args...)
+            scalar = map((a...) -> FT.broadcast_value_and_partials(f, a...), map(x -> x isa AbstractArray ? x : fill(x, n), args)...)
+            @test eltype(vectorized) == eltype(scalar)
+            for i in eachindex(first(scalar))
+                exact = getindex.(scalar, i)
+                @test maximum(abs.(getindex.(vectorized, i) .- exact)) <= tol * maximum(abs.(exact))
+            end
+        end
+        # a top-level broadcast over numbers and arrays: branch_free_broadcast, the values of the broadcast
+        bc = Broadcast.broadcasted(blsimpv, S0, K, r, M, P, d, flags)
+        @test parentmodule(which(Broadcast.materialize, Tuple{typeof(bc)})) === FT
+        @test FT.branch_free_broadcast(bc.f, bc.args...) == copy(Broadcast.instantiate(bc))
+        @test vp_function(blsprice, S0, K, r, M, -σ, d) === FT.broadcast_value_and_partials
+        @test thrown(() -> FT.broadcast_value_and_partials.(blsprice, S0, K, r, M, -σ, d)) isa DomainError
+    end
+end
+
 # Other number types, GPU arrays and dual numbers: the scalar broadcast
 @testset "Scalar broadcasts" begin
     K = 5 .+ 10 .* rand(n)

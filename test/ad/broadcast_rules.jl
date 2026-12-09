@@ -35,4 +35,16 @@ using Zygote, ForwardDiff
     @test g[2] ≈ ForwardDiff.gradient(t -> sum(blsimpv.(S0, K, r, t, Pm, d)), Ts)
     # the element type is kept
     @test eltype(only(Zygote.gradient(p -> sum(blsimpv.(100.0f0, Float32.(K), 0.02f0, 1.2f0, p, 0.01f0)), Float32.(P)))) == Float32
+    # the values and the partials of the rules in one vectorized pass (stage 06) for Float32 and Float64 arrays, the
+    # scalar ones (and their errors) for an invalid element
+    for F in (Float32, Float64)
+        KF, σF, PF = F.(K), F.(σs), F.(Pf)
+        s0, rr, M, dd = F(S0), F(r), F(T), F(d)
+        @test Broadcast.broadcasted(FinancialToolbox.broadcast_value_and_partials, blsimpv, s0, KF, rr, M, PF, dd, flags).f === FinancialToolbox.blsimpv_value_and_partials_branch_free
+        g = Zygote.gradient((s, p) -> sum(blsimpv.(s, KF, rr, M, p, dd, flags)), s0, PF)
+        @test g[1] ≈ ForwardDiff.derivative(s -> sum(blsimpv.(s, KF, rr, M, PF, dd, flags)), s0) rtol = 100 * eps(F)
+        @test g[2] ≈ ForwardDiff.gradient(p -> sum(blsimpv.(s0, KF, rr, M, p, dd, flags)), PF) rtol = 100 * eps(F)
+        @test only(Zygote.gradient(v -> sum(blkprice.(s0, KF, rr, M, v, flags)), σF)) ≈ ForwardDiff.gradient(v -> sum(blkprice.(s0, KF, rr, M, v, flags)), σF) rtol = 100 * eps(F)
+        @test_throws DomainError Zygote.gradient(v -> sum(blsprice.(s0, KF, rr, M, v, dd)), -σF)
+    end
 end
