@@ -102,9 +102,11 @@ plain_argument(x) = Broadcast.broadcastable(x)
 
 # Base.broadcasted(f, arg1, arg2, args...) for these functions (the most specific of the generic methods of Base); the
 # arguments as Base takes them, BitArrays as Arrays of Bool (plain_argument). Vararg{Any, N} forces the specialization on
-# the arguments, which Julia may otherwise widen to Vararg{Any}: an untyped body, 7 μs instead of 0.5 on 99 quotes
+# the arguments, which Julia may otherwise widen to Vararg{Any}: an untyped body, 7 μs instead of 0.5 on 99 quotes.
+# @inline: the tuple of the arguments, constant and active arrays together, is not returned from a call of its own, where
+# Enzyme on Julia 1.10 asks for runtime activity (EnzymeRuntimeActivityError with a BitVector of flags)
 for (f, f_branch_free, f_valid) in ((:blsprice, :blsprice_branch_free, :blsprice_valid), (:blkprice, :blkprice_branch_free, :blkprice_valid), (:blsimpv, :blsimpv_branch_free, :blsimpv_valid), (:blkimpv, :blkimpv_branch_free, :blkimpv_valid))
-    @eval function Broadcast.broadcasted(::typeof($f), arg1, arg2, args::Vararg{Any, N}) where {N}
+    @eval @inline function Broadcast.broadcasted(::typeof($f), arg1, arg2, args::Vararg{Any, N}) where {N}
         args′ = map(plain_argument, (arg1, arg2, args...))
         style = Broadcast.combine_styles(args′...)
         use_branch_free(style, $f_valid, args′) && return Broadcast.broadcasted(style, $f_branch_free, args′...)
@@ -152,7 +154,7 @@ end
 # broadcast_value_and_partials.(f, args...), which the broadcast rules of stage 05 (Zygote) evaluate: the branch-free
 # version under the conditions of the broadcast of f, otherwise the scalar one, which throws the errors of f
 for (f, f_vp, f_valid) in ((:blsprice, :blsprice_value_and_partials_branch_free, :blsprice_valid), (:blkprice, :blkprice_value_and_partials_branch_free, :blkprice_valid), (:blsimpv, :blsimpv_value_and_partials_branch_free, :blsimpv_valid), (:blkimpv, :blkimpv_value_and_partials_branch_free, :blkimpv_valid))
-    @eval function Broadcast.broadcasted(::typeof(broadcast_value_and_partials), ::typeof($f), arg1, args::Vararg{Any, N}) where {N}
+    @eval @inline function Broadcast.broadcasted(::typeof(broadcast_value_and_partials), ::typeof($f), arg1, args::Vararg{Any, N}) where {N}
         args′ = map(plain_argument, (arg1, args...))
         style = Broadcast.combine_styles(args′...)
         use_branch_free(style, $f_valid, args′) && return Broadcast.broadcasted(style, $f_vp, args′...)

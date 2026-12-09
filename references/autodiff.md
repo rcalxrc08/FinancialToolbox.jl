@@ -28,7 +28,8 @@ _What each backend needs and why._ (Layer 3 reference.)
   partials in one vectorized pass (the value-and-partials element functions, `value_and_partials` with the branch-free
   functions): Zygote through the broadcast `rrule`s of stage 05, whose `broadcast_value_and_partials.(f, args...)` takes
   them; Enzyme and Mooncake through `branch_free_broadcast`, the `materialize` of a top-level one-dimensional broadcast
-  over numbers and `Array`s (a `BitArray` of flags as an `Array` of `Bool`), with its own rules (ChainRules `rrule`/`frule`, Mooncake `@from_chainrules` per arity since it takes no
+  over numbers and `Array`s (a `BitArray` of flags as an `Array` of `Bool`; the `broadcasted` methods are `@inline`, or
+  Enzyme on Julia 1.10 asks for runtime activity on the new tuple of constant and active arrays), with its own rules (ChainRules `rrule`/`frule`, Mooncake `@from_chainrules` per arity since it takes no
   `Vararg`, Enzyme `forward`/`augmented_primal`/`reverse` with batches). Against master (the scalar broadcast) 2.8–4.9×
   faster in Float32 and 1.2–2.7× in Float64 for every backend and mode (`references/performance.md`). A broadcast fused
   into another one, or written in place, is differentiated element by element: the branch-free element functions have

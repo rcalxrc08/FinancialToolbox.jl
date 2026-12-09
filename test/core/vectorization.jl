@@ -22,10 +22,13 @@ else
         for T in (Float32, Float64), f in (B.exp, B.log, B.cbrt, B.erfc, B.erfcx)
             @test occursin(vector_type(T), llvm_code(bc!, (typeof(f), Vector{T}, Vector{T})))
         end
+        # measured inside a function, after a first call: at top level Julia 1.10 boxes the result (16 B)
         sum_of(f::F, xs) where {F} = sum(f, xs)
-        xs = rand(Float32, 100)
-        sum_of(B.erfc, xs)
-        @test (@allocated sum_of(B.erfc, xs)) == 0
+        function allocations_of_sum(f::F, xs) where {F}
+            sum_of(f, xs)
+            return @allocated sum_of(f, xs)
+        end
+        @test allocations_of_sum(B.erfc, rand(Float32, 100)) == 0
     end
     @testset "Branch-free element functions" begin
         kernel_price!(out, S0, K, r, M, σ, d) = (out .= FT.blsprice_branch_free.(S0, K, r, M, σ, d))
