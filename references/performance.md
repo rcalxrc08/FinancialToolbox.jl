@@ -7,7 +7,7 @@ _Where the numbers live and how to measure._ (Layer 3 reference; `benchmark/` up
 | Scalar calls and gradients, a 1000-option smile | BenchmarkCI on each PR/push (`benchmark/benchmarks.jl`) | CI runner, compared with the base commit |
 | Performance page | `docs/src/performance.md` | measured at build time on the building machine |
 | GPU vs CPU | `docs/src/gpu.md` (static) | MX150, `benchmark/gpu/run.jl` |
-| Vectorized broadcasts, branch-free `exp`/`log`/`erfc`/`erfcx`/`cbrt`, selects-only `blsimpv` | #95, #96 (`benchmark/simd/run.jl`) | Xeon 2.3 GHz AVX-512, Julia 1.13.4: strike broadcast of `blsprice` 35/38 ns (Float32/Float64) → 9.8/15 ns without `blcheck`; `blsimpv` 150/189 ns → 115 ns (Float32, 1 step), 481 ns (Float64, 2 steps) |
+| Vectorized broadcasts, branch-free `exp`/`log`/`erfc`/`erfcx`/`cbrt`, selects-only `blsimpv` | #95, #96 (`benchmark/simd/run.jl`) | Xeon 2.3 GHz AVX-512, Julia 1.13.4: strike broadcast of `blsprice` 35/38 ns (Float32/Float64) → 9.8/15 ns without `blcheck`; `blsimpv` 150/189 ns → 115 ns (Float32, 1 step), 481 ns (Float64, 2 steps); with one Householder step shared by every branch (`solver.jl`, another run, package 188/221 ns) 65 ns (Float32, 1 step), 211 ns (Float64, 2 steps), as accurate as the package |
 | Branches under Zygote | `conventions.md` | barrier gradient 55 μs with `if`, 2.8 μs branch free (#80) |
 | `x^2` vs `square` | `conventions.md` | BigFloat, DualNumbers, TaylorN |
 
