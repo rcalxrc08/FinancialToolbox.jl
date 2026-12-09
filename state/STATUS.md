@@ -17,8 +17,8 @@ restructured around one shared Householder step (#95): `benchmark/simd/solver.jl
 guesses select their inputs and evaluate one map, one rational cubic interpolation and one inverse normal cdf (rational
 functions merged by selecting coefficients); the step shares one Householder factor per order and replaces divisions
 by constants or repeated divisors with products (41 → about 20 divisions a step: a 4-wide `double` division is the
-costliest operation). Quick runs: Float64 2 steps 158 ns, Float32 1 step 51 ns (package 211–243 and 188–195 ns on
-this noisy machine); same accuracy. Not wired into `src/`; #94 (`erfcx` in kernels) is the same work.
+costliest operation). `run.jl`: Float64 2 steps 169 ns against 257 for the package (1.5×), Float32 1 step
+55 ns against 207 (3.8×), same accuracy (timings drift by 10–15% between runs on this machine: compare within a run). Not wired into `src/`; #94 (`erfcx` in kernels) is the same work.
 
 A traced call/put flag under Reactant (#93, for FinancialCalibrator's out-of-the-money smiles): the flag is untyped in
 every signature, `call_put_sign(::Bool)` checks it (D-011), merged d432f29, released 0.8.3 (2026-11-29). Before: 0.8.2

@@ -7,7 +7,7 @@ _Where the numbers live and how to measure._ (Layer 3 reference; `benchmark/` up
 | Scalar calls and gradients, a 1000-option smile | BenchmarkCI on each PR/push (`benchmark/benchmarks.jl`) | CI runner, compared with the base commit |
 | Performance page | `docs/src/performance.md` | measured at build time on the building machine |
 | GPU vs CPU | `docs/src/gpu.md` (static) | MX150, `benchmark/gpu/run.jl` |
-| Vectorized broadcasts, branch-free `exp`/`log`/`erfc`/`erfcx`/`cbrt`, selects-only `blsimpv` | #95, #96 (`benchmark/simd/run.jl`) | Xeon 2.3 GHz AVX-512, Julia 1.13.4: strike broadcast of `blsprice` 35/38 ns (Float32/Float64) → 9.8/15 ns without `blcheck`; `blsimpv` 150/189 ns → 115 ns (Float32, 1 step), 481 ns (Float64, 2 steps); with one Householder step shared by every branch (`solver.jl`, another run, package 188/221 ns) 65 ns (Float32, 1 step), 211 ns (Float64, 2 steps), as accurate as the package |
+| Vectorized broadcasts, branch-free `exp`/`log`/`erfc`/`erfcx`/`cbrt`, selects-only `blsimpv` | #95, #96 (`benchmark/simd/run.jl`) | Xeon 2.3 GHz AVX-512, Julia 1.13.4: strike broadcast of `blsprice` 35/38 ns (Float32/Float64) → 9.8/15 ns without `blcheck`; `blsimpv` 150/189 ns → 115 ns (Float32, 1 step), 481 ns (Float64, 2 steps); with one Householder step shared by every branch (`solver.jl`, another run, package 188/221 ns) 65 ns (Float32, 1 step), 211 ns (Float64, 2 steps), as accurate as the package; profiled (`profile.jl`) and trimmed, one evaluation per piece of the initial guess and about 20 divisions a step instead of 41 (package 207/257 ns in that run) 55 ns (3.8×) and 169 ns (1.5×) |
 | Branches under Zygote | `conventions.md` | barrier gradient 55 μs with `if`, 2.8 μs branch free (#80) |
 | `x^2` vs `square` | `conventions.md` | BigFloat, DualNumbers, TaylorN |
 
@@ -22,5 +22,9 @@ How to measure:
   `JULIA_LLVM_ARGS="-pass-remarks=loop-vectorize"`. A `throw` in the loop (`blcheck`), a
   callee over the inlining threshold (`normcdf` around a pure-Julia `erfc`, `Base.evalpoly` of 25 coefficients) or a `Ref` read inside the broadcasted
   function keeps it scalar; literal arguments constant-fold `exp(r*T)` and flatter the timing.
+- In a vectorized loop with selects every branch is paid for: select the inputs (or the coefficient tuples) of a piece
+  and evaluate it once. Count the divisions: a 4-wide `double` division costs about as much as 8 `float` lanes, and a
+  division by a constant (`x / 60`) stays a division; multiply by the reciprocal where the rounding does not matter.
+  A one-line `@muladd f(x) = …` is not inlined by `inline_all` (`benchmark/simd/`): write `@inline f(x) = @muladd …`.
 - Timings that get written down come from an idle machine and fresh processes; `@allocated` also on Julia 1.10
   (`gpu.md`).
