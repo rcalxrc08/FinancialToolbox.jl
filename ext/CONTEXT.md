@@ -9,8 +9,8 @@ One extension per AD backend or number type; the package loads and works without
 | `FinancialToolboxForwardDiffExt.jl` | implied volatility on `Dual`s: solve on the values, add `(price - blprice(σ)) / vega` |
 | `FinancialToolboxDualNumbersExt.jl` | the same, plus `normcdf` and `internal_sqrt` of a `Dual` (its `erfc` and `sqrt` promote to Float64) |
 | `FinancialToolboxHyperDualNumbersExt.jl` | the same, plus `normcdf` and `internal_sqrt` |
-| `FinancialToolboxMooncakeExt.jl` | `@from_chainrules` for the closed-form rules, `@zero_adjoint` for the checks; `Nfwd.NDual` (Mooncake inside GPU broadcasts) implied volatility |
-| `FinancialToolboxEnzymeCoreExt.jl` | `forward`/`augmented_primal`/`reverse` rules for `blimpv` |
+| `FinancialToolboxMooncakeExt.jl` | `@from_chainrules` for the closed-form rules (also of `blprice_impl_branch_free`, `blimpv_branch_free` and the `BranchFreeMath` functions), `@zero_adjoint` for the checks and `use_branch_free`; `Nfwd.NDual` (Mooncake inside GPU broadcasts) implied volatility |
+| `FinancialToolboxEnzymeCoreExt.jl` | `forward`/`augmented_primal`/`reverse` rules for `blimpv` and `blimpv_branch_free`, and for the `BranchFreeMath` functions (their exact derivatives); reverse rules for a constant result too (constant arguments, such as `exp(r * T)` in a broadcast over strikes) |
 | `FinancialToolboxReverseDiffExt.jl` | `blsprice`, `blkprice`, `blsimpv`, `blkimpv` as single hand-written tape instructions with `value_and_partials` |
 | `FinancialToolboxTaylorSeriesExt.jl` | `erfc` of a series (coefficient recurrence, coefficients in the input's `JetSpace`), Newton on the series for the implied volatility, `square(::TaylorN)` |
 | `FinancialToolboxTaylorDiffExt.jl` | implied volatility by Newton on the series (TaylorDiff's own `erfc` is exact since 0.3.6) |

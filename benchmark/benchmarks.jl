@@ -50,8 +50,18 @@ function smile_group()
     return group
 end
 
+# The broadcast of blsprice over 1000 strikes: vectorized in Float32 and Float64 (stage 06, D-012), as the smile above
+function strip_group()
+    group = BenchmarkGroup()
+    strikes = collect(range(70.0, 140.0, length = 1000))
+    group["Float64"] = @benchmarkable blsprice.($S0, $strikes, $r, $T, $σ, $d)
+    group["Float32"] = @benchmarkable blsprice.($(Float32(S0)), $(Float32.(strikes)), $(Float32(r)), $(Float32(T)), $(Float32(σ)), $(Float32(d)))
+    return group
+end
+
 const SUITE = BenchmarkGroup()
 for (name, (f, x)) in BENCHMARKED_FUNCTIONS
     SUITE[name] = function_group(f, x)
 end
 SUITE["blsimpv, smile of 1000 options"] = smile_group()
+SUITE["blsprice, strip of 1000 strikes"] = strip_group()

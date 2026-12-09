@@ -6,7 +6,7 @@
 
 | Load | Why |
 |:--|:--|
-| `financial.jl` | `blprice_impl` (undiscounted Black) with its `frule`/`rrule` (`blprice_and_sensitivities`), the public pricers and Greeks, `blcheck`, `check_positive`, `domain_value`, `call_put_sign`, `square`, `cube`, `internal_sqrt` |
+| `financial.jl` | `blprice_impl` (undiscounted Black) and `blprice_impl_branch_free` (with `BranchFreeMath`, for stage 06) with their `frule`/`rrule` (`blprice_and_sensitivities`), the public pricers and Greeks, `blcheck`, `check_positive`, `domain_value`, `call_put_sign`, `square`, `cube`, `internal_sqrt` |
 | `references/pricing.md` | the reduction to `blprice_impl`, the domain checks, the helpers |
 | `references/conventions.md` | number types, no branches, `muladd`, `square`/`cube` |
 | `references/autodiff.md` | why the checks are non-differentiable and `@zero_adjoint` |
@@ -14,7 +14,8 @@
 ## Process
 
 - Every price and Greek reduces to `blprice_impl(F, K, T, σ, FlagIsCall)`; a new closed form gets its partials there,
-  not a rule per public function.
+  not a rule per public function. `blprice_impl_branch_free` is the same formula for the vectorized broadcasts: a change
+  to one goes into the other.
 - Domain checks go argument by argument through `domain_value` (extensions add methods); reuse `check_positive`,
   messages are constant strings (GPU kernels).
 - The flag is untyped in every signature; `call_put_sign(::Bool)` is its type check and every function with a flag goes

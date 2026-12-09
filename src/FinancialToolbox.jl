@@ -3,12 +3,19 @@ module FinancialToolbox
 
 using SpecialFunctions: erfc
 using Dates, ChainRulesCore
+# branch-free elementary functions of Float32 and Float64, self-contained (vectorized broadcasts, #95)
+include("00_branch_free_math/BranchFreeMath.jl")
+using .BranchFreeMath: BranchFreeMath, horner
 include("01_dates/dates.jl")
 include("02_pricing/financial.jl")
 include("03_barriers/financial_barrier.jl")
 include("04_implied_volatility/financial_implied_volatility.jl")
+include("04_implied_volatility/financial_lets_be_rational_control.jl")
 include("04_implied_volatility/financial_lets_be_rational.jl")
+include("04_implied_volatility/financial_lets_be_rational_branch_free.jl")
 include("05_value_and_partials/financial_value_and_partials.jl")
+# vectorized broadcasts of the prices and implied volatilities of Float32 and Float64 on the CPU (#95, D-012)
+include("06_broadcasts/financial_broadcasts.jl")
 export normcdf,
     normpdf,
     blsprice,

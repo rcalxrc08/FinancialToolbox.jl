@@ -60,3 +60,27 @@ if isdefined(Mooncake, :Nfwd) && isdefined(Mooncake.Nfwd, :NDual)
         @test y.partials[1] ≈ ForwardDiff.derivative(s -> blsimpv(s, K, r, T, price, d), S0)
     end
 end
+
+# Vectorized broadcasts (D-012): the branch-free element functions are primitives (the rules of the scalar ones), and so
+# are the elementary functions of BranchFreeMath. Against ForwardDiff, whose dual numbers take the scalar broadcast.
+@testset "Vectorized broadcasts" begin
+    B = FinancialToolbox.BranchFreeMath
+    for sig in (Tuple{typeof(FinancialToolbox.blimpv_branch_free), Float64, Float64, Float64, Float64, Bool, Float64, Int}, Tuple{typeof(FinancialToolbox.blprice_impl_branch_free), Float32, Float32, Float32, Float32, Bool}, Tuple{typeof(B.erfc), Float32}, Tuple{typeof(B.exp), Float64})
+        @test Mooncake.is_primitive(Mooncake.DefaultCtx, Mooncake.ReverseMode, sig, Base.get_world_counter())
+    end
+    for F in (Float32, Float64)
+        Ks = F[80, 100, 120]
+        σs = F[0.3, 0.25, 0.22]
+        flags = [false, true, true]
+        s0, rr, M, dd = F(S0), F(r), F(T), F(d)
+        Ps = blsprice.(s0, Ks, rr, M, σs, dd, flags)
+        price_sum(v) = sum(blsprice.(v[1], Ks, rr, M, v[2:4], dd, flags))
+        impv_sum(v) = sum(blsimpv.(v[1], Ks, rr, M, v[2:4], dd, flags))
+        for (f, x) in ((price_sum, [s0; σs]), (impv_sum, [s0; Ps]))
+            g_ref = ForwardDiff.gradient(f, x)
+            for backend in (DI.AutoMooncake(), DI.AutoMooncakeForward())
+                @test DI.gradient(f, backend, x) ≈ g_ref rtol = 100 * eps(F)
+            end
+        end
+    end
+end

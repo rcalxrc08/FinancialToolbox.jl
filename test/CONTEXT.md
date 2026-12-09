@@ -14,6 +14,8 @@ How the suite is organized, how to run a part of it, what CI runs.
 | `core/implied_volatility_dataset.jl` | reference dataset (`implied_volatility_dataset.json`, relative path) |
 | `core/dates.jl` | Matlab values |
 | `core/element_types.jl` | Float32 in, Float32 out, for every function, input position and number type (#74) |
+| `core/branch_free_math.jl` | `BranchFreeMath`: accuracy against BigFloat, special values, allocations, vectorization, rules, fallbacks, the Remez refits of the cheap coefficients (`src/00_branch_free_math/fit.jl`, Remez.jl) |
+| `core/broadcasts.jl` | the vectorized broadcasts (stage 06): which path, values against the scalar calls, the same errors, borderline elements, the branch-free implied volatility on a wide grid, allocations, vectorization |
 | `numbers/complex.jl` | complex step |
 | `numbers/dual_numbers.jl` | ForwardDiff, DualNumbers, HyperDualNumbers against the closed-form Greeks |
 | `numbers/taylor_series.jl` | TaylorSeries |
@@ -22,8 +24,8 @@ How the suite is organized, how to run a part of it, what CI runs.
 | `ad/zygote.jl` | Zygote |
 | `ad/broadcast_rules.jl` | the broadcast rules against ForwardDiff, every argument and broadcast shape |
 | `ad/reversediff.jl` | compiled tapes away from the recording point |
-| `ad/mooncake.jl` | Mooncake |
-| `ad/enzyme.jl` | Enzyme, through the `enzyme_gradient` function barrier |
+| `ad/mooncake.jl` | Mooncake, vectorized broadcasts included |
+| `ad/enzyme.jl` | Enzyme, through the `enzyme_gradient` function barrier, vectorized broadcasts included |
 | `gpu/jlarrays.jl` | `gpu/gpu_suite.jl` on JLArrays (GPU code path without a GPU, on CI) |
 | `gpu/gpu_suite.jl` | the GPU suite shared with CUDA |
 | `cuda/runtests.jl` | the GPU suite on CUDA, locally only |

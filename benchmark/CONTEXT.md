@@ -6,13 +6,14 @@ The BenchmarkCI suite (CI compares a pull request with master, a push with the p
 
 | Load | Why |
 |:--|:--|
-| `benchmarks.jl` | the suite: scalar calls in Float64, Float32, Float16, DualNumbers; Zygote, Mooncake and ReverseDiff gradients of `blsprice`, `blsvega`, `blsimpv`, `blsdownout`; a smile of 1000 options |
+| `benchmarks.jl` | the suite: scalar calls in Float64, Float32, Float16, DualNumbers; Zygote, Mooncake and ReverseDiff gradients of `blsprice`, `blsvega`, `blsimpv`, `blsdownout`; a smile of 1000 options (`blsimpv` broadcasts and gradients), a strip of 1000 strikes (`blsprice` broadcasts) |
 | `environment.jl` | the environment the scripts activate |
 | `run.jl` | runs the suite with `tune.json` and prints the summary |
 | `tune.jl` | retunes `tune.json` |
 | `summary.jl` | the summary table |
 | `gpu/run.jl` | the GPU vs CPU table of `docs/src/gpu.md` |
-| `simd/` | experiment of #95/#96, not in the suite, its own environment: branch-free Float32/Float64 `exp`, `log`, `erfc`, `erfcx`, `cbrt` (`kernels.jl`), their Remez fits (`fit.jl`), the package rebuilt from `src/` on them with selects for the solver's branches (`variants.jl`), Let's Be Rational restructured around one Householder step shared by every branch (`solver.jl`), where its time goes, one piece stubbed at a time (`profile.jl`), accuracy and timings of the kernels, `blsprice` and `blsimpv` (`run.jl`) |
+| `simd/run.jl` | vectorized broadcasts on the CPU (stage 06) and `BranchFreeMath` (stage 00), its own environment, not in the suite: accuracy and timings of the branch-free functions against Base and SpecialFunctions, broadcasts with the branch-free and the scalar element functions, the width of each loop |
+| `gpu/branch_free.jl` | the branch-free element functions on a GPU (CUDA with `gpu/`, oneAPI with `gpu/oneapi/`, JLArrays otherwise) against the scalar ones: the measurement that would enable GPU arrays in stage 06 (D-012) |
 | `references/performance.md` | how to measure, traps |
 
 ## Process

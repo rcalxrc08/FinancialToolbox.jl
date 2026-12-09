@@ -23,6 +23,14 @@ _What each backend needs and why._ (Layer 3 reference.)
 - Mooncake: `@from_chainrules` for the closed-form rules; the checks are `@zero_adjoint` (Mooncake does not read
   `@non_differentiable`).
 - Enzyme: `forward`/`augmented_primal`/`reverse` rules for `blimpv`; the checks are found inactive by Enzyme itself.
+- Vectorized broadcasts (stage 06, D-012): Zygote never reaches them (the broadcast `rrule`s of stage 05 come first),
+  nor do dual numbers, tracked arrays, traced arrays and GPU arrays (the scalar broadcast). Enzyme and Mooncake do: the
+  branch-free element functions have the rules of the scalar ones (`blprice_impl_branch_free` the closed-form partials,
+  `blimpv_branch_free` the implicit function theorem; Enzyme rules shared by a `Union` of the two `blimpv`s, Mooncake
+  `@from_chainrules`), the `BranchFreeMath` functions their exact derivatives (ChainRules in the module, Enzyme and
+  Mooncake rules in the extensions), and `use_branch_free` (a Bool) is non-differentiable. Never differentiate through
+  the selects themselves: an AD engine differentiates both sides of a select, and the unselected side may be NaN
+  (`log` of a negative number), which makes the gradient NaN.
   Tests reach the closure of each case through a function barrier (`enzyme_gradient`): through a dynamic call Enzyme
   asks for a shadow of the captured case and fails.
 - Symbolics: `domain_value(::Num)` is `nothing` (no check); `blimpv` is a registered symbolic function with its

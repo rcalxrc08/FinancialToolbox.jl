@@ -1,0 +1,156 @@
+# Vectorized broadcasts (stage 06, D-012): which broadcasts take the branch-free element functions, their values against
+# the scalar calls, the errors of invalid elements, borderline and NaN elements, the accuracy of the implied volatility
+# on a wide grid (which checks the Householder steps of each type), allocations and vectorization, the other paths.
+include(joinpath(@__DIR__, "..", "setup.jl"))
+using JLArrays, ForwardDiff, Random, InteractiveUtils
+const FT = FinancialToolbox
+
+# the element function a broadcast evaluates
+element_function(f, args...) = Broadcast.broadcasted(f, args...).f
+# the exception thrown by f(), nothing if none
+thrown(f) =
+    try
+        f()
+        nothing
+    catch e
+        e
+    end
+max_relative_difference(a, b) = maximum(abs.(a .- b) ./ abs.(b))
+
+Random.seed!(3)
+const n = 101
+
+@testset "Branch-free element functions" begin
+    for T in (Float32, Float64)
+        K = T.(5 .+ 10 .* rand(n))
+        σ = T.(0.1 .+ 0.5 .* rand(n))
+        flags = rand(Bool, n)
+        S0, r, M, d = T(10), T(0.02), T(2), T(0.01)
+        tol = T == Float32 ? 1e-4 : 1e-12
+        P = blsprice.(S0, K, r, M, σ, d, flags)
+        PB = blkprice.(S0, K, r, M, σ, flags)
+        @test eltype(P) == eltype(PB) == T
+        @test element_function(blsprice, S0, K, r, M, σ, d) === FT.blsprice_branch_free
+        @test element_function(blsprice, S0, K, r, M, σ, d, flags) === FT.blsprice_branch_free
+        @test element_function(blkprice, S0, K, r, M, σ, flags) === FT.blkprice_branch_free
+        @test element_function(blsimpv, S0, K, r, M, P, d, flags) === FT.blsimpv_branch_free
+        @test element_function(blsimpv, S0, K, r, M, P, d, flags, T(1e-6), 3) === FT.blsimpv_branch_free
+        @test element_function(blkimpv, S0, K, r, M, PB, flags) === FT.blkimpv_branch_free
+        # integers, ranges, nested lazy broadcasts, scalars only
+        @test element_function(blsprice, 10, K, 0, 2, σ, 0) === FT.blsprice_branch_free
+        @test element_function(blsprice, S0, range(T(5), T(15), length = n), r, M, σ, d) === FT.blsprice_branch_free
+        @test element_function(blsprice, S0, Broadcast.broadcasted(*, K, 2), r, M, σ, d) === FT.blsprice_branch_free
+        @test element_function(blsprice, S0, K[1], r, M, σ[1], d) === FT.blsprice_branch_free
+        # within ulps of the scalar calls (relative to the prices; of the volatilities for well conditioned options)
+        @test max_relative_difference(P, map((k, v, f) -> blsprice(S0, k, r, M, v, d, f), K, σ, flags)) < tol
+        @test max_relative_difference(PB, map((k, v, f) -> blkprice(S0, k, r, M, v, f), K, σ, flags)) < tol
+        @test max_relative_difference(blsimpv.(S0, K, r, M, P, d, flags), map((k, p, f) -> blsimpv(S0, k, r, M, p, d, f), K, P, flags)) < tol
+        @test max_relative_difference(blkimpv.(S0, K, r, M, PB, flags), map((k, p, f) -> blkimpv(S0, k, r, M, p, f), K, PB, flags)) < tol
+        @test max_relative_difference(blsimpv.(S0, K, r, M, P, d, flags), σ) < 100 * tol
+        @test blsprice.(S0, K .* 1, r, M, σ, d) == blsprice.(S0, K, r, M, σ, d)
+        @test blsprice.(S0, K[1], r, M, σ[1], d) isa T
+        @test blsprice.(10, K, 0, 2, σ, 0) ≈ map((k, v) -> blsprice(10, k, 0, 2, v, 0), K, σ) rtol = tol
+        # mixed types promote as in the scalar calls
+        @test eltype(blsprice.(S0, K, 0.02, M, σ, d)) == typeof(blsprice(S0, K[1], 0.02, M, σ[1], d))
+        @test eltype(blsimpv.(S0, K, r, M, P, 0.01)) == typeof(blsimpv(S0, K[1], r, M, P[1], 0.01))
+    end
+end
+
+# The scalar broadcast (and its errors) for invalid, borderline and NaN elements
+@testset "Errors and borderline elements" begin
+    for T in (Float32, Float64)
+        K = T.(5 .+ 10 .* rand(n))
+        σ = T.(0.1 .+ 0.5 .* rand(n))
+        S0, r, M, d = T(10), T(0.02), T(2), T(0.01)
+        P = blsprice.(S0, K, r, M, σ, d)
+        with(x, i, v) = (y = copy(x); y[i] = v; y)
+        # the error of the scalar call on the invalid element
+        same_error(bc, scalar) = (e = thrown(bc); e !== nothing && typeof(e) == typeof(thrown(scalar)) && (!(e isa DomainError) || (e.msg == thrown(scalar).msg && isequal(e.val, thrown(scalar).val))))
+        @test same_error(() -> blsprice.(S0, with(K, 7, -one(T)), r, M, σ, d), () -> blsprice(S0, -one(T), r, M, σ[7], d))
+        @test same_error(() -> blsprice.(S0, K, r, M, with(σ, 3, zero(T)), d), () -> blsprice(S0, K[3], r, M, zero(T), d))
+        @test same_error(() -> blsprice.(-S0, K, r, M, σ, d), () -> blsprice(-S0, K[1], r, M, σ[1], d))
+        @test same_error(() -> blkprice.(S0, K, r, zero(T), σ), () -> blkprice(S0, K[1], r, zero(T), σ[1]))
+        @test same_error(() -> blsimpv.(S0, with(K, 5, -one(T)), r, M, P, d), () -> blsimpv(S0, -one(T), r, M, P[5], d))
+        @test same_error(() -> blsimpv.(S0, K, r, M, with(P, 9, zero(T)), d), () -> blsimpv(S0, K[9], r, M, zero(T), d))
+        @test same_error(() -> blsimpv.(S0, K, r, M, with(P, 9, S0), d), () -> blsimpv(S0, K[9], r, M, S0, d))
+        @test same_error(() -> blkimpv.(S0, K, r, M, P, false, T(1e-6), 0), () -> blkimpv(S0, K[1], r, M, P[1], false, T(1e-6), 0))
+        @test same_error(() -> blsimpv.(S0, K, r, M, P, d, true, -one(T)), () -> blsimpv(S0, K[1], r, M, P[1], d, true, -one(T)))
+        # a flag of another type: the MethodError of call_put_sign
+        @test thrown(() -> blsprice.(S0, K, r, M, σ, d, 1)) isa MethodError
+        @test thrown(() -> blsimpv.(S0, K, r, M, P, d, 1)) isa MethodError
+        # NaN, Inf and prices at the bound take the scalar broadcast, with its values
+        Kn = with(K, 4, T(NaN))
+        @test element_function(blsprice, S0, Kn, r, M, σ, d) === blsprice
+        @test isequal(blsprice.(S0, Kn, r, M, σ, d), map((k, v) -> blsprice(S0, k, r, M, v, d), Kn, σ))
+        @test element_function(blsprice, S0, K, T(Inf), M, σ, d) === blsprice
+        bound = S0 * exp(r * M) * exp(-d * M)
+        Pb = with(P, 2, bound * (1 - 8 * eps(T)) / exp(r * M))
+        @test element_function(blsimpv, S0, K, r, M, Pb, d) === blsimpv
+        @test isequal(blsimpv.(S0, K, r, M, Pb, d), map((k, p) -> blsimpv(S0, k, r, M, p, d), K, Pb))
+    end
+end
+
+# Accuracy of the implied volatility on a wide grid (log-moneyness in [-3, 3], σ from 0.01 to 4, T from 0.02 to 10,
+# calls and puts), of the options the broadcasts solve with the branch-free functions: the backward error
+# |price(σ̂) - P|/P, with the price at σ̂ in BigFloat, within twice the one of the scalar calls. With one Householder step
+# in Float32 and two in Float64 (householder_steps of financial_lets_be_rational_branch_free.jl).
+@testset "Implied volatility on a wide grid" begin
+    for T in (Float32, Float64)
+        options = [(T(100), T(100 * exp(logm)), T(0.01), T(Tm), T(σ), call) for logm in range(-3, 3, length = 41) for σ in (0.01, 0.05, 0.2, 0.6, 1.5, 4.0) for Tm in (0.02, 1.0, 10.0) for call in (true, false)]
+        prices = [blsprice(S0, K, r, M, σ, zero(T), call) for (S0, K, r, M, σ, call) in options]
+        keep = [FT.blsimpv_valid(S0, K, r, M, P, zero(T), call) && P >= floatmin(T) for ((S0, K, r, M, σ, call), P) in zip(options, prices)]
+        options, prices = options[keep], prices[keep]
+        S0, K, r, M, _, flags = (getindex.(options, i) for i = 1:6)
+        @test length(prices) > 1000
+        @test element_function(blsimpv, S0, K, r, M, prices, zero(T), flags) === FT.blsimpv_branch_free
+        vectorized = blsimpv.(S0, K, r, M, prices, zero(T), flags)
+        scalar = map((s, k, rr, m, p, f) -> blsimpv(s, k, rr, m, p, zero(T), f), S0, K, r, M, prices, flags)
+        function backward_error(v, s, k, rr, m, p, f)
+            v > 0 || return Float64(abs(max((f ? 1 : -1) * (big(s) - big(k) * exp(-big(rr) * big(m))), 0) - big(p)) / big(p))
+            return Float64(abs(blsprice(big(s), big(k), big(rr), big(m), big(v), big(0), f) - big(p)) / big(p))
+        end
+        worst_vectorized = maximum(map(backward_error, vectorized, S0, K, r, M, prices, flags))
+        worst_scalar = maximum(map(backward_error, scalar, S0, K, r, M, prices, flags))
+        @test worst_vectorized <= 2 * worst_scalar
+        @test worst_vectorized < (T == Float32 ? 1e-4 : 1e-12)
+    end
+end
+
+@testset "Allocations and vectorization" begin
+    price!(out, S0, K, r, M, σ, d) = (out .= blsprice.(S0, K, r, M, σ, d))
+    impv!(out, S0, K, r, M, P, d) = (out .= blsimpv.(S0, K, r, M, P, d))
+    kernel_price!(out, S0, K, r, M, σ, d) = (out .= FT.blsprice_branch_free.(S0, K, r, M, σ, d))
+    kernel_impv!(out, S0, K, r, M, P, d) = (out .= FT.blsimpv_branch_free.(S0, K, r, M, P, d))
+    for T in (Float32, Float64)
+        K = T.(5 .+ 10 .* rand(n))
+        σ = T.(0.1 .+ 0.5 .* rand(n))
+        S0, r, M, d = T(10), T(0.02), T(2), T(0.01)
+        out = similar(K)
+        P = copy(price!(out, S0, K, r, M, σ, d))
+        impv!(out, S0, K, r, M, P, d)
+        @test (@allocated price!(out, S0, K, r, M, σ, d)) == 0
+        @test (@allocated impv!(out, S0, K, r, M, P, d)) == 0
+        # vectors of Float32 or Float64 in the loops of the element functions (any SIMD width)
+        for f! in (kernel_price!, kernel_impv!)
+            io = IOBuffer()
+            code_llvm(io, f!, (Vector{T}, T, Vector{T}, T, T, Vector{T}, T); debuginfo = :none)
+            @test occursin(T == Float32 ? r"<\d+ x float>" : r"<\d+ x double>", String(take!(io)))
+        end
+    end
+end
+
+# Other number types, GPU arrays and dual numbers: the scalar broadcast
+@testset "Scalar broadcasts" begin
+    K = 5 .+ 10 .* rand(n)
+    σ = 0.1 .+ 0.5 .* rand(n)
+    S0, r, M, d = 10.0, 0.02, 2.0, 0.01
+    @test element_function(blsprice, Float16(S0), Float16.(K), Float16(r), Float16(M), Float16.(σ), Float16(d)) === blsprice
+    @test element_function(blsprice, big(S0), K, r, M, σ, d) === blsprice
+    @test element_function(blsprice, S0 + 0im, K, r, M, σ, d) === blsprice
+    @test element_function(blsprice, S0, JLArray(K), r, M, JLArray(σ), d) === blsprice
+    @test element_function(blsimpv, S0, (K[1], K[2]), r, M, 1.0, d) === blsimpv
+    # ForwardDiff: dual numbers, the scalar functions and their derivatives
+    @test ForwardDiff.gradient(s -> sum(blsprice.(s, K[1:3], r, M, σ[1:3], d)), fill(S0, 3)) ≈ blsdelta.(S0, K[1:3], r, M, σ[1:3], d)
+    P = blsprice.(S0, K, r, M, σ, d)
+    @test ForwardDiff.gradient(p -> sum(blsimpv.(S0, K[1:3], r, M, p, d)), P[1:3]) ≈ inv.(blsvega.(S0, K[1:3], r, M, σ[1:3], d))
+end

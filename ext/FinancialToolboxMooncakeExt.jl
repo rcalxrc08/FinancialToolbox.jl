@@ -1,21 +1,12 @@
 module FinancialToolboxMooncakeExt
 
 using FinancialToolbox
-using FinancialToolbox: blimpv, blprice_diff_impl, blvega_impl
+using FinancialToolbox: blimpv, blprice_diff_impl, blvega_impl, BranchFreeMath
 using Mooncake
 using Mooncake: @from_chainrules, @zero_adjoint, DefaultCtx
 
 # frule!! and rrule!! are derived from the ChainRulesCore rules of blimpv
-@from_chainrules DefaultCtx Tuple{
-    typeof(FinancialToolbox.blimpv),
-    Base.IEEEFloat,
-    Base.IEEEFloat,
-    Base.IEEEFloat,
-    Base.IEEEFloat,
-    Bool,
-    Base.IEEEFloat,
-    Int,
-}
+@from_chainrules DefaultCtx Tuple{typeof(FinancialToolbox.blimpv), Base.IEEEFloat, Base.IEEEFloat, Base.IEEEFloat, Base.IEEEFloat, Bool, Base.IEEEFloat, Int}
 
 # Domain checks and the sign of the option: no derivatives. Mooncake does not read the @non_differentiable of
 # ChainRulesCore, and differentiating through them made the gradient of blsdownout twice as slow (4.2 μs, 1.9 μs)
@@ -26,6 +17,16 @@ using Mooncake: @from_chainrules, @zero_adjoint, DefaultCtx
 
 # Same for the Black formula, whose derivatives are known in closed form
 @from_chainrules DefaultCtx Tuple{typeof(FinancialToolbox.blprice_impl), Base.IEEEFloat, Base.IEEEFloat, Base.IEEEFloat, Base.IEEEFloat, Bool}
+
+# The vectorized broadcasts (D-012): the branch-free versions of blimpv and of the Black formula have the rules of the
+# scalar ones, the elementary functions of BranchFreeMath their exact derivatives, and the choice of the branch-free
+# element function is a Bool of the values
+@from_chainrules DefaultCtx Tuple{typeof(FinancialToolbox.blimpv_branch_free), Base.IEEEFloat, Base.IEEEFloat, Base.IEEEFloat, Base.IEEEFloat, Bool, Base.IEEEFloat, Int}
+@from_chainrules DefaultCtx Tuple{typeof(FinancialToolbox.blprice_impl_branch_free), Base.IEEEFloat, Base.IEEEFloat, Base.IEEEFloat, Base.IEEEFloat, Bool}
+for f in (BranchFreeMath.exp, BranchFreeMath.log, BranchFreeMath.sqrt, BranchFreeMath.cbrt, BranchFreeMath.erfc, BranchFreeMath.erfcx)
+    @eval @from_chainrules DefaultCtx Tuple{typeof($f), Union{Float32, Float64}}
+end
+@zero_adjoint DefaultCtx Tuple{typeof(FinancialToolbox.use_branch_free), Any, Any, Any}
 
 # Inside GPU broadcasts Mooncake does not use the rules above: it evaluates the broadcast function on its own forward
 # mode dual numbers (Nfwd.NDual, a subtype of AbstractFloat, defined from Mooncake 0.5.x on). Without this method they

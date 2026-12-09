@@ -12,6 +12,9 @@ const TEST_FILES = [
     "core/implied_volatility_dataset.jl",
     "core/dates.jl",
     "core/element_types.jl",
+    # the branch-free functions and the vectorized broadcasts
+    "core/branch_free_math.jl",
+    "core/broadcasts.jl",
     # number types of the extensions
     "numbers/complex.jl",
     "numbers/dual_numbers.jl",

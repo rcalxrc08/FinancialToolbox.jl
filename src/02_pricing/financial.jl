@@ -125,6 +125,16 @@ function blprice_impl(S0, K, T, σ, FlagIsCall = true)
     return Price
 end
 
+# blprice_impl with the elementary functions of BranchFreeMath, for the vectorized broadcasts of stage 06 (D-012): within
+# ulps of it for Float32 and Float64, no throw (NaN outside the domain), the same derivative rules
+@inline normcdf_branch_free(x) = BranchFreeMath.erfc(-x * invsqrt2) / two_internal
+@inline function blprice_impl_branch_free(S0, K, T, σ, FlagIsCall)
+    iscall = call_put_sign(FlagIsCall)
+    sigma_sqrtT = σ * BranchFreeMath.sqrt(T)
+    d1 = BranchFreeMath.log(S0 / K) / sigma_sqrtT + sigma_sqrtT / two_internal
+    return iscall * muladd(S0, normcdf_branch_free(iscall * d1), -K * normcdf_branch_free(iscall * (d1 - sigma_sqrtT)))
+end
+
 # Price of blprice_impl and its closed form partial derivatives with respect to S0, K, T and σ:
 # ∂S0 = ±N(±d1), ∂K = ∓N(±d2), ∂σ = S0 φ(d1) √T (vega) and ∂T = vega σ / (2T)
 function blprice_and_sensitivities(S0, K, T, σ, FlagIsCall)
@@ -140,18 +150,24 @@ function blprice_and_sensitivities(S0, K, T, σ, FlagIsCall)
 end
 
 # The derivatives of the Black formula are known in closed form: AD engines using ChainRulesCore rules don't
-# need to differentiate through it
-function ChainRulesCore.rrule(::typeof(blprice_impl), S0, K, T, σ, FlagIsCall::Bool)
-    Price, der_S0, der_K, der_T, der_σ = blprice_and_sensitivities(S0, K, T, σ, FlagIsCall)
-    function blprice_impl_pullback(slice)
-        return ChainRulesCore.NoTangent(), slice * der_S0, slice * der_K, slice * der_T, slice * der_σ, ChainRulesCore.NoTangent()
+# need to differentiate through it. The branch-free version has the partials of the scalar one, and its own value.
+rule_value(::typeof(blprice_impl), Price, _...) = Price
+rule_value(f, _, args...) = f(args...)
+for f in (:blprice_impl, :blprice_impl_branch_free)
+    @eval function ChainRulesCore.rrule(::typeof($f), S0, K, T, σ, FlagIsCall::Bool)
+        Price, der_S0, der_K, der_T, der_σ = blprice_and_sensitivities(S0, K, T, σ, FlagIsCall)
+        Price = rule_value($f, Price, S0, K, T, σ, FlagIsCall)
+        function blprice_impl_pullback(slice)
+            return ChainRulesCore.NoTangent(), slice * der_S0, slice * der_K, slice * der_T, slice * der_σ, ChainRulesCore.NoTangent()
+        end
+        return Price, blprice_impl_pullback
     end
-    return Price, blprice_impl_pullback
-end
 
-function ChainRulesCore.frule((_, dS0, dK, dT, dσ, _)::Tuple, ::typeof(blprice_impl), S0, K, T, σ, FlagIsCall::Bool)
-    Price, der_S0, der_K, der_T, der_σ = blprice_and_sensitivities(S0, K, T, σ, FlagIsCall)
-    return Price, muladd(dS0, der_S0, muladd(dK, der_K, muladd(dT, der_T, dσ * der_σ)))
+    @eval function ChainRulesCore.frule((_, dS0, dK, dT, dσ, _)::Tuple, ::typeof($f), S0, K, T, σ, FlagIsCall::Bool)
+        Price, der_S0, der_K, der_T, der_σ = blprice_and_sensitivities(S0, K, T, σ, FlagIsCall)
+        Price = rule_value($f, Price, S0, K, T, σ, FlagIsCall)
+        return Price, muladd(dS0, der_S0, muladd(dK, der_K, muladd(dT, der_T, dσ * der_σ)))
+    end
 end
 
 function blprice(S0, K, T, σ, FlagIsCall = true)

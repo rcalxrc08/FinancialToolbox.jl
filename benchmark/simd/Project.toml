@@ -1,10 +1,6 @@
 [deps]
 BenchmarkTools = "6e4b80f9-dd63-53aa-95a3-0cdb28fa8baf"
-ChainRulesCore = "d360d2e6-b24c-11e9-a2a3-2a2ae2dbcce4"
 FinancialToolbox = "2edd74a5-e968-5e45-af77-76d29aa6a478"
-IrrationalConstants = "92d709cd-6900-40b7-9082-c6be49f344b6"
-MuladdMacro = "46d2c3a1-f734-5fdb-9937-b9b9aeba4221"
-Remez = "2e7db186-766a-50e7-8928-5c30181fb135"
 SpecialFunctions = "276daf66-3868-5448-9aa4-cd146d93841b"
 
 [sources]
@@ -12,9 +8,5 @@ FinancialToolbox = {path = "../.."}
 
 [compat]
 BenchmarkTools = "1"
-ChainRulesCore = "1"
-IrrationalConstants = "0.2.3"
-MuladdMacro = "0.2"
-Remez = "0.1"
 SpecialFunctions = "2"
 julia = "1.10"

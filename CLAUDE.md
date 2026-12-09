@@ -21,8 +21,8 @@ task needs.
 Startup: read `state/STATUS.md`, then route the task through `CONTEXT.md`. Runtime truth comes from a Kaimon session
 for this project (`kaimon.toml` pins the Julia); each contract's Verify table lists the checks to run after a change.
 
-Map: `src/FinancialToolbox.jl` includes the stages in order, `01_dates` → `02_pricing` → `03_barriers` →
-`04_implied_volatility` → `05_value_and_partials`; `ext/` one extension per AD backend or number type; `test/` the suite
+Map: `src/FinancialToolbox.jl` includes the stages in order, `00_branch_free_math` → `01_dates` → `02_pricing` →
+`03_barriers` → `04_implied_volatility` → `05_value_and_partials` → `06_broadcasts`; `ext/` one extension per AD backend or number type; `test/` the suite
 (`test/cuda/` local GPU tests, `test/reactant/` local Reactant tests); `docs/` the Documenter site; `benchmark/` the BenchmarkCI suite and the GPU table.
 
 Rules for every change (details in `references/conventions.md`):

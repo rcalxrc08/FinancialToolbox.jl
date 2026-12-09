@@ -51,3 +51,26 @@ J_ref = ForwardDiff.jacobian(F_strip, x_strip)
 @test Enzyme.jacobian(Enzyme.Reverse, F_strip, x_strip)[1] ≈ J_ref
 @test Enzyme.jacobian(Enzyme.Reverse, F_strip, x_strip; chunk = Val(3))[1] ≈ J_ref
 @test Enzyme.jacobian(Enzyme.Forward, F_strip, x_strip)[1] ≈ J_ref
+
+# Vectorized broadcasts (D-012): Enzyme differentiates the branch-free element functions, through the rules of blimpv
+# (shared with blimpv_branch_free) and of the elementary functions of BranchFreeMath. Against ForwardDiff, whose dual
+# numbers take the scalar broadcast.
+@testset "Vectorized broadcasts" begin
+    for F in (Float32, Float64)
+        Ks = F[80, 100, 120]
+        σs = F[0.3, 0.25, 0.22]
+        flags = [false, true, true]
+        s0, rr, M, dd = F(S0), F(r), F(T), F(d)
+        Ps = blsprice.(s0, Ks, rr, M, σs, dd, flags)
+        @test Broadcast.broadcasted(blsimpv, s0, Ks, rr, M, Ps, dd, flags).f === FinancialToolbox.blsimpv_branch_free
+        price_sum(v) = sum(blsprice.(v[1], Ks, rr, M, v[2:4], dd, flags))
+        impv_sum(v) = sum(blsimpv.(v[1], Ks, rr, M, v[2:4], dd, flags))
+        black_sum(v) = sum(blkprice.(v[1], Ks, rr, M, v[2:4], flags))
+        for (f, x) in ((price_sum, [s0; σs]), (impv_sum, [s0; Ps]), (black_sum, [s0; σs]))
+            g_ref = ForwardDiff.gradient(f, x)
+            # Const: the closures capture the strikes and the flags, which carry no derivative
+            @test Enzyme.gradient(Enzyme.Reverse, Const(f), x)[1] ≈ g_ref rtol = 100 * eps(F)
+            @test collect(Enzyme.gradient(Enzyme.Forward, Const(f), x)[1]) ≈ g_ref rtol = 100 * eps(F)
+        end
+    end
+end

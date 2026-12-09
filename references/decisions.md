@@ -114,6 +114,34 @@ _Architecture decisions, oldest first. Append; a reversed decision gets a new en
 - **Status:** active
 
 
+## D-012 (2026-12-09) Vectorized broadcasts through branch-free element functions, CPU arrays only
+
+- **Decision:** a broadcast of `blsprice`, `blkprice`, `blsimpv` or `blkimpv` whose arguments are numbers or CPU arrays
+  of `Float32`/`Float64` (`Bool` flags and integers allowed) checks every element in one vectorized pass, then evaluates
+  branch-free element functions (stage 06): the scalar formulas with `FinancialToolbox.BranchFreeMath` (`exp`, `log`,
+  `sqrt`, `cbrt`, `erfc`, `erfcx` in pure Julia, a self-contained module) and Let's Be Rational compiled a second time
+  with selects, plus one Householder step shared by every branch. An invalid or borderline element, another number type,
+  a GPU array or an AD number: the broadcast of the scalar function, as before. Scalar calls are unchanged.
+- **Why:** #94, #95, #96. LLVM vectorizes a broadcast only when no throw, no call and no branch is left in the loop:
+  `blcheck` throws, Base `exp`/`log` branch, SpecialFunctions `erfc`/`erfcx` are `ccall`s and Let's Be Rational branches
+  per option. Alternatives (2026-12-09): SLEEFPirates/LoopVectorization (no `erfc`, a scalar Float64 `exp`, and `@turbo`
+  cannot reach a user's broadcast), `@fastmath` (scalar `exp`), Reactant/XLA (only large `blsprice` batches gain, 95 µs a
+  call, `blsimpv` slower), GPU device libraries (not on the CPU): none vectorizes `erfc` or the solver, so the elementary
+  functions are in-house, in a module that can move out or be replaced. A branch-free scalar call is about 3× slower
+  (both sides of every select): broadcasts only. Measured (Xeon AVX-512, Julia 1.13.4, 1000 strikes): `blsprice` 45.7 →
+  10.3 ns (Float32), 51.1 → 21.5 ns (Float64); `blsimpv` 203.6 → 55.5 ns, 255.6 → 168.4 ns; the implied volatility as
+  accurate as the scalar one on a wide grid. GPU arrays were left out by choice: the GPU device libraries already have
+  `exp`/`erfc`, and the selects of the solver must first be measured there (`benchmark/gpu/branch_free.jl`; D-010
+  found selects 6-16× faster on an MX150 for the traced solver).
+- **Consequences:** broadcasts and scalar calls differ by a few ulps. The checks keep a margin (normal and finite values,
+  prices `16eps` below their bound), so that the fast path only takes elements the scalar function accepts; any other
+  element sends the whole broadcast to the scalar path, whose errors are unchanged. Let's Be Rational must stay correct
+  with both sides of every branch evaluated, and `lets_be_rational_shared_step` mirrors its branches. Enzyme and Mooncake
+  reach the branch-free functions and need their rules; Zygote keeps the broadcast rules of stage 05. Enabling GPU
+  arrays is one line in `use_branch_free`.
+- **Status:** active
+
+
 ## Search visibility (2026-12-02)
 
 The docs set `canonical` to https://rcalxrc08.github.io/FinancialToolbox.jl/, so the versioned and unversioned copies of a page count as one for search
