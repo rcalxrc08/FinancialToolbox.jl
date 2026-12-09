@@ -161,9 +161,11 @@ end
 # element first. xtol is not used (as for real inputs of blimpv).
 @inline blimpv_branch_free(S0, K, T, price_d, FlagIsCall, xtol, n_iter_max) = LetsBeRationalBranchFree.blimpv(S0, K, T, price_d, FlagIsCall, n_iter_max)
 
+# The rules of blimpv_branch_free are those of blimpv, value included: a rule runs one element at a time, without SIMD,
+# where the branch-free solver, which evaluates every branch, costs about 3× the scalar one (D-012)
 for f in (:blimpv, :blimpv_branch_free)
     @eval function rrule(::typeof($f), S0, K, T, price_d, FlagIsCall, xtol, n_iter_max)
-        σ = $f(S0, K, T, price_d, FlagIsCall, xtol, n_iter_max)
+        σ = blimpv(S0, K, T, price_d, FlagIsCall, xtol, n_iter_max)
         function update_pullback(slice)
             der_S0, der_K, der_T, der_price = blimpv_sensitivities(S0, K, T, σ, FlagIsCall)
             return NoTangent(), slice * der_S0, slice * der_K, slice * der_T, slice * der_price, NoTangent(), NoTangent(), NoTangent()
@@ -172,7 +174,7 @@ for f in (:blimpv, :blimpv_branch_free)
     end
 
     @eval function frule((_, dS, dK, dT, dprice, _, _, _)::Tuple, ::typeof($f), S0, K, T, price_d, FlagIsCall::Bool, xtol, n_iter_max::Integer)
-        σ = $f(S0, K, T, price_d, FlagIsCall, xtol, n_iter_max)
+        σ = blimpv(S0, K, T, price_d, FlagIsCall, xtol, n_iter_max)
         der_S0, der_K, der_T, der_price = blimpv_sensitivities(S0, K, T, σ, FlagIsCall)
         return σ, muladd(dS, der_S0, muladd(dK, der_K, muladd(dT, der_T, dprice * der_price)))
     end

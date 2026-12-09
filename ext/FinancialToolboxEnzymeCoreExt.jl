@@ -1,11 +1,12 @@
 module FinancialToolboxEnzymeCoreExt
 
-using FinancialToolbox: blimpv, blimpv_branch_free, blimpv_sensitivities, BranchFreeMath
+using FinancialToolbox: blimpv, blimpv_branch_free, blimpv_sensitivities, blprice_impl_branch_free, blprice_and_sensitivities, BranchFreeMath
 using EnzymeCore: Annotation, Const, Active, Duplicated, BatchDuplicated
 using EnzymeCore.EnzymeRules: EnzymeRules, FwdConfig, RevConfig, AugmentedReturn, needs_primal, needs_shadow, width
 
 const FloatArg = Annotation{<:Base.IEEEFloat}
-# blimpv and its branch-free version (vectorized broadcasts): the same arguments, the same derivatives
+# blimpv and its branch-free version (vectorized broadcasts): the same arguments, the same rules, value included (the
+# scalar solver: a rule runs one element at a time, without SIMD, where the branch-free solver costs about 3× the scalar one)
 const Blimpv = Union{typeof(blimpv), typeof(blimpv_branch_free)}
 
 # Tangent(s) of an argument: zero for Const, a scalar for width 1, a tuple for batched forward mode
@@ -14,7 +15,7 @@ tangents(x::Const, ::Val{N}) where {N} = ntuple(_ -> zero(x.val), Val(N))
 tangents(x::Annotation, ::Val) = x.dval
 
 function EnzymeRules.forward(config::FwdConfig, func::Const{<:Blimpv}, ::Type{<:Annotation}, S0::FloatArg, K::FloatArg, T::FloatArg, Price::FloatArg, FlagIsCall::Annotation{Bool}, xtol::FloatArg, n_iter_max::Annotation{Int})
-    σ = func.val(S0.val, K.val, T.val, Price.val, FlagIsCall.val, xtol.val, n_iter_max.val)
+    σ = blimpv(S0.val, K.val, T.val, Price.val, FlagIsCall.val, xtol.val, n_iter_max.val)
     needs_shadow(config) || return needs_primal(config) ? σ : nothing
     N = Val(width(config))
     der_S0, der_K, der_T, der_price = blimpv_sensitivities(S0.val, K.val, T.val, σ, FlagIsCall.val)
@@ -24,7 +25,7 @@ function EnzymeRules.forward(config::FwdConfig, func::Const{<:Blimpv}, ::Type{<:
 end
 
 function EnzymeRules.augmented_primal(config::RevConfig, func::Const{<:Blimpv}, ::Type{<:Active}, S0::FloatArg, K::FloatArg, T::FloatArg, Price::FloatArg, FlagIsCall::Annotation{Bool}, xtol::FloatArg, n_iter_max::Annotation{Int})
-    σ = func.val(S0.val, K.val, T.val, Price.val, FlagIsCall.val, xtol.val, n_iter_max.val)
+    σ = blimpv(S0.val, K.val, T.val, Price.val, FlagIsCall.val, xtol.val, n_iter_max.val)
     return AugmentedReturn(needs_primal(config) ? σ : nothing, nothing, σ)
 end
 
@@ -63,14 +64,39 @@ function EnzymeRules.reverse(::RevConfig, func::Const{<:BranchFreeFunction}, dre
     return (x isa Active ? map(d -> d * derivative, cotangents(dret)) : nothing,)
 end
 
+# The Black price of the vectorized broadcasts: the closed form partials, value included, one scalar evaluation (Enzyme
+# would otherwise differentiate the branch-free elementary functions one call at a time)
+const BlpriceBranchFree = typeof(blprice_impl_branch_free)
+function EnzymeRules.forward(config::FwdConfig, ::Const{BlpriceBranchFree}, ::Type{<:Annotation}, S0::FloatArg, K::FloatArg, T::FloatArg, σ::FloatArg, FlagIsCall::Annotation{Bool})
+    Price, der_S0, der_K, der_T, der_σ = blprice_and_sensitivities(S0.val, K.val, T.val, σ.val, FlagIsCall.val)
+    needs_shadow(config) || return needs_primal(config) ? Price : nothing
+    N = Val(width(config))
+    dPrice = map((dS0, dK, dT, dσ) -> muladd(dS0, der_S0, muladd(dK, der_K, muladd(dT, der_T, dσ * der_σ))), tangents(S0, N), tangents(K, N), tangents(T, N), tangents(σ, N))
+    needs_primal(config) || return dPrice
+    return width(config) == 1 ? Duplicated(Price, dPrice) : BatchDuplicated(Price, dPrice)
+end
+
+function EnzymeRules.augmented_primal(config::RevConfig, ::Const{BlpriceBranchFree}, ::Type{<:Active}, S0::FloatArg, K::FloatArg, T::FloatArg, σ::FloatArg, FlagIsCall::Annotation{Bool})
+    Price, partials... = blprice_and_sensitivities(S0.val, K.val, T.val, σ.val, FlagIsCall.val)
+    return AugmentedReturn(needs_primal(config) ? Price : nothing, nothing, partials)
+end
+
+function EnzymeRules.reverse(::RevConfig, ::Const{BlpriceBranchFree}, dret::Union{Active, NTuple{N, Active} where {N}}, partials, S0::FloatArg, K::FloatArg, T::FloatArg, σ::FloatArg, FlagIsCall::Annotation{Bool})
+    dPrice = cotangents(dret)
+    adjoint(x, der) = x isa Active ? map(d -> d * der, dPrice) : nothing
+    return (adjoint(S0, partials[1]), adjoint(K, partials[2]), adjoint(T, partials[3]), adjoint(σ, partials[4]), nothing)
+end
+
 # A constant result (constant arguments, as `exp(r * T)` in a broadcast over strikes): the value and no derivatives
-const RuledFunction = Union{Blimpv, BranchFreeFunction}
+const RuledFunction = Union{Blimpv, BranchFreeFunction, BlpriceBranchFree}
+primal_function(::typeof(blimpv_branch_free)) = blimpv
+primal_function(f) = f
 zero_adjoint(x::Active, ::Val{1}) = zero(x.val)
 zero_adjoint(x::Active, ::Val{N}) where {N} = ntuple(_ -> zero(x.val), Val(N))
 zero_adjoint(_, ::Val) = nothing
 
 function EnzymeRules.augmented_primal(config::RevConfig, func::Const{<:RuledFunction}, ::Type{<:Const}, args::Annotation...)
-    Ω = func.val(map(arg -> arg.val, args)...)
+    Ω = primal_function(func.val)(map(arg -> arg.val, args)...)
     return AugmentedReturn(needs_primal(config) ? Ω : nothing, nothing, nothing)
 end
 
