@@ -15,6 +15,7 @@ const TEST_FILES = [
     # the branch-free functions and the vectorized broadcasts
     "core/branch_free_math.jl",
     "core/broadcasts.jl",
+    "core/vectorization.jl",
     # number types of the extensions
     "numbers/complex.jl",
     "numbers/dual_numbers.jl",

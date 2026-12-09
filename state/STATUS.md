@@ -16,7 +16,10 @@ take the scalar broadcast. GPU arrays wait on `benchmark/gpu/branch_free.jl` (CU
 Gradients (`benchmark/simd/gradients.jl`): rules of whole broadcasts compute values and partials in one vectorized
 pass (Zygote through the stage-05 broadcast rules, Enzyme and Mooncake through `branch_free_broadcast`): 2.8–4.9×
 faster than master in Float32, 1.2–2.7× in Float64; fused broadcasts element by element, at par or faster;
-ForwardDiff and ReverseDiff unchanged.
+ForwardDiff and ReverseDiff unchanged. Checked on FinancialCalibrator's surfaces (99 DAX quotes, flags `K .>= F`):
+one-dimensional broadcasts only (grids and matrices stay scalar, 3× slower with the branch-free functions), `BitArray`
+flags copied to `Array{Bool}`, a SIMD check, `Vararg{Any, N}` in the `broadcasted` methods; on a 4-lane Xeon `blsimpv`
+there is at par in Float64 and 2× faster in Float32. The assessment of FinancialCalibrator is a comment on #97.
 
 A traced call/put flag under Reactant (#93, for FinancialCalibrator's out-of-the-money smiles): the flag is untyped in
 every signature, `call_put_sign(::Bool)` checks it (D-011), merged d432f29, released 0.8.3 (2026-11-29). Before: 0.8.2

@@ -32,7 +32,7 @@ type falls back to Base and SpecialFunctions. Self-contained, so that it can bec
 ## Outputs
 
 The functions used by the branch-free element functions of stages 02, 04 and 06. Checked by
-`test/core/branch_free_math.jl` (accuracy against BigFloat, special values, types, allocations, vectorization, rules,
+`test/core/branch_free_math.jl` (accuracy against BigFloat, special values, types, allocations, rules,
 fallbacks, Remez refits), and through the broadcasts by `test/core/broadcasts.jl`, `test/ad/enzyme.jl`,
 `test/ad/mooncake.jl`.
 

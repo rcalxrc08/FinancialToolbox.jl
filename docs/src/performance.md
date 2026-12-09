@@ -77,18 +77,21 @@ solver is not differentiated, and the derivatives come from the closed form sens
 
 ## Vectorized broadcasts
 
-A broadcast of [`blsprice`](@ref), [`blkprice`](@ref), [`blsimpv`](@ref) or [`blkimpv`](@ref) over arrays of `Float32`
-or `Float64` on the CPU first checks every element, then evaluates branch-free versions of the functions, which the
-compiler vectorizes: the elementary functions in pure Julia (`exp`, `log`, `erfc`, `erfcx`, `cbrt` of
+A broadcast of [`blsprice`](@ref), [`blkprice`](@ref), [`blsimpv`](@ref) or [`blkimpv`](@ref) over vectors of `Float32`
+or `Float64` on the CPU (numbers, and vectors of the same length; call flags as a `Vector{Bool}` or a `BitVector`) first
+checks every element, then evaluates branch-free versions of the functions, which the compiler vectorizes: the elementary functions in pure Julia (`exp`, `log`, `erfc`, `erfcx`, `cbrt` of
 `FinancialToolbox.BranchFreeMath`) and Let's Be Rational with one Householder step shared by every branch. Their results
 differ from those of the scalar calls by a few ulps. A broadcast with an invalid element (or one at the border of the
 domain, or NaN) falls back to the scalar functions and throws the same errors as before; so do the other number types,
-the AD numbers and GPU arrays. Time per option of a broadcast over 1000 strikes, with the scalar functions and as it is:
+the AD numbers, GPU arrays and the broadcasts over a matrix or a grid (`K` against `T'`), whose loops do not vectorize.
+The gain depends on the width of the vectors of the processor: largest in `Float32`, small in `Float64` for the implied
+volatility where LLVM uses 4 lanes. Time per option of a broadcast over 1000 strikes, with the scalar functions and as it is:
 
 ```@eval
 using FinancialToolbox, BenchmarkTools, Printf, Markdown
-scalar_broadcast!(out, f, args...) = (out .= Broadcast.broadcasted(Broadcast.combine_styles(args...), f, args...))
-vectorized!(out, f, args...) = (out .= f.(args...))
+# F and Vararg{Any, N}: Julia does not specialize on a function argument or on varargs that are only passed along
+scalar_broadcast!(out, f::F, args::Vararg{Any, N}) where {F, N} = (out .= Broadcast.broadcasted(Broadcast.combine_styles(args...), f, args...))
+vectorized!(out, f::F, args::Vararg{Any, N}) where {F, N} = (out .= f.(args...))
 format_time(t) = @sprintf("%.1f ns", t)
 io = IOBuffer()
 println(io, "| Function | Type | Scalar functions | Vectorized | Speedup |")

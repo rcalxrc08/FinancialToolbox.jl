@@ -144,6 +144,13 @@ _Architecture decisions, oldest first. Append; a reversed decision gets a new en
   functions; such a rule runs without SIMD, so it evaluates the scalar functions (the branch-free solver costs 3× the
   scalar one there; with it the gradients were 1.3–2.4× slower than master), at par with master or faster.
   `use_branch_free` is non-differentiable for every backend. Enabling GPU arrays is one line in `use_branch_free`.
+  One-dimensional broadcasts only (2026-12-09, after FinancialCalibrator's surfaces): over a matrix or a grid (`K`
+  against `T'`) the loop stays scalar and the branch-free functions cost 3× (824 ns an option for `blsimpv` instead of
+  284), so the arrays must have the axes of the broadcast; a `BitArray` of flags (`K .>= F`) is copied to an `Array` of
+  `Bool`, whose loads vectorize (with the `BitVector` 0.34× of master on 99 quotes); the check is a SIMD loop (a
+  `mapreduce` over a `Broadcasted` cost 15-19 ns an option); the `broadcasted` methods take `Vararg{Any, N}`, which
+  forces their specialization. The gain follows the width of the vectors: on a Xeon where LLVM uses 4 `Float64` lanes,
+  `blsimpv` on 99 DAX quotes is at par with master in `Float64` and 1.9-2.0× faster in `Float32`.
 - **Status:** active
 
 

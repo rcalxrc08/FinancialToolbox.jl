@@ -1,7 +1,7 @@
-# BranchFreeMath: accuracy against BigFloat, special values, types, allocations, vectorization, the derivative rules,
-# the fallbacks of the other number types, and the minimax coefficients, refitted with Remez.jl (the cheap fits).
+# BranchFreeMath: accuracy against BigFloat, special values, types, allocations, the derivative rules,
+# the fallbacks of the other number types, and the minimax coefficients, refitted with Remez.jl (the cheap fits). Vectorization: core/vectorization.jl.
 include(joinpath(@__DIR__, "..", "setup.jl"))
-using SpecialFunctions, ChainRulesCore, InteractiveUtils
+using SpecialFunctions, ChainRulesCore
 const B = FinancialToolbox.BranchFreeMath
 
 setprecision(BigFloat, 256)
@@ -64,22 +64,16 @@ end
     end
 end
 
-@testset "Types, allocations, vectorization" begin
+@testset "Types, allocations" begin
     for T in (Float32, Float64), f in (B.exp, B.log, B.sqrt, B.cbrt, B.erfc, B.erfcx)
         @test @inferred(f(T(0.5))) isa T
     end
     @test @inferred(B.erfc_and_erfcx(0.5f0)) isa Tuple{Float32, Float32}
-    sum_of(f, xs) = sum(f, xs)
+    # F: Julia does not specialize on a function argument that a method only passes along (16 B on Julia 1.10)
+    sum_of(f::F, xs) where {F} = sum(f, xs)
     xs = rand(Float32, 100)
     sum_of(B.erfc, xs)
     @test (@allocated sum_of(B.erfc, xs)) == 0
-    # a broadcast is a vectorized loop: vectors of Float32 or Float64 in the LLVM code (any SIMD width)
-    bc!(f, ys, xs) = (ys .= f.(xs))
-    for T in (Float32, Float64), f in (B.exp, B.log, B.cbrt, B.erfc, B.erfcx)
-        io = IOBuffer()
-        code_llvm(io, bc!, (typeof(f), Vector{T}, Vector{T}); debuginfo = :none)
-        @test occursin(T == Float32 ? r"<\d+ x float>" : r"<\d+ x double>", String(take!(io)))
-    end
 end
 
 @testset "Other number types" begin

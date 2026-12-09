@@ -1,25 +1,30 @@
 # Stage 06: vectorized broadcasts
 
-Broadcasts of `blsprice`, `blkprice`, `blsimpv` and `blkimpv` over `Float32` and `Float64` on the CPU evaluate
-branch-free element functions that vectorize, after one pass that checks every element (#95, D-012). Scalar calls are
+One-dimensional broadcasts of `blsprice`, `blkprice`, `blsimpv` and `blkimpv` over `Float32` and `Float64` on the CPU
+evaluate branch-free element functions that vectorize, after one pass that checks every element (#95, D-012). Scalar calls are
 unchanged.
 
 ## Inputs
 
 | Load | Why |
 |:--|:--|
-| `financial_broadcasts.jl` | the element functions (`blsprice_branch_free`, …), their checks (`blsprice_valid`, …, `clearly_positive`, `clearly_below`), `branch_free_argument`, `use_branch_free`, the `Broadcast.broadcasted` methods; the rules of whole broadcasts: the value-and-partials element functions (`blsprice_value_and_partials_branch_free`, …), `branch_free_broadcast` (the `materialize` of a top-level broadcast) and its `rrule`/`frule` |
+| `financial_broadcasts.jl` | the element functions (`blsprice_branch_free`, …), their checks (`blsprice_valid`, …, `clearly_positive`, `clearly_below`), `branch_free_argument`, `use_branch_free`, `all_valid`, `plain_argument`, the `Broadcast.broadcasted` methods; the rules of whole broadcasts: the value-and-partials element functions (`blsprice_value_and_partials_branch_free`, …), `branch_free_broadcast` (the `materialize` of a top-level broadcast) and its `rrule`/`frule` |
 | `references/decisions.md` | D-012: why a broadcast fast path, why CPU arrays only |
 | `references/performance.md` | the timings, what keeps a loop scalar |
 | `references/autodiff.md` | which backends reach the branch-free functions and with which rules |
 
 ## Process
 
-- `Broadcast.broadcasted(::typeof(f), arg1, arg2, args...)` (more specific than Base's generic methods: no ambiguity)
-  takes the arguments as Base does (`broadcastable`), then the branch-free element function only when the style is
-  `DefaultArrayStyle`, every argument is a number or an array of `Float32`, `Float64`, `Bool` or a bit integer (nested
-  broadcasts by their element type), and every element is valid; otherwise the broadcast of the scalar function, which
-  throws its errors as before.
+- `Broadcast.broadcasted(::typeof(f), arg1, arg2, args::Vararg{Any, N}) where {N}` (more specific than Base's generic
+  methods: no ambiguity) takes the arguments as Base does (`broadcastable`), a `BitArray` as an `Array` of `Bool`
+  (`plain_argument`: a `BitArray` load keeps the loop scalar), then the branch-free element function only when the style
+  is `DefaultArrayStyle{1}`, every argument is a number or an array of `Float32`, `Float64`, `Bool` or a bit integer
+  (nested broadcasts by their element type) with the axes of the broadcast, and every element is valid (`all_valid`, one
+  SIMD pass); otherwise the broadcast of the scalar function, which throws its errors as before. Only such a loop
+  vectorizes: over a matrix, a grid (`K` against `T'`), a vector of length 1 extruded or numbers only it stays scalar,
+  where the branch-free functions cost 3× the scalar ones. `Vararg{Any, N}` forces the specialization, which Julia may
+  widen to `Vararg{Any}` (an untyped body, 7 μs instead of 0.5 on 99 quotes with five arrays); a `mapreduce` over a
+  `Broadcasted` does not vectorize (15-19 ns an option for the check instead of 2-5).
 - The checks are those of the scalar functions with a margin, computed with the branch-free functions:
   `clearly_positive` (normal and finite) and a price below its bound by `16eps`, so that the scalar function would
   accept every element too. NaN, Inf, subnormal and borderline elements take the scalar broadcast; a flag, `xtol` or
@@ -50,7 +55,8 @@ unchanged.
 Faster broadcasts of the four functions and of their gradients (Zygote, Enzyme, Mooncake), within a few ulps of the
 scalar calls. Checked by `test/core/broadcasts.jl`
 (which path, values against the scalar calls, errors, borderline elements, the wide-grid accuracy of the implied
-volatility, allocations, vectorization, the values and partials against the scalar ones, the scalar paths),
+volatility, allocations, the values and partials against the scalar ones, the scalar paths), `test/core/vectorization.jl`
+(vectors in the LLVM code, without coverage),
 `test/ad/enzyme.jl` and `test/ad/mooncake.jl` (the rules found, a fused broadcast, a grid), `test/ad/broadcast_rules.jl`
 (Zygote, Float32 and Float64, an invalid element), BenchmarkCI (the groups `blsimpv, smile of 1000 options` and `blsprice, strip of 1000 strikes`).
 
@@ -61,8 +67,10 @@ Setup: `using FinancialToolbox, Test, Zygote`; `K = 5 .+ 10 .* rand(Float32, 100
 | Check | Expect |
 |:--|:--|
 | `Broadcast.broadcasted(blsprice, 10f0, K, 0.02f0, 2f0, σ, 0.01f0).f` | `FinancialToolbox.blsprice_branch_free` |
+| `Broadcast.broadcasted(blsprice, 10f0, K, 0.02f0, 2f0, σ, 0.01f0, K .>= 10f0).args[end]` | a `Vector{Bool}` |
+| `Broadcast.broadcasted(blsprice, 10f0, K, 0.02f0, [2f0, 3f0]', σ, 0.01f0).f` | `blsprice` (a grid: the scalar functions) |
 | `blsimpv.(10f0, K, 0.02f0, 2f0, blsprice.(10f0, K, 0.02f0, 2f0, σ, 0.01f0), 0.01f0) ≈ σ` | `true` (rtol 1e-4) |
 | `blsprice.(10f0, [K; -1f0], 0.02f0, 2f0, [σ; 0.2f0], 0.01f0)` | `DomainError` "Strike price must be positive" |
-| `@allocated` of `out .= blsprice.(…)` after warm-up, inside a function | `0` |
+| `@allocated` of `out .= blsprice.(…)` after warm-up, inside a function | `0`; with a `BitVector` of flags and arrays of rates, maturities and dividends, the copy of the flags only (at most 512 B) |
 | `Broadcast.broadcasted(FinancialToolbox.broadcast_value_and_partials, blsprice, 10f0, K, 0.02f0, 2f0, σ, 0.01f0).f` | `FinancialToolbox.blsprice_value_and_partials_branch_free` |
 | `Zygote.gradient(s -> sum(blsprice.(10f0, K, 0.02f0, 2f0, s, 0.01f0)), σ)[1] ≈ blsvega.(10f0, K, 0.02f0, 2f0, σ, 0.01f0)` | `true` (rtol 1e-4) |

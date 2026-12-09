@@ -19,8 +19,8 @@ import Mooncake, Enzyme, Zygote
 # the method of stage 06, with a switch to the scalar values and partials
 const VECTORIZED = Ref(true)
 for (f, f_vp, f_valid) in ((:blsprice, :blsprice_value_and_partials_branch_free, :blsprice_valid), (:blsimpv, :blsimpv_value_and_partials_branch_free, :blsimpv_valid))
-    @eval FT function Broadcast.broadcasted(::typeof(broadcast_value_and_partials), ::typeof($f), arg1, args...)
-        args′ = map(Broadcast.broadcastable, (arg1, args...))
+    @eval FT function Broadcast.broadcasted(::typeof(broadcast_value_and_partials), ::typeof($f), arg1, args::Vararg{Any, N}) where {N}
+        args′ = map(plain_argument, (arg1, args...))
         style = Broadcast.combine_styles(args′...)
         $VECTORIZED[] && use_branch_free(style, $f_valid, args′) && return Broadcast.broadcasted(style, $f_vp, args′...)
         return Broadcast.broadcasted(style, broadcast_value_and_partials, Ref($f), args′...)
@@ -41,8 +41,9 @@ function timeit(f; budget = 0.3)
     return best
 end
 
-scalar_broadcast(f, args...) = Broadcast.materialize(Broadcast.broadcasted(Broadcast.combine_styles(args...), f, args...))
-per_element(f, args...) = copy(Broadcast.instantiate(Broadcast.broadcasted(f, args...)))
+# Vararg{Any, N} and F: Julia does not specialize on a function argument or on varargs that are only passed along
+scalar_broadcast(f::F, args::Vararg{Any, N}) where {F, N} = Broadcast.materialize(Broadcast.broadcasted(Broadcast.combine_styles(args...), f, args...))
+per_element(f::F, args::Vararg{Any, N}) where {F, N} = copy(Broadcast.instantiate(Broadcast.broadcasted(f, args...)))
 price_new(σ, K, S0, r, T, d) = sum(blsprice.(S0, K, r, T, σ, d))
 price_pe(σ, K, S0, r, T, d) = sum(per_element(blsprice, S0, K, r, T, σ, d))
 price_old(σ, K, S0, r, T, d) = sum(scalar_broadcast(blsprice, S0, K, r, T, σ, d))
@@ -83,7 +84,8 @@ for Tp in (Float32, Float64)
                 end
             end
             # Zygote: the first run with the vectorized values and partials, the second with the scalar ones
-            run_with(i) = zyg ? (VECTORIZED[] = (i == 1); try
+            run_with(i) = zyg ? (VECTORIZED[] = (i == 1);
+            try
                 runs[i]()
             finally
                 VECTORIZED[] = true

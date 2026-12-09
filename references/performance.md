@@ -9,6 +9,7 @@ _Where the numbers live and how to measure._ (Layer 3 reference; `benchmark/` up
 | GPU vs CPU | `docs/src/gpu.md` (static) | MX150, `benchmark/gpu/run.jl` |
 | Gradients of the vectorized broadcasts (stage 06, D-012) | `benchmark/simd/gradients.jl` (`--project=test`): Zygote, Enzyme and Mooncake on the broadcast as it is (the rules of whole broadcasts), element by element (Enzyme, Mooncake: what a fused broadcast gets) and on the scalar broadcast (master), alternated in one process; across processes this machine drifts by 10–20%, more than the differences | Xeon 2.3 GHz AVX-512, Julia 1.13.4, 1000 strikes, gradient of the sum (reverse) or derivative of the strip in S0 (forward), speedup over master (2026-12-09), Float32 / Float64: Zygote `blsprice` 3.21 / 1.80, `blsimpv` 3.36 / 1.49; Enzyme reverse 3.15 / 1.86, 2.93 / 1.24; Enzyme forward 2.83 / 1.71, 3.31 / 1.40; Mooncake reverse 4.90 / 2.69, 4.06 / 1.76; Mooncake forward 3.06 / 2.07, 3.07 / 1.40. Over element by element 1.3–3.3×. Per option, as it is: Zygote `blsprice` 28.0 / 61.4 ns, `blsimpv` 91.6 / 260.2 ns. ForwardDiff and ReverseDiff take the paths of master (ForwardDiff and the scalar `blsimpv` within ±3% of master in alternated processes) |
 | Vectorized broadcasts (stage 06, D-012) | BenchmarkCI groups `blsimpv, smile of 1000 options` and `blsprice, strip of 1000 strikes`; `benchmark/simd/run.jl` for the elementary functions | Xeon 2.3 GHz AVX-512, Julia 1.13.4, strike broadcast of 1000 options (2026-12-09): `blsprice` 45.7 → 10.3 ns (Float32), 51.1 → 21.5 ns (Float64); `blsimpv` 203.6 → 55.5 ns (Float32), 255.6 → 168.4 ns (Float64), the validity pass included |
+| Vectorized broadcasts on another processor and on a volatility surface (FinancialCalibrator) | the scripts of the assessment on PR #97 (in-place broadcast against a scalar loop, named functions, one process) | Xeon 2.8 GHz, 4 cores, AVX-512 with 4 `Float64` / 8 `Float32` lanes chosen by LLVM, Julia 1.13.4 (2026-12-09), ns an option, scalar → vectorized: 1000 strikes `blsprice` 84.9 → 32.5 (`Float64`), 74.4 → 14.8 (`Float32`); `blsimpv` 281.0 → 239.4, 220.7 → 83.2; 99 DAX quotes of mixed maturities, `blsimpv` 28.6 → 29.0 μs (`Float64`), 22.5 → 11.3 μs (`Float32`), flags as a `Vector{Bool}` or a `BitVector` alike |
 | Vectorized broadcasts, branch-free `exp`/`log`/`erfc`/`erfcx`/`cbrt`, selects-only `blsimpv` (the experiment before stage 06) | #95, #96 (`benchmark/simd/run.jl`) | Xeon 2.3 GHz AVX-512, Julia 1.13.4: strike broadcast of `blsprice` 35/38 ns (Float32/Float64) → 9.8/15 ns without `blcheck`; `blsimpv` 150/189 ns → 115 ns (Float32, 1 step), 481 ns (Float64, 2 steps); with one Householder step shared by every branch (`solver.jl`, another run, package 188/221 ns) 65 ns (Float32, 1 step), 211 ns (Float64, 2 steps), as accurate as the package; profiled (`profile.jl`) and trimmed, one evaluation per piece of the initial guess and about 20 divisions a step instead of 41 (package 207/257 ns in that run) 55 ns (3.8×) and 169 ns (1.5×) |
 | Branches under Zygote | `conventions.md` | barrier gradient 55 μs with `if`, 2.8 μs branch free (#80) |
 | `x^2` vs `square` | `conventions.md` | BigFloat, DualNumbers, TaylorN |
@@ -23,7 +24,17 @@ How to measure:
 - A broadcast is fast only if it vectorizes: check `code_llvm` for `<8 x float>` (the widest vector type: `<2 x …>` alone is incidental pairing), or
   `JULIA_LLVM_ARGS="-pass-remarks=loop-vectorize"`. A `throw` in the loop (`blcheck`), a
   callee over the inlining threshold (`normcdf` around a pure-Julia `erfc`, `Base.evalpoly` of 25 coefficients) or a `Ref` read inside the broadcasted
-  function keeps it scalar; literal arguments constant-fold `exp(r*T)` and flatter the timing.
+  function keeps it scalar; literal arguments constant-fold `exp(r*T)` and flatter the timing. So do the loads of a
+  `BitArray` (flags from `K .>= F`: widest vector 2), two dimensions (a grid `K` against `T'`, a matrix: 824 ns an
+  option for the branch-free `blsimpv` instead of 284 for the scalar one) and a `mapreduce` over a `Broadcasted` whose
+  arguments are all arrays (stage 06 copies `BitArray`s, takes one dimension only and checks in its own SIMD loop).
+- Coverage counters (`--code-coverage`, an atomic add per line, as CI runs the tests) keep loops scalar:
+  `test/core/vectorization.jl` checks the LLVM code in a process without coverage, and timings never come from a
+  process with coverage.
+- Julia does not specialize on a function argument or on varargs that a method only passes along (`run!(out, f, args...)`
+  calling `f.(args...)`): the body runs untyped, microseconds a call that hide or invent differences. Write
+  `f::F, args::Vararg{Any, N}) where {F, N}` or named functions with explicit arguments, in benchmarks and in package
+  methods (stage 06's `broadcasted`, 7 μs instead of 0.5 on 99 quotes).
 - In a vectorized loop with selects every branch is paid for: select the inputs (or the coefficient tuples) of a piece
   and evaluate it once. Count the divisions: a 4-wide `double` division costs about as much as 8 `float` lanes, and a
   division by a constant (`x / 60`) stays a division; multiply by the reciprocal where the rounding does not matter.

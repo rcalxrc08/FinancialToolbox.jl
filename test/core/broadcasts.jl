@@ -1,8 +1,9 @@
 # Vectorized broadcasts (stage 06, D-012): which broadcasts take the branch-free element functions, their values against
 # the scalar calls, the errors of invalid elements, borderline and NaN elements, the accuracy of the implied volatility
-# on a wide grid (which checks the Householder steps of each type), allocations and vectorization, the other paths.
+# on a wide grid (which checks the Householder steps of each type), allocations, the other paths. Vectorization:
+# core/vectorization.jl.
 include(joinpath(@__DIR__, "..", "setup.jl"))
-using JLArrays, ForwardDiff, Random, InteractiveUtils
+using JLArrays, ForwardDiff, Random
 const FT = FinancialToolbox
 
 # the element function a broadcast evaluates
@@ -36,11 +37,18 @@ const n = 101
         @test element_function(blsimpv, S0, K, r, M, P, d, flags) === FT.blsimpv_branch_free
         @test element_function(blsimpv, S0, K, r, M, P, d, flags, T(1e-6), 3) === FT.blsimpv_branch_free
         @test element_function(blkimpv, S0, K, r, M, PB, flags) === FT.blkimpv_branch_free
-        # integers, ranges, nested lazy broadcasts, scalars only
+        # integers, ranges, nested lazy broadcasts; flags as a BitVector, taken as a Vector{Bool} (whose loads vectorize)
         @test element_function(blsprice, 10, K, 0, 2, σ, 0) === FT.blsprice_branch_free
         @test element_function(blsprice, S0, range(T(5), T(15), length = n), r, M, σ, d) === FT.blsprice_branch_free
         @test element_function(blsprice, S0, Broadcast.broadcasted(*, K, 2), r, M, σ, d) === FT.blsprice_branch_free
-        @test element_function(blsprice, S0, K[1], r, M, σ[1], d) === FT.blsprice_branch_free
+        bc = Broadcast.broadcasted(blsimpv, S0, K, r, M, P, d, BitVector(flags))
+        @test bc.f === FT.blsimpv_branch_free && bc.args[end] isa Vector{Bool} && copy(bc) == blsimpv.(S0, K, r, M, P, d, flags)
+        # one-dimensional broadcasts only (the loops that vectorize): numbers only, a grid, a vector of length 1 extruded
+        # along the others and a matrix take the scalar functions
+        @test element_function(blsprice, S0, K[1], r, M, σ[1], d) === blsprice
+        @test element_function(blsprice, S0, K, r, [M, 2M]', σ, d) === blsprice
+        @test element_function(blsprice, S0, K, r, [M], σ, d) === blsprice
+        @test element_function(blsprice, S0, reshape(K, :, 1), r, M, σ, d) === blsprice
         # within ulps of the scalar calls (relative to the prices; of the volatilities for well conditioned options)
         @test max_relative_difference(P, map((k, v, f) -> blsprice(S0, k, r, M, v, d, f), K, σ, flags)) < tol
         @test max_relative_difference(PB, map((k, v, f) -> blkprice(S0, k, r, M, v, f), K, σ, flags)) < tol
@@ -116,11 +124,11 @@ end
     end
 end
 
-@testset "Allocations and vectorization" begin
+# The vectorization of the loops: core/vectorization.jl
+@testset "Allocations" begin
     price!(out, S0, K, r, M, σ, d) = (out .= blsprice.(S0, K, r, M, σ, d))
     impv!(out, S0, K, r, M, P, d) = (out .= blsimpv.(S0, K, r, M, P, d))
-    kernel_price!(out, S0, K, r, M, σ, d) = (out .= FT.blsprice_branch_free.(S0, K, r, M, σ, d))
-    kernel_impv!(out, S0, K, r, M, P, d) = (out .= FT.blsimpv_branch_free.(S0, K, r, M, P, d))
+    impv_flags!(out, S0, K, r, M, P, d, flags) = (out .= blsimpv.(S0, K, r, M, P, d, flags))
     for T in (Float32, Float64)
         K = T.(5 .+ 10 .* rand(n))
         σ = T.(0.1 .+ 0.5 .* rand(n))
@@ -130,12 +138,13 @@ end
         impv!(out, S0, K, r, M, P, d)
         @test (@allocated price!(out, S0, K, r, M, σ, d)) == 0
         @test (@allocated impv!(out, S0, K, r, M, P, d)) == 0
-        # vectors of Float32 or Float64 in the loops of the element functions (any SIMD width)
-        for f! in (kernel_price!, kernel_impv!)
-            io = IOBuffer()
-            code_llvm(io, f!, (Vector{T}, T, Vector{T}, T, T, Vector{T}, T); debuginfo = :none)
-            @test occursin(T == Float32 ? r"<\d+ x float>" : r"<\d+ x double>", String(take!(io)))
-        end
+        # flags as a BitVector: only the copy as a Vector{Bool} (and the Union of the two broadcasts), with arrays of
+        # rates, maturities and dividends too, where Julia may widen the arguments of broadcasted to Vararg{Any} (976 B)
+        rs, Ms, ds, bits = fill(r, n), fill(M, n), fill(d, n), BitVector(rand(Bool, n))
+        Pb = blsprice.(S0, K, rs, Ms, σ, ds, bits)
+        impv_flags!(out, S0, K, rs, Ms, Pb, ds, bits)
+        @test (@allocated impv_flags!(out, S0, K, rs, Ms, Pb, ds, bits)) <= 512
+        @test max_relative_difference(out, σ) < (T == Float32 ? 1e-3 : 1e-8)
     end
 end
 
