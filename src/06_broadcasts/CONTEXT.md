@@ -56,7 +56,7 @@ Faster broadcasts of the four functions and of their gradients (Zygote, Enzyme, 
 scalar calls. Checked by `test/core/broadcasts.jl`
 (which path, values against the scalar calls, errors, borderline elements, the wide-grid accuracy of the implied
 volatility, allocations, the values and partials against the scalar ones, the scalar paths), `test/core/vectorization.jl`
-(vectors in the LLVM code, without coverage),
+(vectors in the LLVM code, without coverage or forced bounds checks),
 `test/ad/enzyme.jl` and `test/ad/mooncake.jl` (the rules found, a fused broadcast, a grid), `test/ad/broadcast_rules.jl`
 (Zygote, Float32 and Float64, an invalid element), BenchmarkCI (the groups `blsimpv, smile of 1000 options` and `blsprice, strip of 1000 strikes`).
 

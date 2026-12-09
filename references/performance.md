@@ -28,9 +28,10 @@ How to measure:
   `BitArray` (flags from `K .>= F`: widest vector 2), two dimensions (a grid `K` against `T'`, a matrix: 824 ns an
   option for the branch-free `blsimpv` instead of 284 for the scalar one) and a `mapreduce` over a `Broadcasted` whose
   arguments are all arrays (stage 06 copies `BitArray`s, takes one dimension only and checks in its own SIMD loop).
-- Coverage counters (`--code-coverage`, an atomic add per line, as CI runs the tests) keep loops scalar:
-  `test/core/vectorization.jl` checks the LLVM code in a process without coverage, and timings never come from a
-  process with coverage.
+- Coverage counters (`--code-coverage`, an atomic add per line, as CI runs the tests) keep loops scalar, and so does
+  `--check-bounds=yes` (as `Pkg.test` runs them: a bounds check left in the tuple indexing of `erfc`, `erfcx`, `cbrt`,
+  16 B for a reduction): `test/core/vectorization.jl` checks the LLVM code and the allocations in a process without
+  them, and timings never come from such a process.
 - Julia does not specialize on a function argument or on varargs that a method only passes along (`run!(out, f, args...)`
   calling `f.(args...)`): the body runs untyped, microseconds a call that hide or invent differences. Write
   `f::F, args::Vararg{Any, N}) where {F, N}` or named functions with explicit arguments, in benchmarks and in package

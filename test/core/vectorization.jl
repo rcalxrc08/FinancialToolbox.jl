@@ -1,15 +1,16 @@
-# Vectorization (D-012): the loops of the branch-free functions (stage 00) and of the branch-free element functions
-# (stage 06) hold vectors of Float32 or Float64 in their LLVM code (any SIMD width). CI runs the tests with
-# --code-coverage, whose counters (an atomic add per line) keep loops scalar: then this file runs again in a process of
-# its own, without coverage.
+# Vectorization (D-012), as users compile the code: the loops of the branch-free functions (stage 00) and of the
+# branch-free element functions (stage 06) hold vectors of Float32 or Float64 in their LLVM code (any SIMD width), and a
+# reduction over a branch-free function does not allocate. Pkg.test (CI) runs the tests with --check-bounds=yes, which
+# keeps a bounds check (a throw) in the loops of erfc, erfcx and cbrt, and CI adds --code-coverage, whose counters (an
+# atomic add per line) keep loops scalar: under either, this file runs again in a process of its own without them.
 include(joinpath(@__DIR__, "..", "setup.jl"))
 using InteractiveUtils
 const FT = FinancialToolbox
 const B = FT.BranchFreeMath
 
-if Base.JLOptions().code_coverage != 0
-    @testset "Vectorization, in a process without coverage" begin
-        cmd = `$(Base.julia_cmd()) --code-coverage=none --project=$(Base.active_project()) $(@__FILE__)`
+if Base.JLOptions().code_coverage != 0 || Base.JLOptions().check_bounds == 1
+    @testset "Vectorization, in a process without coverage or forced bounds checks" begin
+        cmd = `$(Base.julia_cmd()) --code-coverage=none --check-bounds=auto --project=$(Base.active_project()) $(@__FILE__)`
         @test success(pipeline(cmd; stdout = stdout, stderr = stderr))
     end
 else
@@ -21,6 +22,10 @@ else
         for T in (Float32, Float64), f in (B.exp, B.log, B.cbrt, B.erfc, B.erfcx)
             @test occursin(vector_type(T), llvm_code(bc!, (typeof(f), Vector{T}, Vector{T})))
         end
+        sum_of(f::F, xs) where {F} = sum(f, xs)
+        xs = rand(Float32, 100)
+        sum_of(B.erfc, xs)
+        @test (@allocated sum_of(B.erfc, xs)) == 0
     end
     @testset "Branch-free element functions" begin
         kernel_price!(out, S0, K, r, M, σ, d) = (out .= FT.blsprice_branch_free.(S0, K, r, M, σ, d))

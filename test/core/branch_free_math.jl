@@ -1,5 +1,5 @@
-# BranchFreeMath: accuracy against BigFloat, special values, types, allocations, the derivative rules,
-# the fallbacks of the other number types, and the minimax coefficients, refitted with Remez.jl (the cheap fits). Vectorization: core/vectorization.jl.
+# BranchFreeMath: accuracy against BigFloat, special values, types, the derivative rules,
+# the fallbacks of the other number types, and the minimax coefficients, refitted with Remez.jl (the cheap fits). Vectorization and allocations: core/vectorization.jl.
 include(joinpath(@__DIR__, "..", "setup.jl"))
 using SpecialFunctions, ChainRulesCore
 const B = FinancialToolbox.BranchFreeMath
@@ -64,16 +64,12 @@ end
     end
 end
 
-@testset "Types, allocations" begin
+@testset "Types" begin
     for T in (Float32, Float64), f in (B.exp, B.log, B.sqrt, B.cbrt, B.erfc, B.erfcx)
         @test @inferred(f(T(0.5))) isa T
     end
     @test @inferred(B.erfc_and_erfcx(0.5f0)) isa Tuple{Float32, Float32}
-    # F: Julia does not specialize on a function argument that a method only passes along (16 B on Julia 1.10)
-    sum_of(f::F, xs) where {F} = sum(f, xs)
-    xs = rand(Float32, 100)
-    sum_of(B.erfc, xs)
-    @test (@allocated sum_of(B.erfc, xs)) == 0
+    # allocations of a reduction: core/vectorization.jl (16 B with --check-bounds=yes, as Pkg.test runs)
 end
 
 @testset "Other number types" begin
