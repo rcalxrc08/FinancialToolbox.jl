@@ -7,7 +7,7 @@ implicit function theorem.
 
 | Load | Why |
 |:--|:--|
-| `financial_implied_volatility.jl` | `blsimpv`, `blkimpv` → `blimpv` → `blimpv_impl` (dispatch on the promoted type), `blimpv_sensitivities`, the `frule`/`rrule` (of `blimpv` and `blimpv_branch_free`), `blimpv_series_newton` |
+| `financial_implied_volatility.jl` | `blsimpv`, `blkimpv` → `blimpv` → `blimpv_impl` (dispatch on the promoted type), `blimpv_sensitivities` (and `blimpv_sensitivities_branch_free`, for the rules of whole broadcasts of stage 06), the `frule`/`rrule` (of `blimpv` and `blimpv_branch_free`), `blimpv_series_newton` |
 | `financial_lets_be_rational_control.jl` | the branches (`lbr_if`, `@lbr_branch`) and iterations (`householder_iterations`) of the scalar solver, the SpecialFunctions it uses |
 | `financial_lets_be_rational.jl` | the solver (Jäckel 2024): `blimpv_lets_be_rational` (promotion, Float16 in Float32), `@irrational` constants, the named coefficients of its rational functions |
 | `financial_lets_be_rational_coefficients.jl` | the coefficients of the asymptotic expansion |

@@ -114,7 +114,6 @@ end
 
 EnzymeRules.reverse(config::RevConfig, ::Const{<:RuledFunction}, ::Type{<:Const}, tape, args::Annotation...) = map(arg -> zero_adjoint(arg, Val(width(config))), args)
 
-
 # A whole vectorized broadcast (stage 06): the values and the partials in one vectorized pass, then the (co)tangents
 # multiplied by the partials, for every lane of a batch
 lane(x::Const, ::Val, _) = false

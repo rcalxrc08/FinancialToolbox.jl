@@ -8,7 +8,7 @@ unchanged.
 
 | Load | Why |
 |:--|:--|
-| `financial_broadcasts.jl` | the element functions (`blsprice_branch_free`, …), their checks (`blsprice_valid`, …, `clearly_positive`, `clearly_below`), `branch_free_argument`, `use_branch_free`, the `Broadcast.broadcasted` methods |
+| `financial_broadcasts.jl` | the element functions (`blsprice_branch_free`, …), their checks (`blsprice_valid`, …, `clearly_positive`, `clearly_below`), `branch_free_argument`, `use_branch_free`, the `Broadcast.broadcasted` methods; the rules of whole broadcasts: the value-and-partials element functions (`blsprice_value_and_partials_branch_free`, …), `branch_free_broadcast` (the `materialize` of a top-level broadcast) and its `rrule`/`frule` |
 | `references/decisions.md` | D-012: why a broadcast fast path, why CPU arrays only |
 | `references/performance.md` | the timings, what keeps a loop scalar |
 | `references/autodiff.md` | which backends reach the branch-free functions and with which rules |
@@ -29,20 +29,34 @@ unchanged.
   the scalar functions, value included (a rule runs one element at a time, without SIMD: the scalar solver is 3× cheaper
   there); `use_branch_free` is non-differentiable (`@non_differentiable`, `@zero_adjoint` for Mooncake, `inactive` for
   Enzyme, which would otherwise compile the check again with the elementary functions out of line).
-- Gradients: `benchmark/simd/gradients.jl` times Enzyme and Mooncake on the vectorized and the scalar broadcast in one
-  process (`references/performance.md`); a change to the rules is checked there.
+- Rules of whole broadcasts, so that gradients vectorize too: the value-and-partials element functions are
+  `value_and_partials` of stage 05 with the branch-free functions (`blprice_and_sensitivities_branch_free`, stage 02;
+  `blimpv_sensitivities_branch_free`, stage 04), flat tuples as `broadcast_value_and_partials`. Zygote: the broadcast
+  `rrule`s of stage 05 evaluate `broadcast_value_and_partials.(f, args...)`, which takes them through the same check
+  (`Broadcast.broadcasted(::typeof(broadcast_value_and_partials), ::typeof(f), …)`). Enzyme and Mooncake: the
+  `materialize` of a top-level branch-free broadcast over numbers and `Array`s is `branch_free_broadcast(f, args...)`,
+  whose rules (`rrule`/`frule` here, `@from_chainrules` per arity for Mooncake, `forward`/`augmented_primal`/`reverse`
+  in the Enzyme extension) compute the values and the partials in one vectorized pass and multiply the partials by the
+  (co)tangents, reduced over the broadcast dimensions; a broadcast fused into another one (`f.(2 .* σ)`) or written in
+  place (`out .= f.(…)`) is differentiated element by element, with the rules above. A new function with a vectorized
+  broadcast gets its value-and-partials element function here.
+- Gradients: `benchmark/simd/gradients.jl` times Zygote, Enzyme and Mooncake on the broadcast as it is, element by
+  element and on the scalar broadcast in one process (`references/performance.md`); a change to the rules is checked
+  there.
 - Enabling GPU arrays is one change in `use_branch_free` (D-012): measure `benchmark/gpu/branch_free.jl` first.
 
 ## Outputs
 
-Faster broadcasts of the four functions, within a few ulps of the scalar calls. Checked by `test/core/broadcasts.jl`
+Faster broadcasts of the four functions and of their gradients (Zygote, Enzyme, Mooncake), within a few ulps of the
+scalar calls. Checked by `test/core/broadcasts.jl`
 (which path, values against the scalar calls, errors, borderline elements, the wide-grid accuracy of the implied
-volatility, allocations, vectorization, the scalar paths), `test/ad/enzyme.jl`, `test/ad/mooncake.jl`,
-`test/ad/broadcast_rules.jl` (Zygote, unaffected), BenchmarkCI (the groups `blsimpv, smile of 1000 options` and `blsprice, strip of 1000 strikes`).
+volatility, allocations, vectorization, the values and partials against the scalar ones, the scalar paths),
+`test/ad/enzyme.jl` and `test/ad/mooncake.jl` (the rules found, a fused broadcast, a grid), `test/ad/broadcast_rules.jl`
+(Zygote, Float32 and Float64, an invalid element), BenchmarkCI (the groups `blsimpv, smile of 1000 options` and `blsprice, strip of 1000 strikes`).
 
 ## Verify (Kaimon)
 
-Setup: `using FinancialToolbox, Test`; `K = 5 .+ 10 .* rand(Float32, 1000)`; `σ = 0.1f0 .+ 0.5f0 .* rand(Float32, 1000)`.
+Setup: `using FinancialToolbox, Test, Zygote`; `K = 5 .+ 10 .* rand(Float32, 1000)`; `σ = 0.1f0 .+ 0.5f0 .* rand(Float32, 1000)`.
 
 | Check | Expect |
 |:--|:--|
@@ -50,3 +64,5 @@ Setup: `using FinancialToolbox, Test`; `K = 5 .+ 10 .* rand(Float32, 1000)`; `σ
 | `blsimpv.(10f0, K, 0.02f0, 2f0, blsprice.(10f0, K, 0.02f0, 2f0, σ, 0.01f0), 0.01f0) ≈ σ` | `true` (rtol 1e-4) |
 | `blsprice.(10f0, [K; -1f0], 0.02f0, 2f0, [σ; 0.2f0], 0.01f0)` | `DomainError` "Strike price must be positive" |
 | `@allocated` of `out .= blsprice.(…)` after warm-up, inside a function | `0` |
+| `Broadcast.broadcasted(FinancialToolbox.broadcast_value_and_partials, blsprice, 10f0, K, 0.02f0, 2f0, σ, 0.01f0).f` | `FinancialToolbox.blsprice_value_and_partials_branch_free` |
+| `Zygote.gradient(s -> sum(blsprice.(10f0, K, 0.02f0, 2f0, s, 0.01f0)), σ)[1] ≈ blsvega.(10f0, K, 0.02f0, 2f0, σ, 0.01f0)` | `true` (rtol 1e-4) |

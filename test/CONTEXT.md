@@ -15,14 +15,14 @@ How the suite is organized, how to run a part of it, what CI runs.
 | `core/dates.jl` | Matlab values |
 | `core/element_types.jl` | Float32 in, Float32 out, for every function, input position and number type (#74) |
 | `core/branch_free_math.jl` | `BranchFreeMath`: accuracy against BigFloat, special values, allocations, vectorization, rules, fallbacks, the Remez refits of the cheap coefficients (`src/00_branch_free_math/fit.jl`, Remez.jl) |
-| `core/broadcasts.jl` | the vectorized broadcasts (stage 06): which path, values against the scalar calls, the same errors, borderline elements, the branch-free implied volatility on a wide grid, allocations, vectorization |
+| `core/broadcasts.jl` | the vectorized broadcasts (stage 06): which path, values against the scalar calls, the same errors, borderline elements, the branch-free implied volatility on a wide grid, the values and partials of the rules of whole broadcasts, allocations, vectorization |
 | `numbers/complex.jl` | complex step |
 | `numbers/dual_numbers.jl` | ForwardDiff, DualNumbers, HyperDualNumbers against the closed-form Greeks |
 | `numbers/taylor_series.jl` | TaylorSeries |
 | `numbers/taylor_diff.jl` | TaylorDiff |
 | `numbers/symbolics.jl` | derivatives, not simplified |
 | `ad/zygote.jl` | Zygote |
-| `ad/broadcast_rules.jl` | the broadcast rules against ForwardDiff, every argument and broadcast shape |
+| `ad/broadcast_rules.jl` | the broadcast rules against ForwardDiff, every argument and broadcast shape, the vectorized values and partials (Float32, Float64) |
 | `ad/reversediff.jl` | compiled tapes away from the recording point |
 | `ad/mooncake.jl` | Mooncake, vectorized broadcasts included |
 | `ad/enzyme.jl` | Enzyme, through the `enzyme_gradient` function barrier, vectorized broadcasts included |

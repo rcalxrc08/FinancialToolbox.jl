@@ -151,7 +151,7 @@ branch_free_results(f, args) = broadcast_value_and_partials.(public_function(f),
 has_derivative(x) = eltype(x) <: AbstractFloat
 # the tangent of a broadcast: Σᵢ ∂ᵢ dxᵢ, the zero tangents as `false` (a strong zero), of the type of the value when
 # no argument is differentiated
-@inline tangent_sum(result, dxs::Vararg{Any, N}) where {N} = +(zero(first(result)), ntuple(i -> dxs[i] * result[i + 1], Val(N))...)
+@inline tangent_sum(result, dxs::Vararg{Any, N}) where {N} = +(zero(first(result)), ntuple(i -> dxs[i] * result[i+1], Val(N))...)
 # the cotangent of an argument of a broadcast, summed over the dimensions it was broadcast along, of its type
 cotangent(x, Δ, results, i) = of_type(x, reduce_to_argument(x, Δ .* getindex.(results, i + 1)))
 of_type(x::Number, g) = convert(typeof(x), g)

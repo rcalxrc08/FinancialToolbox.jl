@@ -13,7 +13,7 @@ The BenchmarkCI suite (CI compares a pull request with master, a push with the p
 | `summary.jl` | the summary table |
 | `gpu/run.jl` | the GPU vs CPU table of `docs/src/gpu.md` |
 | `simd/run.jl` | vectorized broadcasts on the CPU (stage 06) and `BranchFreeMath` (stage 00), its own environment, not in the suite: accuracy and timings of the branch-free functions against Base and SpecialFunctions, broadcasts with the branch-free and the scalar element functions, the width of each loop |
-| `simd/gradients.jl` | Enzyme and Mooncake gradients on the vectorized and on the scalar broadcast, alternated in one process (`--project=test`): the check of a change to the rules of the branch-free functions |
+| `simd/gradients.jl` | Zygote, Enzyme and Mooncake gradients of the broadcasts as they are, element by element (Enzyme, Mooncake) and on the scalar broadcast (master), alternated in one process (`--project=test`): the check of a change to the rules of stage 06 |
 | `gpu/branch_free.jl` | the branch-free element functions on a GPU (CUDA with `gpu/`, oneAPI with `gpu/oneapi/`, JLArrays otherwise) against the scalar ones: the measurement that would enable GPU arrays in stage 06 (D-012) |
 | `references/performance.md` | how to measure, traps |
 

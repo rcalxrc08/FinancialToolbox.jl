@@ -13,13 +13,16 @@ rules of their broadcasts.
 
 ## Process
 
-- One fused pass, partials as thunks, gradients reduced over the broadcast dimensions (`reduce_to_argument`).
+- One fused pass, partials as thunks, gradients reduced over the broadcast dimensions (`reduce_to_argument`). Over
+  Float32/Float64 CPU arrays, `broadcast_value_and_partials.(f, args...)` evaluates the branch-free value-and-partials
+  element functions of stage 06 (one vectorized pass); a change to `value_and_partials` goes into them too.
 - A new public function with a broadcast rule needs its partials here and a case in `test/ad/broadcast_rules.jl` (every
   argument, every broadcast shape).
 
 ## Outputs
 
-`value_and_partials`, used by `ext/FinancialToolboxReverseDiffExt.jl` and by the broadcast `rrule`s. Checked by
+`value_and_partials`, used by `ext/FinancialToolboxReverseDiffExt.jl`, by the broadcast `rrule`s and, through
+`broadcast_value_and_partials` and `reduce_to_argument`, by the rules of whole broadcasts of stage 06. Checked by
 `test/ad/broadcast_rules.jl` (against ForwardDiff), `test/ad/reversediff.jl`, `test/gpu/jlarrays.jl`.
 
 ## Verify (Kaimon)
