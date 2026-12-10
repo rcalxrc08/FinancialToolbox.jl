@@ -87,7 +87,18 @@ J_ref = ForwardDiff.jacobian(F_strip, x_strip)
         Ms = F[0.5 1 2]
         Pm = blsprice.(s0, Ks, rr, Ms, σs, dd)
         grid_sum(v) = sum(blsimpv.(v[1], Ks, rr, reshape(v[2:4], 1, 3), Pm, dd))
-        for (f, x) in ((price_sum, [s0; σs]), (impv_sum, [s0; Ps]), (black_sum, [s0; σs]), (blkimpv_sum, [s0; PB]), (fused_sum, [s0; σs ./ 2]), (bit_sum, [s0; Ps]), (chained_sum, [s0; Ps]), (outer_sum, [s0; Ps]), (rate_sum, [s0; fill(rr, 3)]), (strike_sum, [s0; Ks]), (grid_sum, [s0; vec(Ms)]))
+        # the pullback computes the partials from the values and the arguments (#99): an argument broadcast along the
+        # vector (an array of length 1, the scalar path), the values changed in place and an argument overwritten
+        # after the broadcast
+        spot_sum(v) = sum(blsprice.(v[1:1], Ks, rr, M, v[2:4], dd, flags))
+        squared_sum(v) = (σ = blsimpv.(v[1], Ks, rr, M, v[2:4], dd, flags);
+        σ .*= σ;
+        sum(σ))
+        overwritten_sum(v) = (p = v[2:4];
+        σ = blsimpv.(v[1], Ks, rr, M, p, dd, flags);
+        p .= 0;
+        sum(abs2, σ))
+        for (f, x) in ((price_sum, [s0; σs]), (impv_sum, [s0; Ps]), (black_sum, [s0; σs]), (blkimpv_sum, [s0; PB]), (fused_sum, [s0; σs ./ 2]), (bit_sum, [s0; Ps]), (chained_sum, [s0; Ps]), (outer_sum, [s0; Ps]), (rate_sum, [s0; fill(rr, 3)]), (strike_sum, [s0; Ks]), (grid_sum, [s0; vec(Ms)]), (spot_sum, [s0; σs]), (squared_sum, [s0; Ps]), (overwritten_sum, [s0; Ps]))
             g_ref = ForwardDiff.gradient(f, x)
             # Const: the closures capture the strikes and the flags, which carry no derivative
             @test Enzyme.gradient(Enzyme.Reverse, Const(f), x)[1] ≈ g_ref rtol = 100 * eps(F)

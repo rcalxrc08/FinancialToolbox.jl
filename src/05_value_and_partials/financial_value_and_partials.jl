@@ -26,23 +26,37 @@ end
 # blsimpv = blimpv(S0 e^((r - d) T), K, T, Price e^(r T))
 function value_and_partials(::typeof(blsimpv), S0, K, r, T, Price, d, (FlagIsCall, xtol, n_iter_max))
     cv = exp(r * T)
-    F = S0 * cv * exp(-d * T)
-    adj_price = Price * cv
-    σ = blimpv(F, K, T, adj_price, FlagIsCall, xtol, n_iter_max)
-    ∂F, ∂K, ∂T, ∂price = blimpv_sensitivities(F, K, T, σ, FlagIsCall)
-    F∂F = F * ∂F
-    P∂P = adj_price * ∂price
-    return σ, (F∂F / S0, ∂K, T * (F∂F + P∂P), muladd(r - d, F∂F, muladd(r, P∂P, ∂T)), ∂price * cv, -T * F∂F)
+    σ = blimpv(S0 * cv * exp(-d * T), K, T, Price * cv, FlagIsCall, xtol, n_iter_max)
+    return σ, partials_at_value(blsimpv, σ, S0, K, r, T, Price, d, FlagIsCall)
 end
 
 # blkimpv = blimpv(F0, K, T, Price e^(r T))
 function value_and_partials(::typeof(blkimpv), F0, K, r, T, Price, (FlagIsCall, xtol, n_iter_max))
+    σ = blimpv(F0, K, T, Price * exp(r * T), FlagIsCall, xtol, n_iter_max)
+    return σ, partials_at_value(blkimpv, σ, F0, K, r, T, Price, FlagIsCall)
+end
+
+# partials_at_value(f, value, inputs..., FlagIsCall): the partials of value_and_partials, given the value. Those of an
+# implied volatility σ need no solve (the implicit function theorem: the sensitivities of the Black formula at σ); those
+# of a price are computed again. The pullbacks of whole broadcasts (stage 06) compute them from the values instead of
+# storing them.
+partials_at_value(::typeof(blsprice), Price, S0, K, r, T, σ, d, FlagIsCall) = last(value_and_partials(blsprice, S0, K, r, T, σ, d, FlagIsCall))
+partials_at_value(::typeof(blkprice), Price, F0, K, r, T, σ, FlagIsCall) = last(value_and_partials(blkprice, F0, K, r, T, σ, FlagIsCall))
+function partials_at_value(::typeof(blsimpv), σ, S0, K, r, T, Price, d, FlagIsCall)
+    cv = exp(r * T)
+    F = S0 * cv * exp(-d * T)
+    adj_price = Price * cv
+    ∂F, ∂K, ∂T, ∂price = blimpv_sensitivities(F, K, T, σ, FlagIsCall)
+    F∂F = F * ∂F
+    P∂P = adj_price * ∂price
+    return (F∂F / S0, ∂K, T * (F∂F + P∂P), muladd(r - d, F∂F, muladd(r, P∂P, ∂T)), ∂price * cv, -T * F∂F)
+end
+function partials_at_value(::typeof(blkimpv), σ, F0, K, r, T, Price, FlagIsCall)
     cv = exp(r * T)
     adj_price = Price * cv
-    σ = blimpv(F0, K, T, adj_price, FlagIsCall, xtol, n_iter_max)
     ∂F, ∂K, ∂T, ∂price = blimpv_sensitivities(F0, K, T, σ, FlagIsCall)
     P∂P = adj_price * ∂price
-    return σ, (∂F, ∂K, T * P∂P, muladd(r, P∂P, ∂T), ∂price * cv)
+    return (∂F, ∂K, T * P∂P, muladd(r, P∂P, ∂T), ∂price * cv)
 end
 
 # Broadcasts of the pricers and of the implied volatilities, as in a calibration over many options: one fused pass
@@ -55,6 +69,11 @@ broadcast_value_and_partials(::typeof(blkprice), F0, K, r, T, σ, FlagIsCall = t
 broadcast_value_and_partials(::typeof(blsimpv), S0, K, r, T, Price, d, FlagIsCall = true, xtol::Real = default_xtol(100 * eps(Float64), S0, K, r, T, Price, d), n_iter_max::Integer = 4) = flatten_value_and_partials(value_and_partials(blsimpv, S0, K, r, T, Price, d, (FlagIsCall, xtol, n_iter_max)))
 broadcast_value_and_partials(::typeof(blkimpv), F0, K, r, T, Price, FlagIsCall = true, xtol::Real = default_xtol(1e-14, F0, K, r, T, Price), n_iter_max::Integer = 4) = flatten_value_and_partials(value_and_partials(blkimpv, F0, K, r, T, Price, (FlagIsCall, xtol, n_iter_max)))
 flatten_value_and_partials((value, partials)) = (value, partials...)
+# partials_at_value with the arguments of a broadcast (the parameters after the inputs, with their defaults)
+broadcast_partials(::typeof(blsprice), Price, S0, K, r, T, σ, d, FlagIsCall = true) = partials_at_value(blsprice, Price, S0, K, r, T, σ, d, FlagIsCall)
+broadcast_partials(::typeof(blkprice), Price, F0, K, r, T, σ, FlagIsCall = true) = partials_at_value(blkprice, Price, F0, K, r, T, σ, FlagIsCall)
+broadcast_partials(::typeof(blsimpv), σ, S0, K, r, T, Price, d, FlagIsCall = true, xtol::Real = 0, n_iter_max::Integer = 4) = partials_at_value(blsimpv, σ, S0, K, r, T, Price, d, FlagIsCall)
+broadcast_partials(::typeof(blkimpv), σ, F0, K, r, T, Price, FlagIsCall = true, xtol::Real = 0, n_iter_max::Integer = 4) = partials_at_value(blkimpv, σ, F0, K, r, T, Price, FlagIsCall)
 
 # The gradient of a broadcast argument: summed over the dimensions it was broadcast along
 reduce_to_argument(::Number, g) = sum(g)

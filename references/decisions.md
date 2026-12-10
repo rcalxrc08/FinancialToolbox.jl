@@ -160,7 +160,15 @@ _Architecture decisions, oldest first. Append; a reversed decision gets a new en
   vectorized and with the rules of whole broadcasts. The `broadcasted` methods return it instantiated: Enzyme rewrites
   the `materialize` of a concrete broadcast with `Nothing` axes into its own loop, element by element, which bypassed
   those rules (the `Union` had escaped the rewrite by not being concrete); its `materialize` is one call of
-  `branch_free_broadcast(e::ElementFunction, …)`, the choice inside the function with rules.
+  `branch_free_broadcast(e::ElementFunction, …)`, the choice inside the function with rules. The rules of
+  `branch_free_broadcast` store no partial (2026-12-10, #99): the array of tuples of the values and the partials, and a
+  product per argument, made the Mooncake gradient of a smile 7.44× the memory of master; the pullback computes the
+  partials at the values again (an implied volatility's from σ, without a solve), in one pass that writes the cotangents.
+  It reads the values and the arguments after the rest of the function has run, so the Enzyme tape copies the returned
+  values and the arguments Enzyme reports overwritten; Mooncake restores them itself. Enzyme compiles a rule and its
+  callees with its own pipeline, where the loops did not vectorize (forward mode 7× slower): its rules call them through
+  a dynamic dispatch, compiled by Julia. The broadcast `rrule`s of stage 05
+  (Zygote, GPU arrays) still store the partials.
 - **Status:** active
 
 ## D-013 (2026-12-10) Benchmarks on x64 and arm64, one comment on the pull request

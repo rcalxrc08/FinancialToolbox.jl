@@ -235,6 +235,60 @@ end
     @test element_function(blsimpv, S0, K, r, M, P, d) === FT.blsimpv_branch_free
 end
 
+# The rules of whole broadcasts (stage 06, #99): the forward pass computes the values only, the pullback the partials at
+# the values again, in one pass, and frule the values and the tangents in one pass. Against the scalar partials of
+# stage 05, on both paths: vectorized, and scalar for an argument broadcast along the vector (an array of length 1,
+# whose cotangent is a sum) and for empty arrays. Memory: the values, then a cotangent per array argument, no partial.
+rule_bytes(f, args) = @allocated FT.ChainRulesCore.rrule(FT.branch_free_broadcast, f, args...)
+pullback_bytes(pullback, Δ) = @allocated pullback(Δ)
+@testset "Rules of whole broadcasts" begin
+    CRC = FT.ChainRulesCore
+    for T in (Float32, Float64)
+        K = T.(5 .+ 10 .* rand(n))
+        σ = T.(0.1 .+ 0.5 .* rand(n))
+        flags = rand(Bool, n)
+        S0, r, M, d = T(10), T(0.02), T(2), T(0.01)
+        P = blsprice.(S0, K, r, M, σ, d, flags)
+        PB = blkprice.(S0, K, r, M, σ, flags)
+        Δ = T.(rand(n))
+        tol = T == Float32 ? 1e-4 : 1e-11
+        cases = ((blsprice, (S0, K, r, M, σ, d, flags)), (blkprice, (S0, K, r, M, σ, flags)), (blsimpv, (S0, K, r, M, P, d, flags)), (blkimpv, (S0, K, r, M, PB, flags)), (blsprice, ([S0], K, r, M, σ, d, flags)), (blsimpv, (S0, K, [r], M, P, d, flags)))
+        for (f, args) in cases
+            bc = Broadcast.broadcasted(f, args...)
+            @test bc.f isa FT.ElementFunction && bc.f.vectorized == !any(x -> x isa AbstractArray && length(x) == 1, args)
+            values, pullback = CRC.rrule(FT.branch_free_broadcast, bc.f, bc.args...)
+            @test values == copy(bc)
+            scalar = broadcast((a...) -> FT.broadcast_value_and_partials(f, a...), args...)
+            grads = pullback(Δ)
+            inputs = FT.n_inputs(bc.f)
+            @test grads[1:2] == (CRC.NoTangent(), CRC.NoTangent()) && all(g -> g isa CRC.NoTangent, grads[(inputs+3):end])
+            # frule: the tangent along the arguments (1 for the numbers, random arrays)
+            dargs = map(x -> x isa AbstractArray ? T.(rand(length(x))) : one(T), args[1:inputs])
+            values_fr, tangent = CRC.frule((CRC.NoTangent(), CRC.NoTangent(), dargs..., map(_ -> CRC.NoTangent(), args[(inputs+1):end])...), FT.branch_free_broadcast, bc.f, bc.args...)
+            # those of value_and_partials (a price times e^(-rT), not divided by e^(rT)): within ulps
+            @test maximum(abs.(values_fr .- values)) <= tol * maximum(abs, values)
+            expected_tangent = zeros(T, n)
+            for k = 1:inputs
+                ∂ = getindex.(scalar, k + 1)
+                expected = FT.reduce_to_argument(args[k], Δ .* ∂)
+                @test maximum(abs.(grads[k+2] .- expected)) <= tol * sum(abs, Δ .* ∂)
+                @test typeof(grads[k+2]) == typeof(args[k])
+                expected_tangent .+= dargs[k] .* ∂
+            end
+            @test maximum(abs.(tangent .- expected_tangent)) <= tol * maximum(abs, expected_tangent)
+            # the values, then a cotangent per array argument (K and σ or the price): no partial stored (with an
+            # argument of length 1, the partials as an array, summed for it)
+            @test rule_bytes(bc.f, bc.args) <= sizeof(values) + 512
+            bc.f.vectorized && @test pullback_bytes(pullback, Δ) <= 2 * sizeof(values) + 512
+        end
+        # empty arrays: no element, zero cotangents
+        bc = Broadcast.broadcasted(blsimpv, S0, T[], r, M, T[], d)
+        values, pullback = CRC.rrule(FT.branch_free_broadcast, bc.f, bc.args...)
+        grads = pullback(T[])
+        @test isempty(values) && grads[3] === zero(T) && grads[4] == T[] && grads[7] == T[]
+    end
+end
+
 # Other number types, GPU arrays and dual numbers: the scalar broadcast
 @testset "Scalar broadcasts" begin
     K = 5 .+ 10 .* rand(n)

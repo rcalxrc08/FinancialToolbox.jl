@@ -30,7 +30,13 @@ Mooncake gradients 1.54 and 1.31, so `Float64` needs a gate on narrow vectors be
 AVX-512) 0.13 and 0.31, gradients 0.31-0.33. #98: move the benchmarks off BenchmarkCI (Julia ≥ 1.12, ARM). Measuring
 before the gate (user's choice): `FinancialToolbox.VECTORIZED_BROADCASTS` switches the vectorized path off, the
 1000-option benchmarks have `"<input>, scalar path"` twins, a macOS arm64 runner joins, and the comment shows the
-vectorized over the scalar path per runner; the gate follows from those numbers.
+vectorized over the scalar path per runner; the gate follows from those numbers. #99: the rules of whole broadcasts
+stored the values and all the partials (Mooncake gradient of the smile 7.44× the memory of master); they now keep the
+values only and compute the partials again in the pullback, in one vectorized pass (a `@generated` loop with a
+variable per sum, which Julia 1.10 vectorizes too; the Enzyme rules call it through a dynamic dispatch, since Enzyme's
+own pipeline kept it scalar). Smile, Float64: Mooncake 118.21 → 31.92 KiB and 253 → 202 μs, Enzyme reverse 86.29 →
+31.69 KiB, forward 70.52 → 15.91 KiB (`references/performance.md`); master's Mooncake is about 15.9 KiB, the rest is
+the cotangent of the captured strikes, which only a native Mooncake rule (writing into Mooncake's cache) would avoid.
 
 A traced call/put flag under Reactant (#93, for FinancialCalibrator's out-of-the-money smiles): the flag is untyped in
 every signature, `call_put_sign(::Bool)` checks it (D-011), merged d432f29, released 0.8.3 (2026-11-29). Before: 0.8.2

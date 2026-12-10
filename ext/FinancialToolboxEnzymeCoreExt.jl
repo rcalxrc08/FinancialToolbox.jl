@@ -1,8 +1,8 @@
 module FinancialToolboxEnzymeCoreExt
 
-using FinancialToolbox: use_branch_free, branch_free_broadcast, branch_free_results, n_inputs, has_derivative, tangent_sum, cotangent, blimpv, blimpv_branch_free, blimpv_sensitivities, blprice_impl_branch_free, blprice_and_deltas, blprice_and_sensitivities, BranchFreeMath
+using FinancialToolbox: use_branch_free, branch_free_broadcast, broadcast_values_and_tangents, accumulate_cotangents!, n_inputs, has_derivative, blimpv, blimpv_branch_free, blimpv_sensitivities, blprice_impl_branch_free, blprice_and_deltas, blprice_and_sensitivities, BranchFreeMath
 using EnzymeCore: Annotation, Const, Active, Duplicated, BatchDuplicated
-using EnzymeCore.EnzymeRules: EnzymeRules, FwdConfig, RevConfig, AugmentedReturn, needs_primal, needs_shadow, width
+using EnzymeCore.EnzymeRules: EnzymeRules, FwdConfig, RevConfig, AugmentedReturn, needs_primal, needs_shadow, width, overwritten
 
 const FloatArg = Annotation{<:Base.IEEEFloat}
 # blimpv and its branch-free version (vectorized broadcasts): the same arguments, the same rules, value included (the
@@ -114,52 +114,61 @@ end
 
 EnzymeRules.reverse(config::RevConfig, ::Const{<:RuledFunction}, ::Type{<:Const}, tape, args::Annotation...) = map(arg -> zero_adjoint(arg, Val(width(config))), args)
 
-# A whole vectorized broadcast (stage 06): the values and the partials in one vectorized pass, then the (co)tangents
-# multiplied by the partials, for every lane of a batch
+# A whole vectorized broadcast (stage 06): the values, then the (co)tangents times the partials, computed again in one
+# pass over the elements, for every lane of a batch; no partial is stored (#99)
 lane(x::Const, ::Val, _) = false
 lane(x, ::Val{1}, _) = x.dval
 lane(x, ::Val, b) = x.dval[b]
 differentiated(x, i, f) = i <= n_inputs(f) && !(x isa Const) && has_derivative(x.val)
+# Enzyme compiles a rule and the functions it calls with its own pipeline, where the single passes do not vectorize
+# (forward mode 7× slower, reverse mode 2×, on a smile of 1000 options): they are called through a dynamic dispatch,
+# compiled by Julia, and their result is typed again
+natively(f::F, args::Vararg{Any, N}) where {F, N} = Base.inferencebarrier(f)(args...)::Base.promote_op(f, map(typeof, args)...)
 
 function EnzymeRules.forward(config::FwdConfig, ::Const{typeof(branch_free_broadcast)}, ::Type{<:Annotation}, f::Const, args::Annotation...)
-    results = branch_free_results(f.val, map(arg -> arg.val, args))
-    values = first.(results)
-    needs_shadow(config) || return needs_primal(config) ? values : nothing
+    argument_values = map(arg -> arg.val, args)
+    needs_shadow(config) || return needs_primal(config) ? branch_free_broadcast(f.val, argument_values...) : nothing
     W = Val(width(config))
     inputs = ntuple(i -> args[i], Val(n_inputs(f.val)))
-    shadows = ntuple(b -> tangent_sum.(results, map((x, i) -> differentiated(x, i, f.val) ? lane(x, W, b) : false, inputs, ntuple(identity, Val(length(inputs))))...), W)
+    lanes = ntuple(b -> map((x, i) -> differentiated(x, i, f.val) ? lane(x, W, b) : false, inputs, ntuple(identity, Val(length(inputs)))), W)
+    values, shadows = natively(broadcast_values_and_tangents, f.val, lanes, argument_values)
     shadow = width(config) == 1 ? only(shadows) : shadows
     needs_primal(config) || return shadow
     return width(config) == 1 ? Duplicated(values, shadow) : BatchDuplicated(values, shadow)
 end
 
+# The tape: the values and the arguments, from which the reverse pass computes the partials again. The values are copied
+# when they are returned (the caller may change them in place), and so is an array that Enzyme may overwrite before the
+# reverse pass (overwritten(config): the function, f, then the arguments).
 function EnzymeRules.augmented_primal(config::RevConfig, ::Const{typeof(branch_free_broadcast)}, ::Type{<:Annotation}, f::Const, args::Annotation...)
-    results = branch_free_results(f.val, map(arg -> arg.val, args))
-    values = first.(results)
+    values = branch_free_broadcast(f.val, map(arg -> arg.val, args)...)
     shadow = needs_shadow(config) ? (width(config) == 1 ? zero(values) : ntuple(_ -> zero(values), Val(width(config)))) : nothing
-    return AugmentedReturn(needs_primal(config) ? values : nothing, shadow, (results, shadow))
+    shadow === nothing && return AugmentedReturn(needs_primal(config) ? values : nothing, nothing, nothing)
+    kept_arguments = map((arg, o) -> o && arg.val isa AbstractArray ? copy(arg.val) : arg.val, args, Base.tail(Base.tail(overwritten(config))))
+    tape = (needs_primal(config) ? copy(values) : values, kept_arguments, shadow)
+    return AugmentedReturn(needs_primal(config) ? values : nothing, shadow, tape)
 end
 
-# the cotangent of a differentiated argument: returned for an active number, accumulated into the shadow of an array
-function argument_adjoint(x::Active, i, results, dys, W)
-    adjoints = map(dy -> cotangent(x.val, dy, results, i), dys)
-    return W == 1 ? only(adjoints) : adjoints
-end
-function argument_adjoint(x, i, results, dys, W)
-    for b = 1:W
-        dx = W == 1 ? x.dval : x.dval[b]
-        dx .+= cotangent(x.val, dys[b], results, i)
-    end
-    return nothing
-end
-
-function EnzymeRules.reverse(config::RevConfig, ::Const{typeof(branch_free_broadcast)}, ::Type{<:Annotation}, (results, shadow), f::Const, args::Annotation...)
+function EnzymeRules.reverse(config::RevConfig, ::Const{typeof(branch_free_broadcast)}, ::Type{<:Annotation}, tape, f::Const, args::Annotation...)
+    tape === nothing && return (nothing, map(_ -> nothing, args)...)
+    values, argument_values, shadow = tape
     W = width(config)
-    shadow === nothing && return (nothing, map(_ -> nothing, args)...)
     dys = W == 1 ? (shadow,) : shadow
-    adjoints = map((x, i) -> differentiated(x, i, f.val) ? argument_adjoint(x, i, results, dys, W) : nothing, args, ntuple(identity, Val(length(args))))
+    inputs = ntuple(i -> args[i], Val(n_inputs(f.val)))
+    indices = ntuple(identity, Val(length(inputs)))
+    # per lane: the shadows of the differentiated arrays accumulate their cotangents; the sums are those of the numbers
+    sums = ntuple(Val(W)) do b
+        dxs = map((x, i) -> differentiated(x, i, f.val) && !(x isa Active) ? (W == 1 ? x.dval : x.dval[b]) : nothing, inputs, indices)
+        return natively(accumulate_cotangents!, dxs, Val(true), f.val, dys[b], values, argument_values)
+    end
+    adjoints = map(indices) do i
+        x = inputs[i]
+        x isa Active && differentiated(x, i, f.val) || return nothing
+        adjoint = map(s -> convert(typeof(x.val), s[i]), sums)
+        return W == 1 ? only(adjoint) : adjoint
+    end
     foreach(dy -> fill!(dy, zero(eltype(dy))), dys)
-    return (nothing, adjoints...)
+    return (nothing, adjoints..., ntuple(_ -> nothing, Val(length(args) - length(inputs)))...)
 end
 
 end

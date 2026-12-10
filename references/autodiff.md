@@ -36,7 +36,14 @@ _What each backend needs and why._ (Layer 3 reference.)
   `branch_free_broadcast(e::ElementFunction, …)` whatever the choice (a branch around the call failed with Enzyme;
   a `BitArray` of flags as an `Array` of `Bool`; the `broadcasted` methods are `@inline`, or
   Enzyme on Julia 1.10 asks for runtime activity on the new tuple of constant and active arrays), with its own rules (ChainRules `rrule`/`frule`, Mooncake `@from_chainrules` per arity since it takes no
-  `Vararg`, Enzyme `forward`/`augmented_primal`/`reverse` with batches). Against master (the scalar broadcast) 2.8–4.9×
+  `Vararg`, Enzyme `forward`/`augmented_primal`/`reverse` with batches). These rules store no partial (#99): the
+  forward pass keeps the values, the pullback computes the partials at the values again (an implied volatility's from
+  σ, without a solve), times the cotangent, in one pass that writes the cotangents of the arrays and sums those of the
+  numbers; forward mode writes the values and the tangents in one pass. The pullback reads the values and the
+  arguments after the rest of the function has run: Mooncake restores them first, the Enzyme tape copies the returned
+  values and the arguments `overwritten(config)` reports (the partials were 7.44× the memory of master in the Mooncake
+  gradient of a smile). Enzyme compiles a rule and its callees with its own pipeline, where these loops did not vectorize
+  (forward mode 7× slower): the Enzyme rules call them through a dynamic dispatch (`natively`), compiled by Julia. Against master (the scalar broadcast) 2.8–4.9×
   faster in Float32 and 1.2–2.7× in Float64 for every backend and mode (`references/performance.md`). A broadcast with a
   nested broadcast as an argument (`f.(2 .* σ)`), or written in place, is differentiated element by element: the branch-free element functions have
   the rules of the scalar ones (`blprice_impl_branch_free` the closed-form partials,

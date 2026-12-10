@@ -8,7 +8,7 @@ unchanged.
 
 | Load | Why |
 |:--|:--|
-| `financial_broadcasts.jl` | the element functions (`blsprice_branch_free`, …), their checks (`blsprice_valid`, …, `clearly_positive`, `clearly_below`), `branch_free_argument`, `branch_free_types`, `use_branch_free`, `all_valid`, `plain_argument`, `ElementFunction` and the `copyto!`/`materialize`/`preprocess` of its broadcasts, the `Broadcast.broadcasted` methods; the rules of whole broadcasts: the value-and-partials element functions (`blsprice_value_and_partials_branch_free`, …), `branch_free_broadcast` (the `materialize` of a vectorized broadcast) and its `rrule`/`frule` |
+| `financial_broadcasts.jl` | the element functions (`blsprice_branch_free`, …), their checks (`blsprice_valid`, …, `clearly_positive`, `clearly_below`), `branch_free_argument`, `branch_free_types`, `use_branch_free`, `all_valid`, `plain_argument`, `ElementFunction` and the `copyto!`/`materialize`/`preprocess` of its broadcasts, the `Broadcast.broadcasted` methods; the rules of whole broadcasts: the value-and-partials element functions (`blsprice_value_and_partials_branch_free`, …) and the partials given the value (`blsprice_partials_branch_free`, …), `branch_free_broadcast` (the `materialize` of a vectorized broadcast), its single passes (`accumulate_cotangents!` and its loop `cotangents_in_one_pass!`, `broadcast_values_and_tangents` and its loop `values_and_tangents`) and its `rrule`/`frule` |
 | `references/decisions.md` | D-012: why a broadcast fast path, why CPU arrays only |
 | `references/performance.md` | the timings, what keeps a loop scalar |
 | `references/autodiff.md` | which backends reach the branch-free functions and with which rules |
@@ -55,11 +55,22 @@ unchanged.
   (through `preprocess`), is one call of `branch_free_broadcast(e::ElementFunction, args...)` whatever the choice (the
   branch on it inside the function with rules, which Enzyme never differentiates; `@inline`, so that the arguments,
   constant and active arrays together, are never in a broadcast passed by reference, where Enzyme asks for runtime
-  activity); its values and partials (`broadcast_value_and_partials.(f, …)`) take the scalar ones, with their errors, for
-  an invalid element,
-  whose rules (`rrule`/`frule` here, `@from_chainrules` per arity for Mooncake, `forward`/`augmented_primal`/`reverse`
-  in the Enzyme extension) compute the values and the partials in one vectorized pass and multiply the partials by the
-  (co)tangents, reduced over the broadcast dimensions; a broadcast with another one as an argument (`f.(2 .* σ)`, through
+  activity); it takes the scalar functions, with their errors, for an invalid element. Its rules (`rrule`/`frule` here,
+  `@from_chainrules` per arity for Mooncake, `forward`/`augmented_primal`/`reverse` in the Enzyme extension) store no
+  partial (#99: the array of tuples of the values and the partials, and a product per argument, were 7.44× the memory
+  of master): the forward pass computes the values only; the pullback computes the partials at the values again
+  (`partials_branch_free`; those of an implied volatility from σ, without a solve, by the implicit function theorem),
+  times the cotangent, in one `@simd` pass that writes the cotangent of each array argument and sums those of the
+  numbers (`accumulate_cotangents!`; its loop, `cotangents_in_one_pass!`, is `@generated` with a variable per sum: a
+  tuple of sums carried by the loop kept it scalar on Julia 1.10, and so did a sum per array argument or the other
+  branch in the same function on 1.13); forward mode writes the values and the tangents in one pass
+  (`broadcast_values_and_tangents`). The partials are those of the path the broadcast took: branch-free when
+  vectorized, otherwise the scalar ones of stage 05 (`broadcast_partials`). With an argument of length 1 broadcast along
+  the vector, or empty arrays, the partials are an array, summed for that argument. The pullback reads the values and the
+  arguments: Mooncake restores what the function changed in place before it runs; the Enzyme tape copies the values when
+  they are returned and the arrays Enzyme reports overwritten (`overwritten(config)`). The Enzyme rules call the single
+  passes through a dynamic dispatch (`natively`): Enzyme compiles a rule and its callees with its own pipeline, where
+  they did not vectorize (forward mode 7× slower). A broadcast with another one as an argument (`f.(2 .* σ)`, through
   Base's `materialize` of the broadcast with `Nothing` axes, which Enzyme rewrites into its own loop) or written in place
   (`out .= f.(…)`) is differentiated element by element, with the rules above. A new function with a vectorized
   broadcast gets its value-and-partials element function here.
@@ -79,9 +90,11 @@ Faster broadcasts of the four functions and of their gradients (Zygote, Enzyme, 
 scalar calls. Checked by `test/core/broadcasts.jl`
 (which path, values against the scalar calls, errors, borderline elements, the wide-grid accuracy of the implied
 volatility, allocations, the values and partials against the scalar ones, the scalar paths), `test/core/vectorization.jl`
-(vectors in the LLVM code, without coverage or forced bounds checks),
+(vectors in the LLVM code, without coverage or forced bounds checks, the single passes of the rules included),
 `test/ad/enzyme.jl` and `test/ad/mooncake.jl` (the rules found, a nested broadcast, the implied volatilities fed to
-another broadcast, chained and fused, a grid), `test/ad/broadcast_rules.jl` (Zygote, Float32 and Float64, an invalid
+another broadcast, chained and fused, a grid, an argument of length 1, the values changed in place and an argument
+overwritten before the pullback), the rules of whole broadcasts against the scalar partials and their memory
+(`test/core/broadcasts.jl`), `test/ad/broadcast_rules.jl` (Zygote, Float32 and Float64, an invalid
 element, fused with a `BitVector` of flags), BenchmarkCI (the groups `blsimpv, smile of 1000 options` and `blsprice, strip of 1000 strikes`).
 
 ## Verify (Kaimon)
@@ -101,3 +114,4 @@ Setup: `using FinancialToolbox, Test, Zygote`; `K = 5 .+ 10 .* rand(Float32, 100
 | `@allocated` of `out .= blsprice.(…)` after warm-up, inside a function | `0`; with a `BitVector` of flags and arrays of rates, maturities and dividends, the copy of the flags only (at most 512 B) |
 | `Broadcast.broadcasted(FinancialToolbox.broadcast_value_and_partials, blsprice, 10f0, K, 0.02f0, 2f0, σ, 0.01f0).f` | `FinancialToolbox.blsprice_value_and_partials_branch_free` |
 | `Zygote.gradient(s -> sum(blsprice.(10f0, K, 0.02f0, 2f0, s, 0.01f0)), σ)[1] ≈ blsvega.(10f0, K, 0.02f0, 2f0, σ, 0.01f0)` | `true` (rtol 1e-4) |
+| `bc = Broadcast.broadcasted(blsprice, 10f0, K, 0.02f0, 2f0, σ, 0.01f0); v, pb = FinancialToolbox.ChainRulesCore.rrule(FinancialToolbox.branch_free_broadcast, bc.f, bc.args...); pb(v); @allocated pb(v)`, inside a function | at most a cotangent per array argument (`2 * sizeof(v)`) and 512 B: no partial stored (#99) |

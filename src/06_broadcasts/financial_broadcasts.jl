@@ -174,21 +174,33 @@ end
 end
 @inline function blsimpv_value_and_partials_branch_free(S0, K, r, T, Price, d, FlagIsCall = true, xtol::Real = default_xtol(100 * eps(Float64), S0, K, r, T, Price, d), n_iter_max::Integer = 4)
     cv = BranchFreeMath.exp(r * T)
+    σ = blimpv_branch_free(S0 * cv * BranchFreeMath.exp(-d * T), K, T, Price * cv, FlagIsCall, xtol, n_iter_max)
+    return (σ, blsimpv_partials_branch_free(σ, S0, K, r, T, Price, d, FlagIsCall)...)
+end
+@inline function blkimpv_value_and_partials_branch_free(F0, K, r, T, Price, FlagIsCall = true, xtol::Real = default_xtol(1e-14, F0, K, r, T, Price), n_iter_max::Integer = 4)
+    σ = blimpv_branch_free(F0, K, T, Price * BranchFreeMath.exp(r * T), FlagIsCall, xtol, n_iter_max)
+    return (σ, blkimpv_partials_branch_free(σ, F0, K, r, T, Price, FlagIsCall)...)
+end
+
+# partials_at_value of stage 05 with the branch-free functions: the partials given the value, those of an implied
+# volatility without the solve (the sensitivities of the Black formula at σ), those of a price computed again
+@inline blsprice_partials_branch_free(Price, args::Vararg{Any, N}) where {N} = Base.tail(blsprice_value_and_partials_branch_free(args...))
+@inline blkprice_partials_branch_free(Price, args::Vararg{Any, N}) where {N} = Base.tail(blkprice_value_and_partials_branch_free(args...))
+@inline function blsimpv_partials_branch_free(σ, S0, K, r, T, Price, d, FlagIsCall = true, xtol::Real = 0, n_iter_max::Integer = 4)
+    cv = BranchFreeMath.exp(r * T)
     F = S0 * cv * BranchFreeMath.exp(-d * T)
     adj_price = Price * cv
-    σ = blimpv_branch_free(F, K, T, adj_price, FlagIsCall, xtol, n_iter_max)
     ∂F, ∂K, ∂T, ∂price = blimpv_sensitivities_branch_free(F, K, T, σ, FlagIsCall)
     F∂F = F * ∂F
     P∂P = adj_price * ∂price
-    return σ, F∂F / S0, ∂K, T * (F∂F + P∂P), muladd(r - d, F∂F, muladd(r, P∂P, ∂T)), ∂price * cv, -T * F∂F
+    return F∂F / S0, ∂K, T * (F∂F + P∂P), muladd(r - d, F∂F, muladd(r, P∂P, ∂T)), ∂price * cv, -T * F∂F
 end
-@inline function blkimpv_value_and_partials_branch_free(F0, K, r, T, Price, FlagIsCall = true, xtol::Real = default_xtol(1e-14, F0, K, r, T, Price), n_iter_max::Integer = 4)
+@inline function blkimpv_partials_branch_free(σ, F0, K, r, T, Price, FlagIsCall = true, xtol::Real = 0, n_iter_max::Integer = 4)
     cv = BranchFreeMath.exp(r * T)
     adj_price = Price * cv
-    σ = blimpv_branch_free(F0, K, T, adj_price, FlagIsCall, xtol, n_iter_max)
     ∂F, ∂K, ∂T, ∂price = blimpv_sensitivities_branch_free(F0, K, T, σ, FlagIsCall)
     P∂P = adj_price * ∂price
-    return σ, ∂F, ∂K, T * P∂P, muladd(r, P∂P, ∂T), ∂price * cv
+    return ∂F, ∂K, T * P∂P, muladd(r, P∂P, ∂T), ∂price * cv
 end
 
 # broadcast_value_and_partials.(f, args...), which the broadcast rules of stage 05 (Zygote) evaluate: the branch-free
@@ -226,39 +238,143 @@ function branch_free_broadcast(e::ElementFunction, args::Vararg{Any, N}) where {
     return branch_free_broadcast(e.scalar, args...)
 end
 
-public_function(::typeof(blsprice_branch_free)) = blsprice
-public_function(::typeof(blkprice_branch_free)) = blkprice
-public_function(::typeof(blsimpv_branch_free)) = blsimpv
-public_function(::typeof(blkimpv_branch_free)) = blkimpv
-public_function(e::ElementFunction) = e.scalar
 n_inputs(::Union{typeof(blsprice_branch_free), typeof(blsimpv_branch_free)}) = 6
 n_inputs(::Union{typeof(blkprice_branch_free), typeof(blkimpv_branch_free)}) = 5
 n_inputs(e::ElementFunction) = n_inputs(e.branch_free)
-# the values and the partials, an array of tuples (value, partials...)
-branch_free_results(f, args) = broadcast_value_and_partials.(public_function(f), args...)
+# The rules below store no partial (#99): the forward pass computes the values, the broadcast itself; the pullback
+# computes the partials at the values again, in one pass over the elements that writes the cotangents (an array per
+# array argument, a sum per number); forward mode writes the values and the tangents in one pass. The partials of the
+# path the broadcast took: branch-free when vectorized, otherwise those of the scalar functions (stage 05).
+value_and_partials_branch_free(::typeof(blsprice_branch_free)) = blsprice_value_and_partials_branch_free
+value_and_partials_branch_free(::typeof(blkprice_branch_free)) = blkprice_value_and_partials_branch_free
+value_and_partials_branch_free(::typeof(blsimpv_branch_free)) = blsimpv_value_and_partials_branch_free
+value_and_partials_branch_free(::typeof(blkimpv_branch_free)) = blkimpv_value_and_partials_branch_free
+partials_branch_free(::typeof(blsprice_branch_free)) = blsprice_partials_branch_free
+partials_branch_free(::typeof(blkprice_branch_free)) = blkprice_partials_branch_free
+partials_branch_free(::typeof(blsimpv_branch_free)) = blsimpv_partials_branch_free
+partials_branch_free(::typeof(blkimpv_branch_free)) = blkimpv_partials_branch_free
+# the scalar ones as functions of the arguments of a broadcast
+struct ScalarValueAndPartials{F} <: Function
+    f::F
+end
+@inline (vp::ScalarValueAndPartials)(args::Vararg{Any, N}) where {N} = broadcast_value_and_partials(vp.f, args...)
+struct ScalarPartials{F} <: Function
+    f::F
+end
+@inline (p::ScalarPartials)(value, args::Vararg{Any, N}) where {N} = broadcast_partials(p.f, value, args...)
+
 # the arguments with a derivative: floating point numbers and arrays of them
 has_derivative(x) = eltype(x) <: AbstractFloat
 # the tangent of a broadcast: Σᵢ ∂ᵢ dxᵢ, the zero tangents as `false` (a strong zero), of the type of the value when
 # no argument is differentiated
 @inline tangent_sum(result, dxs::Vararg{Any, N}) where {N} = +(zero(first(result)), ntuple(i -> dxs[i] * result[i+1], Val(N))...)
 # the cotangent of an argument of a broadcast, summed over the dimensions it was broadcast along, of its type
-cotangent(x, Δ, results, i) = of_type(x, reduce_to_argument(x, Δ .* getindex.(results, i + 1)))
 of_type(x::Number, g) = convert(typeof(x), g)
 of_type(x::AbstractArray, g) = eltype(g) === eltype(x) ? g : convert(Array{eltype(x)}, g)
 
+# Whether the single passes apply: a one-dimensional broadcast, not empty, every array (arguments, tangents,
+# cotangent) with its axes. Otherwise, with an argument broadcast along the vector (an array of length 1), the partials
+# are computed as an array, summed for that argument.
+single_pass(ax, arrays) = length(ax) == 1 && !isempty(only(ax)) && all(x -> !(x isa AbstractArray) || axes(x) == ax, arrays)
+flatten_tuples(::Tuple{}) = ()
+flatten_tuples(t::Tuple) = (first(t)..., flatten_tuples(Base.tail(t))...)
+@inline write!(::Nothing, w, i, ::Val) = nothing
+@inline write!(dx::AbstractArray, w, i, ::Val{false}) = (@inbounds dx[i] = w; nothing)
+@inline write!(dx::AbstractArray, w, i, ::Val{true}) = (@inbounds dx[i] += w; nothing)
+
+"""
+    accumulate_cotangents!(dxs, add, f, Δ, values, args)
+
+The cotangents of the first `n_inputs(f)` arguments of `branch_free_broadcast(f, args...)`, whose values are `values`,
+for the cotangent `Δ` of the values: `Δ` times the partials at the values, computed again. For an argument whose entry
+of `dxs` is an array, written into it (added to it if `add` is `Val(true)`); for the others, a sum over the elements,
+returned in a tuple (zero for the arrays).
+"""
+function accumulate_cotangents!(dxs, add::Val, e::ElementFunction, Δ, values, args)
+    e.vectorized && return accumulate_cotangents!(dxs, add, partials_branch_free(e.branch_free), Δ, values, args, Val(n_inputs(e)))
+    return accumulate_cotangents!(dxs, add, ScalarPartials(e.scalar), Δ, values, args, Val(n_inputs(e)))
+end
+accumulate_cotangents!(dxs, add::Val, f::BranchFreeElementFunction, Δ, values, args) = accumulate_cotangents!(dxs, add, partials_branch_free(f), Δ, values, args, Val(n_inputs(f)))
+@inline function weighted_partials(partials::P, Δ, values, args, i) where {P}
+    @inbounds Δi, value = Δ[i], values[i]
+    return map(p -> Δi * p, partials(value, map(x -> linear_element(x, i), args)...))
+end
+# The single pass: a write per array argument, a sum per number (dxs[k] === nothing), one variable each (a tuple of
+# sums carried by the loop kept it scalar on Julia 1.10, and so did a sum per array argument, or the other branch of
+# accumulate_cotangents! in the same function, on 1.13); the first element apart, so that the sums start with the type
+# of the products.
+@generated function cotangents_in_one_pass!(dxs::D, add::Val, partials::P, Δ, values, args) where {D <: Tuple, P}
+    is_number = [fieldtype(D, k) === Nothing for k = 1:fieldcount(D)]
+    s = [Symbol(:s, k) for k in eachindex(is_number)]
+    first_element = [is_number[k] ? :($(s[k]) = w1[$k]) : :(write!(dxs[$k], w1[$k], 1, add)) for k in eachindex(is_number)]
+    element = [is_number[k] ? :($(s[k]) += w[$k]) : :(write!(dxs[$k], w[$k], i, add)) for k in eachindex(is_number)]
+    sums = [is_number[k] ? s[k] : :(zero(w1[$k])) for k in eachindex(is_number)]
+    return quote
+        w1 = weighted_partials(partials, Δ, values, args, 1)
+        $(first_element...)
+        @inbounds @simd for i = 2:length(values)
+            w = weighted_partials(partials, Δ, values, args, i)
+            $(element...)
+        end
+        return ($(sums...),)
+    end
+end
+function accumulate_cotangents!(dxs, add::Val, partials::P, Δ, values, args, ::Val{N}) where {P, N}
+    single_pass(axes(values), (Δ, args...)) && return cotangents_in_one_pass!(dxs, add, partials, Δ, values, args)
+    weighted = Broadcast.broadcast((Δi, p) -> map(pk -> Δi * pk, p), Δ, Broadcast.broadcast(partials, values, args...))
+    return ntuple(Val(N)) do k
+        dx = dxs[k]
+        dx === nothing || write_reduced!(dx, reduce_to_argument(args[k], getindex.(weighted, k)), add)
+        return sum(getindex.(weighted, k))
+    end
+end
+write_reduced!(dx, g, ::Val{false}) = (dx .= g; nothing)
+write_reduced!(dx, g, ::Val{true}) = (dx .+= g; nothing)
+
+"""
+    broadcast_values_and_tangents(f, lanes, args)
+
+The values of `branch_free_broadcast(f, args...)` and, for each lane of `lanes` (a tuple of the tangents of the first
+`n_inputs(f)` arguments: arrays, numbers, or `false` for none), the tangent Σₖ ∂ₖ dxₖ, in one pass.
+"""
+function broadcast_values_and_tangents(e::ElementFunction, lanes, args)
+    e.vectorized && return values_and_tangents(value_and_partials_branch_free(e.branch_free), lanes, args)
+    return values_and_tangents(ScalarValueAndPartials(e.scalar), lanes, args)
+end
+broadcast_values_and_tangents(f::BranchFreeElementFunction, lanes, args) = values_and_tangents(value_and_partials_branch_free(f), lanes, args)
+function values_and_tangents(vp::V, lanes::NTuple{W, Any}, args) where {V, W}
+    ax = Broadcast.combine_axes(args...)
+    if single_pass(ax, (args..., flatten_tuples(lanes)...))
+        first_result = vp(map(x -> linear_element(x, 1), args)...)
+        values = similar(Array{typeof(first(first_result))}, ax)
+        tangents = map(dxs -> similar(Array{typeof(tangent_sum(first_result, map(dx -> linear_element(dx, 1), dxs)...))}, ax), lanes)
+        @inbounds @simd for i in eachindex(values)
+            result = vp(map(x -> linear_element(x, i), args)...)
+            values[i] = first(result)
+            foreach((t, dxs) -> (t[i] = tangent_sum(result, map(dx -> linear_element(dx, i), dxs)...)), tangents, lanes)
+        end
+        return values, tangents
+    end
+    results = Broadcast.broadcast(vp, args...)
+    return first.(results), map(dxs -> tangent_sum.(results, dxs...), lanes)
+end
+
 function ChainRulesCore.rrule(::typeof(branch_free_broadcast), f::Union{BranchFreeElementFunction, ElementFunction}, args...)
-    results = branch_free_results(f, args)
+    values = branch_free_broadcast(f, args...)
     function branch_free_broadcast_pullback(Δ)
         Δ = ChainRulesCore.unthunk(Δ)
-        dargs = map((x, i) -> i <= n_inputs(f) && has_derivative(x) ? cotangent(x, Δ, results, i) : ChainRulesCore.NoTangent(), args, ntuple(identity, Val(length(args))))
-        return (ChainRulesCore.NoTangent(), ChainRulesCore.NoTangent(), dargs...)
+        Δ isa ChainRulesCore.AbstractZero && return (ChainRulesCore.NoTangent(), ChainRulesCore.NoTangent(), map(_ -> ChainRulesCore.ZeroTangent(), args)...)
+        inputs = ntuple(i -> args[i], Val(n_inputs(f)))
+        dxs = map(x -> x isa AbstractArray && has_derivative(x) ? similar(x) : nothing, inputs)
+        sums = accumulate_cotangents!(dxs, Val(false), f, Δ, values, args)
+        dinputs = map((x, dx, s) -> !has_derivative(x) ? ChainRulesCore.NoTangent() : dx === nothing ? of_type(x, s) : dx, inputs, dxs, sums)
+        return (ChainRulesCore.NoTangent(), ChainRulesCore.NoTangent(), dinputs..., ntuple(_ -> ChainRulesCore.NoTangent(), Val(length(args) - n_inputs(f)))...)
     end
-    return first.(results), branch_free_broadcast_pullback
+    return values, branch_free_broadcast_pullback
 end
 tangent_or_false(::ChainRulesCore.AbstractZero) = false
 tangent_or_false(dx) = dx
 function ChainRulesCore.frule((_, _, dargs...)::Tuple, ::typeof(branch_free_broadcast), f::Union{BranchFreeElementFunction, ElementFunction}, args...)
-    results = branch_free_results(f, args)
-    dxs = ntuple(i -> tangent_or_false(dargs[i]), Val(n_inputs(f)))
-    return first.(results), tangent_sum.(results, dxs...)
+    values, (tangent,) = broadcast_values_and_tangents(f, (ntuple(i -> tangent_or_false(dargs[i]), Val(n_inputs(f))),), args)
+    return values, tangent
 end
