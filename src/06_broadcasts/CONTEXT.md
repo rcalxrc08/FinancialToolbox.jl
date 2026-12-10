@@ -28,7 +28,9 @@ unchanged.
   allocation), `materialize` (below) and `preprocess`, which Base's `copyto!` applies to a broadcast fused into another
   one (`blsimpv.(…) .- target`): it is evaluated first, into a temporary, vectorized, and keeps the rules of whole
   broadcasts; a call of the `ElementFunction` (a lazy broadcast, `sum(Broadcast.instantiate(bc))`) evaluates the chosen
-  function one element at a time. Only a one-dimensional loop over arrays with its axes
+  function one element at a time. The broadcast is returned instantiated (its axes, not `Nothing`): Enzyme rewrites the
+  `materialize` of a concrete `Broadcasted` with `Nothing` axes into its own element-by-element loop
+  (`OverrideBCMaterialize`), which bypassed the rules of whole broadcasts. Only a one-dimensional loop over arrays with its axes
   vectorizes: over a matrix, a grid (`K` against `T'`), a vector of length 1 extruded or numbers only it stays scalar,
   where the branch-free functions cost 3× the scalar ones. `Vararg{Any, N}` forces the specialization, which Julia may
   widen to `Vararg{Any}` (an untyped body, 7 μs instead of 0.5 on 99 quotes with five arrays); `@inline`, so that the
@@ -49,8 +51,12 @@ unchanged.
   `blimpv_sensitivities_branch_free`, stage 04), flat tuples as `broadcast_value_and_partials`. Zygote: the broadcast
   `rrule`s of stage 05 evaluate `broadcast_value_and_partials.(f, args...)`, which takes them through the same check
   (`Broadcast.broadcasted(::typeof(broadcast_value_and_partials), ::typeof(f), …)`). Enzyme and Mooncake: the
-  `materialize` of a vectorized broadcast over numbers and `Array`s, top-level or fused into another one (through
-  `preprocess`), is `branch_free_broadcast(f, args...)`,
+  `materialize` of a broadcast of an `ElementFunction` over numbers and `Array`s, top-level or fused into another one
+  (through `preprocess`), is one call of `branch_free_broadcast(e::ElementFunction, args...)` whatever the choice (the
+  branch on it inside the function with rules, which Enzyme never differentiates; `@inline`, so that the arguments,
+  constant and active arrays together, are never in a broadcast passed by reference, where Enzyme asks for runtime
+  activity); its values and partials (`broadcast_value_and_partials.(f, …)`) take the scalar ones, with their errors, for
+  an invalid element,
   whose rules (`rrule`/`frule` here, `@from_chainrules` per arity for Mooncake, `forward`/`augmented_primal`/`reverse`
   in the Enzyme extension) compute the values and the partials in one vectorized pass and multiply the partials by the
   (co)tangents, reduced over the broadcast dimensions; a broadcast with another one as an argument (`f.(2 .* σ)`) or

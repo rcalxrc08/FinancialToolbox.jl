@@ -30,7 +30,10 @@ _What each backend needs and why._ (Layer 3 reference.)
   them; Enzyme and Mooncake through `branch_free_broadcast`, the `materialize` of a vectorized one-dimensional broadcast
   over numbers and `Array`s, top-level or fused into another one (`blsimpv.(…) .- target`, evaluated first by
   `preprocess`), of one type whatever the values (an `ElementFunction` holds the choice: with a `Union` of two
-  `Broadcasted` types Enzyme failed on `σ = blsimpv.(…)` followed by `σ .- target`, `IllegalTypeAnalysisException`;
+  `Broadcasted` types Enzyme failed on `σ = blsimpv.(…)` followed by `σ .- target`, `IllegalTypeAnalysisException`),
+  returned instantiated (Enzyme rewrites the `materialize` of a concrete broadcast with `Nothing` axes into its own
+  element-by-element loop, `OverrideBCMaterialize`, which bypasses our `materialize`), materialized by one call of
+  `branch_free_broadcast(e::ElementFunction, …)` whatever the choice (a branch around the call failed with Enzyme;
   a `BitArray` of flags as an `Array` of `Bool`; the `broadcasted` methods are `@inline`, or
   Enzyme on Julia 1.10 asks for runtime activity on the new tuple of constant and active arrays), with its own rules (ChainRules `rrule`/`frule`, Mooncake `@from_chainrules` per arity since it takes no
   `Vararg`, Enzyme `forward`/`augmented_primal`/`reverse` with batches). Against master (the scalar broadcast) 2.8–4.9×

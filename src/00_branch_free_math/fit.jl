@@ -32,6 +32,7 @@ end
 # The degrees of BranchFreeMath: (Float32, Float64)
 const FITS = (exp = (6, 11), log = (2, 6), erfcx = (11, 24))
 
+# COV_EXCL_START: run by hand, when a fit changes
 function print_fits()
     setprecision(BigFloat, 512) do
         for (i, T) in enumerate((Float32, Float64))
@@ -43,3 +44,4 @@ function print_fits()
         end
     end
 end
+# COV_EXCL_STOP

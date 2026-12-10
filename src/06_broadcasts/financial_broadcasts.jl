@@ -119,13 +119,16 @@ end
 # arguments as Base takes them, BitArrays as Arrays of Bool (plain_argument). Vararg{Any, N} forces the specialization on
 # the arguments, which Julia may otherwise widen to Vararg{Any}: an untyped body, 7 μs instead of 0.5 on 99 quotes.
 # @inline: the tuple of the arguments, constant and active arrays together, is not returned from a call of its own, where
-# Enzyme on Julia 1.10 asks for runtime activity (EnzymeRuntimeActivityError with a BitVector of flags)
+# Enzyme on Julia 1.10 asks for runtime activity (EnzymeRuntimeActivityError with a BitVector of flags). Instantiated
+# (its axes, not Nothing): Enzyme rewrites the materialize of a broadcast of concrete type with Nothing axes into a loop
+# of its own, element by element (OverrideBCMaterialize), which would bypass materialize below and the rules of whole
+# broadcasts; use_branch_free has checked the axes already.
 for (f, f_branch_free, f_valid) in ((:blsprice, :blsprice_branch_free, :blsprice_valid), (:blkprice, :blkprice_branch_free, :blkprice_valid), (:blsimpv, :blsimpv_branch_free, :blsimpv_valid), (:blkimpv, :blkimpv_branch_free, :blkimpv_valid))
     @eval @inline function Broadcast.broadcasted(::typeof($f), arg1, arg2, args::Vararg{Any, N}) where {N}
         args′ = map(plain_argument, (arg1, arg2, args...))
         style = Broadcast.combine_styles(args′...)
         branch_free_types(style, args′) || return Broadcast.broadcasted(style, $f, args′...)
-        return Broadcast.broadcasted(style, ElementFunction($f, $f_branch_free, use_branch_free(style, $f_valid, args′)), args′...)
+        return Broadcast.instantiate(Broadcast.broadcasted(style, ElementFunction($f, $f_branch_free, use_branch_free(style, $f_valid, args′)), args′...))
     end
 end
 
@@ -189,25 +192,36 @@ for (f, f_vp, f_valid) in ((:blsprice, :blsprice_value_and_partials_branch_free,
     end
 end
 
-# Enzyme and Mooncake differentiate a broadcast element by element, a rule per element, without SIMD. A top-level
-# broadcast of a branch-free element function over numbers and arrays (not fused into another broadcast) is
-# materialized by branch_free_broadcast instead, whose rules (here and in the Enzyme extension) evaluate the values and
-# the partials in one vectorized pass (broadcast_value_and_partials) and multiply the partials by the (co)tangents.
+# Enzyme and Mooncake differentiate a broadcast element by element, a rule per element, without SIMD. A broadcast of an
+# ElementFunction over numbers and arrays, top-level or fused into another broadcast (preprocess), is materialized by
+# branch_free_broadcast instead, whose rules (here and in the Enzyme extension) evaluate the values and the partials in
+# one vectorized pass (broadcast_value_and_partials, the scalar ones for an invalid element) and multiply the partials
+# by the (co)tangents.
 const BranchFreeElementFunction = Union{typeof(blsprice_branch_free), typeof(blkprice_branch_free), typeof(blsimpv_branch_free), typeof(blkimpv_branch_free)}
 const PlainArgument = Union{BranchFreeNumber, Array{<:BranchFreeNumber}}
-function Broadcast.materialize(bc::ElementFunctionBroadcast)
-    bc.f.vectorized || return copy(Broadcast.instantiate(with_function(bc, bc.f.scalar)))
-    bc.args isa Tuple{Vararg{PlainArgument}} && return branch_free_broadcast(bc.f.branch_free, bc.args...)
-    return copy(Broadcast.instantiate(with_function(bc, bc.f.branch_free)))
+# One call, whatever the choice: the branch on it inside a function with rules, which Enzyme never differentiates (a
+# branch here, a rule on one side and a loop on the other, failed with Enzyme), the arguments, constant and active
+# arrays together, never in a broadcast passed by reference (@inline; Enzyme asked for runtime activity there)
+@inline function Broadcast.materialize(bc::ElementFunctionBroadcast)
+    bc.args isa Tuple{Vararg{PlainArgument}} && return branch_free_broadcast(bc.f, bc.args...)
+    return copy(bc)
 end
 branch_free_broadcast(f::F, args::Vararg{Any, N}) where {F, N} = copy(Broadcast.instantiate(Broadcast.broadcasted(Broadcast.combine_styles(args...), f, args...)))
+# the broadcast of the function an ElementFunction chose; its rules are those below, whose values and partials
+# (broadcast_value_and_partials) are under the same check: the scalar ones, and their errors, for an invalid element
+function branch_free_broadcast(e::ElementFunction, args::Vararg{Any, N}) where {N}
+    e.vectorized && return branch_free_broadcast(e.branch_free, args...)
+    return branch_free_broadcast(e.scalar, args...)
+end
 
 public_function(::typeof(blsprice_branch_free)) = blsprice
 public_function(::typeof(blkprice_branch_free)) = blkprice
 public_function(::typeof(blsimpv_branch_free)) = blsimpv
 public_function(::typeof(blkimpv_branch_free)) = blkimpv
+public_function(e::ElementFunction) = e.scalar
 n_inputs(::Union{typeof(blsprice_branch_free), typeof(blsimpv_branch_free)}) = 6
 n_inputs(::Union{typeof(blkprice_branch_free), typeof(blkimpv_branch_free)}) = 5
+n_inputs(e::ElementFunction) = n_inputs(e.branch_free)
 # the values and the partials, an array of tuples (value, partials...)
 branch_free_results(f, args) = broadcast_value_and_partials.(public_function(f), args...)
 # the arguments with a derivative: floating point numbers and arrays of them
@@ -220,7 +234,7 @@ cotangent(x, Δ, results, i) = of_type(x, reduce_to_argument(x, Δ .* getindex.(
 of_type(x::Number, g) = convert(typeof(x), g)
 of_type(x::AbstractArray, g) = eltype(g) === eltype(x) ? g : convert(Array{eltype(x)}, g)
 
-function ChainRulesCore.rrule(::typeof(branch_free_broadcast), f::BranchFreeElementFunction, args...)
+function ChainRulesCore.rrule(::typeof(branch_free_broadcast), f::Union{BranchFreeElementFunction, ElementFunction}, args...)
     results = branch_free_results(f, args)
     function branch_free_broadcast_pullback(Δ)
         Δ = ChainRulesCore.unthunk(Δ)
@@ -231,7 +245,7 @@ function ChainRulesCore.rrule(::typeof(branch_free_broadcast), f::BranchFreeElem
 end
 tangent_or_false(::ChainRulesCore.AbstractZero) = false
 tangent_or_false(dx) = dx
-function ChainRulesCore.frule((_, _, dargs...)::Tuple, ::typeof(branch_free_broadcast), f::BranchFreeElementFunction, args...)
+function ChainRulesCore.frule((_, _, dargs...)::Tuple, ::typeof(branch_free_broadcast), f::Union{BranchFreeElementFunction, ElementFunction}, args...)
     results = branch_free_results(f, args)
     dxs = ntuple(i -> tangent_or_false(dargs[i]), Val(n_inputs(f)))
     return first.(results), tangent_sum.(results, dxs...)

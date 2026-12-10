@@ -157,7 +157,10 @@ _Architecture decisions, oldest first. Append; a reversed decision gets a new en
   `preprocess` run the loop of the chosen function; with a `Union` of two `Broadcasted` types, Enzyme failed on
   `σ = blsimpv.(…)` followed by `σ .- target` (`IllegalTypeAnalysisException`), which master differentiates. A broadcast
   fused into another one (`blsimpv.(…) .- target`) is evaluated first, into a temporary (about 1 μs on 99 quotes),
-  vectorized and with the rules of whole broadcasts.
+  vectorized and with the rules of whole broadcasts. The `broadcasted` methods return it instantiated: Enzyme rewrites
+  the `materialize` of a concrete broadcast with `Nothing` axes into its own loop, element by element, which bypassed
+  those rules (the `Union` had escaped the rewrite by not being concrete); its `materialize` is one call of
+  `branch_free_broadcast(e::ElementFunction, …)`, the choice inside the function with rules.
 - **Status:** active
 
 

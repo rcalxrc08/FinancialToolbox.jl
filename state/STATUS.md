@@ -17,7 +17,8 @@ Gradients (`benchmark/simd/gradients.jl`): rules of whole broadcasts compute val
 pass (Zygote through the stage-05 broadcast rules, Enzyme and Mooncake through `branch_free_broadcast`): 2.8–4.9×
 faster than master in Float32, 1.2–2.7× in Float64, also fused into another broadcast (`blsimpv.(…) .- target`,
 evaluated first); a nested broadcast as an argument element by element, at par or faster; the type of a broadcast
-never depends on the values (`ElementFunction`: with a `Union`, Enzyme failed on a chained broadcast);
+never depends on the values (`ElementFunction`: with a `Union`, Enzyme failed on a chained broadcast), and it is
+returned instantiated (Enzyme's own rewrite of `materialize` would bypass the rules of whole broadcasts);
 ForwardDiff and ReverseDiff unchanged. Checked on FinancialCalibrator's surfaces (99 DAX quotes, flags `K .>= F`):
 one-dimensional broadcasts only (grids and matrices stay scalar, 3× slower with the branch-free functions), `BitArray`
 flags copied to `Array{Bool}`, a SIMD check, `Vararg{Any, N}` in the `broadcasted` methods; on a 4-lane Xeon `blsimpv`

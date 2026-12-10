@@ -119,6 +119,17 @@ end
     end
 end
 
+# The predicates of the broadcasts, folded at compile time there, called at run time
+dynamic(f, args...) = Base.invokelatest(f, args...)
+@testset "Predicates" begin
+    @test dynamic(FT.is_flag, true) && !dynamic(FT.is_flag, 1)
+    @test dynamic(FT.branch_free_argument, 1.0f0) && dynamic(FT.branch_free_argument, [true]) && !dynamic(FT.branch_free_argument, big(1.0))
+    @test dynamic(FT.same_axes, Broadcast.instantiate(Broadcast.broadcasted(+, [1.0], 2.0)), 2.0)
+    @test dynamic(FT.n_inputs, FT.blsimpv_branch_free) == 6 && dynamic(FT.n_inputs, FT.blkprice_branch_free) == 5
+    @test dynamic(FT.n_inputs, FT.ElementFunction(blsimpv, FT.blsimpv_branch_free, true)) == 6
+    @test dynamic(FT.tangent_or_false, FT.ChainRulesCore.NoTangent()) === false
+end
+
 # Accuracy of the implied volatility on a wide grid (log-moneyness in [-3, 3], σ from 0.01 to 4, T from 0.02 to 10,
 # calls and puts), of the options the broadcasts solve with the branch-free functions: the backward error
 # |price(σ̂) - P|/P, with the price at σ̂ in BigFloat, within twice the one of the scalar calls. With one Householder step

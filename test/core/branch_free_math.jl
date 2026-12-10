@@ -79,9 +79,41 @@ end
     @test B.cbrt(big(2)) == cbrt(big(2))
     @test B.erfc(big(0.5)) == erfc(big(0.5))
     @test B.erfcx(big(0.5)) == erfcx(big(0.5))
+    @test B.erfc_and_erfcx(big(0.5)) == B.erfc_and_erfcx_nonnegative(big(0.5)) == (erfc(big(0.5)), erfcx(big(0.5)))
     @test B.erfc(Float16(0.5)) === erfc(Float16(0.5))
     @test B.exp(1) === exp(1)
     @test_throws DomainError B.log(-1.0 + 0 * big(1))
+end
+
+# The constants of the kernels, of the type of the argument, against BigFloat; called at run time (types in a Vector{Any}:
+# the kernels fold them at compile time)
+@testset "Constants" begin
+    for T in Any[Float32, Float64]
+        @test B.two_to_mantissa_bits(T) == T(2)^(precision(T) - 1)
+        @test B.log2_e(T) == T(log2(big(ℯ)))
+        @test B.two_over_sqrtπ(T) == T(2 / sqrt(big(π)))
+        @test B.inv_sqrtπ(T) == T(1 / sqrt(big(π)))
+        @test B.sqrt_half(T) == T(sqrt(big(1) / 2))
+        # ln 2 = hi + lo, lo rounded once
+        @test abs(big(B.ln2_hi(T)) + big(B.ln2_lo(T)) - log(big(2))) <= eps(B.ln2_lo(T))
+        # exp overflows above exp_max and underflows to 0 below exp_min
+        @test isinf(exp(B.exp_max(T))) && iszero(exp(B.exp_min(T)))
+        @test all(c -> c(T) isa T, Any[B.ln2_hi, B.ln2_lo, B.exp_min, B.exp_max, B.erfcx_k, B.erfcx_asymptotic, B.erfc_underflow])
+    end
+end
+
+# The include of the scalar solver in the branch-free module (stage 04): every function definition @inline, nested
+# includes too; runs when the package is loaded, here on expressions
+@testset "Inline definitions" begin
+    inline_definitions = FinancialToolbox.LetsBeRationalBranchFree.inline_definitions
+    is_inline(ex) = Meta.isexpr(ex, :macrocall) && ex.args[1] === Symbol("@inline")
+    @test is_inline(inline_definitions(:(f(x) = x)))
+    @test is_inline(inline_definitions(:(function f(x::T) where {T}
+        return x
+    end)))
+    @test is_inline(inline_definitions(:(@noinline f(x) = x))) && inline_definitions(:(@inline f(x) = x)) == :(@inline f(x) = x)
+    @test inline_definitions(:(x = 1)) == :(x = 1)
+    @test inline_definitions(:(include("file.jl"))).args[2] === inline_definitions
 end
 
 # frule and rrule: the exact derivatives, against BigFloat

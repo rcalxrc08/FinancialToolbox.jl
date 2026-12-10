@@ -92,10 +92,13 @@ end
         chained_sum(v) = (σ = blsimpv.(v[1], Ks, rr, M, v[2:4], dd, bit_flags);
         sum(abs2, σ .- σs ./ 2))
         outer_sum(v) = sum(abs2, blsimpv.(v[1], Ks, rr, M, v[2:4], dd, bit_flags) .- σs ./ 2)
+        # nested broadcasts over the rates (exp(r * T) differentiated) and over the strikes (no vega: T and σ constant)
+        rate_sum(v) = sum(blsprice.(v[1], Ks, 1 .* v[2:4], M, σs, dd, flags))
+        strike_sum(v) = sum(blsprice.(v[1], 1 .* v[2:4], rr, M, σs, dd, flags))
         Ms = F[0.5 1 2]
         Pm = blsprice.(s0, Ks, rr, Ms, σs, dd)
         grid_sum(v) = sum(blsimpv.(v[1], Ks, rr, reshape(v[2:4], 1, 3), Pm, dd))
-        for (f, x) in ((price_sum, [s0; σs]), (impv_sum, [s0; Ps]), (black_sum, [s0; σs]), (blkimpv_sum, [s0; PB]), (fused_sum, [s0; σs ./ 2]), (bit_sum, [s0; Ps]), (chained_sum, [s0; Ps]), (outer_sum, [s0; Ps]), (grid_sum, [s0; vec(Ms)]))
+        for (f, x) in ((price_sum, [s0; σs]), (impv_sum, [s0; Ps]), (black_sum, [s0; σs]), (blkimpv_sum, [s0; PB]), (fused_sum, [s0; σs ./ 2]), (bit_sum, [s0; Ps]), (chained_sum, [s0; Ps]), (outer_sum, [s0; Ps]), (rate_sum, [s0; fill(rr, 3)]), (strike_sum, [s0; Ks]), (grid_sum, [s0; vec(Ms)]))
             g_ref = ForwardDiff.gradient(f, x)
             for backend in (DI.AutoMooncake(), DI.AutoMooncakeForward())
                 @test DI.gradient(f, backend, x) ≈ g_ref rtol = 100 * eps(F)
