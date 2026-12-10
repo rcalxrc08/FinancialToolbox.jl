@@ -5,14 +5,18 @@ the index an agent reads first._ Updated: 2026-12-10
 
 ## Current focus
 
-Vectorized broadcasts (D-012, #94 #95 #96, branch `claude/compassionate-pascal-nj2lwh`, pull request open): a
+Vectorized broadcasts (D-012, #94 #95 #96, merged 2026-12-10 by #97, aab5733, released in 0.8.4): a
 broadcast of `blsprice`, `blkprice`, `blsimpv` or `blkimpv` over Float32/Float64 CPU arrays checks every element in
 one pass, then evaluates branch-free element functions (stage 06) built on `BranchFreeMath` (stage 00: `exp`, `log`,
 `sqrt`, `cbrt`, `erfc`, `erfcx` in pure Julia, Remez fits in `fit.jl`) and on Let's Be Rational compiled a second time
 with selects plus one Householder step shared by every branch (`financial_lets_be_rational_branch_free.jl`). 1000
 strikes, Xeon AVX-512: `blsprice` 45.7 → 10.3 ns (Float32), 51.1 → 21.5 ns (Float64); `blsimpv` 203.6 → 55.5 ns,
 255.6 → 168.4 ns. Scalar calls unchanged; invalid or borderline elements, other number types, AD numbers and GPU arrays
-take the scalar broadcast. GPU arrays wait on `benchmark/gpu/branch_free.jl` (CUDA, oneAPI) run on real GPUs.
+take the scalar broadcast. GPU arrays stay there: on an MX150 (`benchmark/gpu/branch_free.jl`, CUDA.jl 6.6.0) the
+branch-free functions are slower (`blsimpv` 0.33-1.01×, `blsprice` 0.63-1.16×); oneAPI not measured. Checked locally on
+the merge (i7-8550U, MX150): scalar calls bit-identical to master, FinancialCalibrator's suite passes with GPU, the CUDA
+suite passes but Enzyme in kernels (CUDA.jl 6.6, EnzymeAD/Enzyme.jl#4154, below); FinancialClosedForms#3 to use the
+broadcasts there.
 Gradients (`benchmark/simd/gradients.jl`): rules of whole broadcasts compute values and partials in one vectorized
 pass (Zygote through the stage-05 broadcast rules, Enzyme and Mooncake through `branch_free_broadcast`): 2.8–4.9×
 faster than master in Float32, 1.2–2.7× in Float64, also fused into another broadcast (`blsimpv.(…) .- target`,
@@ -69,6 +73,7 @@ every signature, `call_put_sign(::Bool)` checks it (D-011), merged d432f29, rele
 | EnzymeAD/Reactant.jl#3850 (Reactant 0.2.309) | `erfcx` = `exp(x²)·erfc(x)`: `NaN` above 26.65 (Float64), 9.42 (Float32); `erfc` up to ~500 ulp in the tail | traced `blsimpv` agrees with the concrete one to ~1e-12 (Float64), 1e-3 (Float32) where σ is well determined; documented in `docs/src/gpu.md` |
 | EnzymeAD/Reactant.jl#3853 (Reactant 0.2.309, Enzyme 0.13.220) | Enzyme forward mode on a broadcast with `@trace if` (the traced `blsimpv`): `MethodError: active_reg_inner(::TypeVar, …)`; reverse mode works | `@test_broken` in `test/reactant/runtests.jl` |
 | EnzymeAD/Enzyme.jl#3962 | Enzyme custom rules miss CUDA device overrides: `blsimpv` not differentiable with Enzyme in kernels | `@test_broken` in `test/cuda/ad_suite.jl` |
+| EnzymeAD/Enzyme.jl#4154 (CUDA.jl 6.6.0, Enzyme 0.13.221) | Enzyme in a CUDA kernel of any function that can throw (`blsprice`): `InvalidIRError`, call to `gpu_report_exception`; CUDA.jl 6.5.1 passes | `@test_broken` from CUDA.jl 6.6 in `test/cuda/ad_suite.jl` |
 | EnzymeAD/Reactant.jl#3848 (Reactant 0.2.309) | barrier prices fail to link, `Symbols not found: [ ___chkstk_ms ]` | `@test_broken` on Windows in `test/reactant/runtests.jl`; Linux CPU and CUDA pass |
 | JuliaDiff/ForwardDiff.jl#759 | ForwardDiff `gradient`/`jacobian` on GPU arrays | broadcast `ForwardDiff.derivative` |
 

@@ -27,6 +27,7 @@ Upstream workarounds (cite issue and version; recheck on every upstream release,
 | `Float16` solved in `Float32` | JuliaMath/SpecialFunctions.jl#571 (fixed in 2.9.2); kept because some approximations return Float64 for Float16 | < 2.9.2 | 2026-11-18 |
 | broadcast `ForwardDiff.derivative` on GPU arrays | JuliaDiff/ForwardDiff.jl#759 | ForwardDiff 1 | 2026-11-19 |
 | `@test_broken` Enzyme `blsimpv` in CUDA kernels | EnzymeAD/Enzyme.jl#3962 | Enzyme 0.13 | 2026-11-19 |
+| `@test_broken` Enzyme `blsprice` in CUDA kernels from CUDA.jl 6.6 (throw sites; Enzyme's error paths call the legacy `gpu_report_exception`, `InvalidIRError`) | EnzymeAD/Enzyme.jl#4154 | CUDA.jl 6.6.0, Enzyme 0.13.221 (6.5.1 passes) | 2026-12-10 |
 | `@test_broken` Reactant barrier prices and `blsimpv` on Windows (`___chkstk_ms` not found by the XLA CPU JIT) | EnzymeAD/Reactant.jl#3848 | Reactant 0.2.309 (Reactant_jll 0.0.447) | 2026-11-29 |
 | traced `blsimpv` tolerances (1e-11 Float64, 1e-3 Float32), the Float32 range `σ√T < 10`, the traced-flag tolerances (1e-10 Float64, 5e-3 Float32 elasticity) in `test/reactant` | EnzymeAD/Reactant.jl#3850 (`erfcx` as `exp(x²)·erfc(x)`, `erfc` ~500 ulp) | Reactant 0.2.309 | 2026-11-29 |
 | `@test_broken` Enzyme forward mode on the traced `blsimpv` (`active_reg_inner(::TypeVar)`, any `@trace if` in a broadcast) | EnzymeAD/Reactant.jl#3853 | Reactant 0.2.309, Enzyme 0.13.220 | 2026-11-29 |

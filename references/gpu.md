@@ -14,4 +14,7 @@ _What GPU code must respect._ (Layer 3 reference.)
   `ForwardDiff.derivative` per element instead.
 - Enzyme custom rules miss CUDA's device overrides inside kernels (EnzymeAD/Enzyme.jl#3962): `blsimpv` cannot be
   differentiated with Enzyme in kernels (`@test_broken` in `test/cuda/ad_suite.jl`).
+- From CUDA.jl 6.6 a kernel reports its throws through throw sites, while Enzyme's error paths still call the legacy
+  `gpu_report_exception` (EnzymeAD/Enzyme.jl#4154): no function that can throw (`blsprice` included) differentiates
+  with Enzyme inside a kernel (`InvalidIRError`; CUDA.jl 6.6.0, Enzyme 0.13.221; 6.5.1 passes). `@test_broken` there.
 - The GPU table of `docs/src/gpu.md` was measured on an MX150 (`benchmark/gpu/run.jl`).

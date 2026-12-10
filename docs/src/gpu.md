@@ -57,6 +57,8 @@ Two limitations come from the AD packages, not from this one:
   `map((k, p) -> ForwardDiff.derivative(q -> blsimpv(S0, k, r, T, q, d), p), K, prices)` is one kernel.
 - Enzyme custom rules do not compile inside CUDA kernels yet when their code calls special functions
   ([Enzyme.jl#3962](https://github.com/EnzymeAD/Enzyme.jl/issues/3962)), and the implied volatility relies on one.
+- With CUDA.jl 6.6 Enzyme does not compile inside a kernel any function that can throw, the prices included
+  ([Enzyme.jl#4154](https://github.com/EnzymeAD/Enzyme.jl/issues/4154)); CUDA.jl 6.5 works.
 
 ## A calibration
 
