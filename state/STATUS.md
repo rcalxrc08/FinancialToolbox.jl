@@ -23,6 +23,8 @@ ForwardDiff and ReverseDiff unchanged. Checked on FinancialCalibrator's surfaces
 one-dimensional broadcasts only (grids and matrices stay scalar, 3× slower with the branch-free functions), `BitArray`
 flags copied to `Array{Bool}`, a SIMD check, `Vararg{Any, N}` in the `broadcasted` methods; on a 4-lane Xeon `blsimpv`
 there is at par in Float64 and 2× faster in Float32. The assessment of FinancialCalibrator is a comment on #97.
+BenchmarkCI runs on x64 and arm64 runners and keeps one comment on each pull request, edited on each push (D-013, same
+branch): the arm64 column shows the broadcasts with 2 `Float64` lanes.
 
 A traced call/put flag under Reactant (#93, for FinancialCalibrator's out-of-the-money smiles): the flag is untyped in
 every signature, `call_put_sign(::Bool)` checks it (D-011), merged d432f29, released 0.8.3 (2026-11-29). Before: 0.8.2
@@ -32,7 +34,7 @@ every signature, `call_put_sign(::Bool)` checks it (D-011), merged d432f29, rele
 
 | Item | Branch | Issue | Next step |
 |:--|:--|:--|:--|
-| Vectorized broadcasts (D-012): stages 00 and 06, branch-free Let's Be Rational | `claude/compassionate-pascal-nj2lwh` | #94, #95, #96 | review; then run `benchmark/gpu/branch_free.jl` on CUDA and oneAPI to decide on GPU arrays |
+| Vectorized broadcasts (D-012): stages 00 and 06, branch-free Let's Be Rational | `claude/compassionate-pascal-nj2lwh` | #94, #95, #96 | review (remaining tasks listed in the PR); the arm64 column of the benchmark comment (2 `Float64` lanes); then run `benchmark/gpu/branch_free.jl` on CUDA and oneAPI to decide on GPU arrays |
 | Traced call/put flag (D-011) | `master` (d432f29), 0.8.3 | #93 | done; FinancialMonteCarlo #91 and FinancialCalibrator's closed forms under Reactant next |
 | `blsimpv` under Reactant: Let's Be Rational through `@lbr_branch`/`householder_iterations`, traced by the extension; derivatives by the implicit function theorem (D-010) | `master` (9696a80), released 0.8.2 | #92 (closed) | done; Enzyme forward mode on the traced solver waits on EnzymeAD/Reactant.jl#3853 |
 

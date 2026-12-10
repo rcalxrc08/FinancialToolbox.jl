@@ -1,6 +1,7 @@
 # Benchmarks
 
-The BenchmarkCI suite (CI compares a pull request with master, a push with the previous commit) and the GPU table.
+The BenchmarkCI suite (CI compares a pull request with master, a push with the previous commit, on x64 and arm64
+runners) and the GPU table.
 
 ## Inputs
 
@@ -11,6 +12,8 @@ The BenchmarkCI suite (CI compares a pull request with master, a push with the p
 | `run.jl` | runs the suite with `tune.json` and prints the summary |
 | `tune.jl` | retunes `tune.json` |
 | `summary.jl` | the summary table |
+| `comparison.jl` | on CI, after `BenchmarkCI.judge`: the minimum time and memory of each benchmark of the commit and of its baseline, from `.benchmarkci/`, into a TOML file per runner |
+| `comment.jl` | on CI: the TOML files of every runner as one markdown table (base Julia only), the comment of the pull request and the summary of each job (D-013) |
 | `gpu/run.jl` | the GPU vs CPU table of `docs/src/gpu.md` |
 | `simd/run.jl` | vectorized broadcasts on the CPU (stage 06) and `BranchFreeMath` (stage 00), its own environment, not in the suite: accuracy and timings of the branch-free functions against Base and SpecialFunctions, broadcasts with the branch-free and the scalar element functions, the width of each loop |
 | `simd/gradients.jl` | Zygote, Enzyme and Mooncake gradients of the broadcasts as they are, element by element (Enzyme, Mooncake) and on the scalar broadcast (master), alternated in one process (`--project=test`): the check of a change to the rules of stage 06 |
@@ -22,7 +25,11 @@ The BenchmarkCI suite (CI compares a pull request with master, a push with the p
 - After adding or renaming a benchmark, rerun `tune.jl` on an idle machine and commit `tune.json`.
 - Zygote benchmarks: interpolated non-constant arguments, no `$(args)...` splat (`references/performance.md`).
 - A change to a hot path is timed before and after (old commit in a `git worktree`, fresh processes).
+- The comment of a pull request (D-013) marks a time beyond 15% (🟢 faster, 🔴 slower) and memory beyond 1%; its
+  ratios are only comparable within a run, since the runner's processor changes between runs. A pull request from a fork
+  gets the tables in the summaries of the jobs, not a comment (read-only token).
 
 ## Outputs
 
-The BenchmarkCI comment; the GPU table in `docs/src/gpu.md`.
+On a pull request, one comment, edited on each push, with a column per runner (x64, arm64), and the summary of each
+job; the GPU table in `docs/src/gpu.md`.

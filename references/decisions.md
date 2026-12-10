@@ -163,6 +163,24 @@ _Architecture decisions, oldest first. Append; a reversed decision gets a new en
   `branch_free_broadcast(e::ElementFunction, …)`, the choice inside the function with rules.
 - **Status:** active
 
+## D-013 (2026-12-10) Benchmarks on x64 and arm64, one comment on the pull request
+
+- **Decision:** `benchmark.yml` runs BenchmarkCI on two runners, `ubuntu-latest` (x64) and `ubuntu-24.04-arm` (arm64),
+  each comparing the commit with its baseline in one job. `benchmark/comparison.jl` writes each runner's minimum times
+  and memory, and `benchmark/comment.jl` turns them into one table, a column per runner. A pull request from this
+  repository gets one comment, edited on each push (found by its first line, `<!-- benchmark-comparison -->`). A pull
+  request from a fork has a read-only token: the tables stay in the summaries of the jobs. A time is marked beyond 15%
+  and memory beyond 1%.
+- **Why:** BenchmarkCI's judgement was only in the log of the job, which nobody read. On PR #97 it showed the smile on an
+  AMD EPYC (AVX2) and a Mooncake gradient with 7.44× the memory, both missed by the local measurements. The gain of the
+  vectorized broadcasts follows the width of the vectors (D-012). x64 runners have 4 `Float64` lanes, arm64 ones have 2
+  (128-bit NEON), which free x64 runners cannot show. Timings of a few ns on shared runners move by 5–10% between runs,
+  so BenchmarkCI's 5% flagged noise.
+- **Consequences:** ratios are only comparable within a run, since the runner's processor changes between runs (the
+  comment names it). A benchmark new in the commit has no ratio, only its time. The comment job needs no package, only
+  Julia and `gh`.
+- **Status:** active
+
 
 ## Search visibility (2026-12-02)
 
