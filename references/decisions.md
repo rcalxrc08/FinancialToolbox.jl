@@ -114,6 +114,106 @@ _Architecture decisions, oldest first. Append; a reversed decision gets a new en
 - **Status:** active
 
 
+## D-012 (2026-12-09) Vectorized broadcasts through branch-free element functions, CPU arrays only
+
+- **Decision:** a broadcast of `blsprice`, `blkprice`, `blsimpv` or `blkimpv` whose arguments are numbers or CPU arrays
+  of `Float32`/`Float64` (`Bool` flags and integers allowed) checks every element in one vectorized pass, then evaluates
+  branch-free element functions (stage 06): the scalar formulas with `FinancialToolbox.BranchFreeMath` (`exp`, `log`,
+  `sqrt`, `cbrt`, `erfc`, `erfcx` in pure Julia, a self-contained module) and Let's Be Rational compiled a second time
+  with selects, plus one Householder step shared by every branch. An invalid or borderline element, another number type,
+  a GPU array or an AD number: the broadcast of the scalar function, as before. Scalar calls are unchanged.
+- **Why:** #94, #95, #96. LLVM vectorizes a broadcast only when no throw, no call and no branch is left in the loop:
+  `blcheck` throws, Base `exp`/`log` branch, SpecialFunctions `erfc`/`erfcx` are `ccall`s and Let's Be Rational branches
+  per option. Alternatives (2026-12-09): SLEEFPirates/LoopVectorization (no `erfc`, a scalar Float64 `exp`, and `@turbo`
+  cannot reach a user's broadcast), `@fastmath` (scalar `exp`), Reactant/XLA (only large `blsprice` batches gain, 95 µs a
+  call, `blsimpv` slower), GPU device libraries (not on the CPU): none vectorizes `erfc` or the solver, so the elementary
+  functions are in-house, in a module that can move out or be replaced. A branch-free scalar call is about 3× slower
+  (both sides of every select): broadcasts only. Measured (Xeon AVX-512, Julia 1.13.4, 1000 strikes): `blsprice` 45.7 →
+  10.3 ns (Float32), 51.1 → 21.5 ns (Float64); `blsimpv` 203.6 → 55.5 ns, 255.6 → 168.4 ns; the implied volatility as
+  accurate as the scalar one on a wide grid. GPU arrays were left out by choice: the GPU device libraries already have
+  `exp`/`erfc`, and the selects of the solver must first be measured there (`benchmark/gpu/branch_free.jl`; D-010
+  found selects 6-16× faster on an MX150 for the traced solver).
+- **Consequences:** broadcasts and scalar calls differ by a few ulps. The checks keep a margin (normal and finite values,
+  prices `16eps` below their bound), so that the fast path only takes elements the scalar function accepts; any other
+  element sends the whole broadcast to the scalar path, whose errors are unchanged. Let's Be Rational must stay correct
+  with both sides of every branch evaluated, and `lets_be_rational_shared_step` mirrors its branches. Gradients get
+  rules of whole broadcasts, values and partials in one vectorized pass (2026-12-09): Zygote through the broadcast
+  `rrule`s of stage 05 (`broadcast_value_and_partials.(f, …)`), Enzyme and Mooncake through `branch_free_broadcast`, the
+  `materialize` of a vectorized broadcast; 2.8–4.9× faster than master in Float32, 1.2–2.7× in Float64, every backend
+  and mode. A broadcast with a nested broadcast as an argument (`f.(2 .* σ)`) and an in-place one are differentiated
+  element by element, through rules of the element
+  functions; such a rule runs without SIMD, so it evaluates the scalar functions (the branch-free solver costs 3× the
+  scalar one there; with it the gradients were 1.3–2.4× slower than master), at par with master or faster.
+  `use_branch_free` is non-differentiable for every backend. Enabling GPU arrays is one line in `use_branch_free`.
+  One-dimensional broadcasts only (2026-12-09, after FinancialCalibrator's surfaces): over a matrix or a grid (`K`
+  against `T'`) the loop stays scalar and the branch-free functions cost 3× (824 ns an option for `blsimpv` instead of
+  284), so the arrays must have the axes of the broadcast; a `BitArray` of flags (`K .>= F`) is copied to an `Array` of
+  `Bool`, whose loads vectorize (with the `BitVector` 0.34× of master on 99 quotes); the check is a SIMD loop (a
+  `mapreduce` over a `Broadcasted` cost 15-19 ns an option); the `broadcasted` methods take `Vararg{Any, N}`, which
+  forces their specialization. The gain follows the width of the vectors: on a Xeon where LLVM uses 4 `Float64` lanes,
+  `blsimpv` on 99 DAX quotes is at par with master in `Float64` and 1.9-2.0× faster in `Float32`. The type of a
+  broadcast never depends on the values (2026-12-10, found on FinancialCalibrator's loss with Enzyme): the choice is a
+  field of one element function (`ElementFunction(f, f_branch_free, vectorized)`), whose `copyto!`, `materialize` and
+  `preprocess` run the loop of the chosen function; with a `Union` of two `Broadcasted` types, Enzyme failed on
+  `σ = blsimpv.(…)` followed by `σ .- target` (`IllegalTypeAnalysisException`), which master differentiates. A broadcast
+  fused into another one (`blsimpv.(…) .- target`) is evaluated first, into a temporary (about 1 μs on 99 quotes),
+  vectorized and with the rules of whole broadcasts. The `broadcasted` methods return it instantiated: Enzyme rewrites
+  the `materialize` of a concrete broadcast with `Nothing` axes into its own loop, element by element, which bypassed
+  those rules (the `Union` had escaped the rewrite by not being concrete); its `materialize` is one call of
+  `branch_free_broadcast(e::ElementFunction, …)`, the choice inside the function with rules. The rules of
+  `branch_free_broadcast` store no partial (2026-12-10, #99): the array of tuples of the values and the partials, and a
+  product per argument, made the Mooncake gradient of a smile 7.44× the memory of master; the pullback computes the
+  partials at the values again (an implied volatility's from σ, without a solve), in one pass that writes the cotangents.
+  It reads the values and the arguments after the rest of the function has run, so the Enzyme tape copies the returned
+  values and the arguments Enzyme reports overwritten; Mooncake restores them itself. Enzyme compiles a rule and its
+  callees with its own pipeline, where the loops did not vectorize (forward mode 7× slower): its rules call them through
+  a dynamic dispatch, compiled by Julia. The broadcast `rrule`s of stage 05
+  (Zygote, GPU arrays) still store the partials.
+- **Status:** active
+
+## D-013 (2026-12-10) Benchmarks on x64 and arm64, one comment on the pull request
+
+- **Decision:** `benchmark.yml` runs BenchmarkCI on three runners, `ubuntu-latest` (x64), `ubuntu-24.04-arm` (arm64)
+  and `macos-latest` (Apple Silicon, from 2026-12-10), each comparing the commit with its baseline in one job. `benchmark/comparison.jl` writes each runner's minimum times
+  and memory, and `benchmark/comment.jl` turns them into one table, a column per runner. A pull request from this
+  repository gets one comment, edited on each push (found by its first line, `<!-- benchmark-comparison -->`). A pull
+  request from a fork has a read-only token: the tables stay in the summaries of the jobs. A time is marked beyond 15%
+  and memory beyond 1%.
+- **Why:** BenchmarkCI's judgement was only in the log of the job, which nobody read. On PR #97 it showed the smile on an
+  AMD EPYC (AVX2) and a Mooncake gradient with 7.44× the memory, both missed by the local measurements. The gain of the
+  vectorized broadcasts follows the width of the vectors (D-012). x64 runners have 4 `Float64` lanes, arm64 ones have 2
+  (128-bit NEON), which free x64 runners cannot show. Timings of a few ns on shared runners move by 5–10% between runs,
+  so BenchmarkCI's 5% flagged noise.
+- **Consequences:** ratios are only comparable within a run, since the runner's processor changes between runs (the
+  comment names it). A benchmark new in the commit has no ratio, only its time. The comment job needs no package, only
+  Julia and `gh`. BenchmarkCI 0.1.9 saves the processor with the results through CpuId, whose x86 cpuid leaves throw on
+  ARM: on arm64 the workflow replaces `BenchmarkCI.cpu_info` with `Sys.CPU_NAME` (with the pin to Julia 1.11, a reason to
+  move off BenchmarkCI, #98). Its first run (2026-12-10) found `Float64` `blsimpv` 1.61× slower than master on arm64.
+  So the 1000-option benchmarks were doubled with `"<input>, scalar path"` (`FinancialToolbox.VECTORIZED_BROADCASTS[]`
+  off during the samples), and the comment shows the vectorized path over the scalar one per runner, so that the gate of
+  the vectorized path on narrow vectors is decided from measurements on each kind of processor.
+- **Status:** active
+
+## D-014 (2026-12-10) `Float64` implied volatilities take the scalar path on arm64
+
+- **Decision:** a broadcast of `blsimpv` or `blkimpv` whose inputs promote to `Float64` takes the scalar path on arm64
+  (`FinancialToolbox.VECTORIZED_FLOAT64_SOLVER`, a `Ref{Bool}`, `Sys.ARCH !== :aarch64` by default, read in
+  `use_branch_free` after `VECTORIZED_BROADCASTS`). `Float32` implied volatilities and the prices keep the vectorized
+  path everywhere.
+- **Why:** measured first (user's choice), on the CI runners of PR #97 (2026-12-10), a smile of 1000 options and a strip
+  of 1000 strikes, the vectorized path over the scalar one in the same job (D-013): `blsimpv` in `Float64` 0.62 on an
+  AMD EPYC 7763 (AVX2, 4 lanes), 1.62 on a Neoverse N2 (128-bit NEON, 2 lanes), 1.12 on Apple Silicon; its Zygote and
+  Mooncake gradients 0.58-0.59, 1.47-1.48, 0.95-1.03. In `Float32` `blsimpv` 0.22, 0.54, 0.37; `blsprice` in `Float64`
+  0.36, 0.65, 0.52, its gradients 0.34-0.73. The solver evaluates both sides of every branch of Let's Be Rational,
+  about 3× the work of the scalar one, which 2 lanes do not repay; the prices have no such branches.
+- **Consequences:** the gate is known from the types and the architecture: no cost per element. x86 processors without
+  AVX (2 `Float64` lanes) would need the same gate but are not detected; an arm64 processor whose vectors LLVM makes
+  wider (SVE) is gated too, until measured. The tests force the vectorized path (`test/setup.jl`), so that arm64
+  machines test it too, and test the gate by setting the switch. On arm64 runners the benchmark comment shows the
+  `Float64` smile at about 1.0 over the scalar path.
+- **Status:** active
+
+
 ## Search visibility (2026-12-02)
 
 The docs set `canonical` to https://rcalxrc08.github.io/FinancialToolbox.jl/, so the versioned and unversioned copies of a page count as one for search

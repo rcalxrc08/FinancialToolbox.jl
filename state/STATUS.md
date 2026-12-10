@@ -1,12 +1,54 @@
 # Status
 
 _What is in flight. Layer 4: volatile, rewritten freely; GitHub issues are the source of truth for tasks, this file is
-the index an agent reads first._ Updated: 2026-12-08
+the index an agent reads first._ Updated: 2026-12-10
 
 ## Current focus
 
-Docs (2026-12-08, branch `docs-symbolics`, for review): `pricing.md` shows the closed forms of the call Greeks,
-derived with Symbolics from the price and checked against the Greek functions (`docs/formulas.jl`).
+Vectorized broadcasts (D-012, #94 #95 #96, branch `claude/compassionate-pascal-nj2lwh`, pull request open): a
+broadcast of `blsprice`, `blkprice`, `blsimpv` or `blkimpv` over Float32/Float64 CPU arrays checks every element in
+one pass, then evaluates branch-free element functions (stage 06) built on `BranchFreeMath` (stage 00: `exp`, `log`,
+`sqrt`, `cbrt`, `erfc`, `erfcx` in pure Julia, Remez fits in `fit.jl`) and on Let's Be Rational compiled a second time
+with selects plus one Householder step shared by every branch (`financial_lets_be_rational_branch_free.jl`). 1000
+strikes, Xeon AVX-512: `blsprice` 45.7 → 10.3 ns (Float32), 51.1 → 21.5 ns (Float64); `blsimpv` 203.6 → 55.5 ns,
+255.6 → 168.4 ns. Scalar calls unchanged; invalid or borderline elements, other number types, AD numbers and GPU arrays
+take the scalar broadcast. GPU arrays wait on `benchmark/gpu/branch_free.jl` (CUDA, oneAPI) run on real GPUs.
+Gradients (`benchmark/simd/gradients.jl`): rules of whole broadcasts compute values and partials in one vectorized
+pass (Zygote through the stage-05 broadcast rules, Enzyme and Mooncake through `branch_free_broadcast`): 2.8–4.9×
+faster than master in Float32, 1.2–2.7× in Float64, also fused into another broadcast (`blsimpv.(…) .- target`,
+evaluated first); a nested broadcast as an argument element by element, at par or faster; the type of a broadcast
+never depends on the values (`ElementFunction`: with a `Union`, Enzyme failed on a chained broadcast), and it is
+returned instantiated (Enzyme's own rewrite of `materialize` would bypass the rules of whole broadcasts);
+ForwardDiff and ReverseDiff unchanged. Checked on FinancialCalibrator's surfaces (99 DAX quotes, flags `K .>= F`):
+one-dimensional broadcasts only (grids and matrices stay scalar, 3× slower with the branch-free functions), `BitArray`
+flags copied to `Array{Bool}`, a SIMD check, `Vararg{Any, N}` in the `broadcasted` methods; on a 4-lane Xeon `blsimpv`
+there is at par in Float64 and 2× faster in Float32. The assessment of FinancialCalibrator is a comment on #97.
+BenchmarkCI runs on x64 and arm64 runners and keeps one comment on each pull request, edited on each push (D-013, same
+branch): the arm64 column shows the broadcasts with 2 `Float64` lanes. First run (2026-12-10), smile of 1000 options
+against master: arm64 (Neoverse N2, 128-bit NEON) `blsimpv` 0.55 in Float32 but 1.61 in Float64, its Zygote and
+Mooncake gradients 1.54 and 1.31, so `Float64` needs a gate on narrow vectors before merging; x64 (AMD EPYC 9V45,
+AVX-512) 0.13 and 0.31, gradients 0.31-0.33. #98: move the benchmarks off BenchmarkCI (Julia ≥ 1.12, ARM). Measuring
+before the gate (user's choice): `FinancialToolbox.VECTORIZED_BROADCASTS` switches the vectorized path off, the
+1000-option benchmarks have `"<input>, scalar path"` twins, a macOS arm64 runner joins, and the comment shows the
+vectorized over the scalar path per runner. Their first run (cf9a397): `Float64` `blsimpv` 0.62 on x64 (EPYC 7763,
+AVX2), 1.62 on arm64 (Neoverse N2), 1.12 on macOS arm64; `Float32` and the prices faster everywhere. So the gate
+(D-014): on arm64, `blsimpv`/`blkimpv` broadcasts in `Float64` take the scalar path
+(`FinancialToolbox.VECTORIZED_FLOAT64_SOLVER`, `Sys.ARCH !== :aarch64` by default); the next benchmark comment should
+show them at about 1.0 there. #99: the rules of whole broadcasts
+stored the values and all the partials (Mooncake gradient of the smile 7.44× the memory of master); they now keep the
+values only and compute the partials again in the pullback, in one vectorized pass (a `@generated` loop with a
+variable per sum, which Julia 1.10 vectorizes too; the Enzyme rules call it through a dynamic dispatch, since Enzyme's
+own pipeline kept it scalar). Smile, Float64: Mooncake 118.21 → 31.92 KiB and 253 → 202 μs, Enzyme reverse 86.29 →
+31.69 KiB, forward 70.52 → 15.91 KiB (`references/performance.md`); master's Mooncake is about 15.9 KiB, the rest is
+the cotangent of the captured strikes: native Mooncake rules now write it into Mooncake's fdata, 31.92 → 16.16 KiB
+(Float32 16.42 → 8.41), as master.
+`test/reactant/` on 08ebf96 (CPU, Reactant 0.2.312): 101 pass, 1 broken (Enzyme forward mode on the traced solver,
+EnzymeAD/Reactant.jl#3853).
+CI on Julia 1.10 (AVX2 runner) then found the forward pass scalar: a bounds check left in the closure that writes the
+tangents, out of the reach of the loop's `@inbounds`, 4-9× slower on 1.10 (1.13 vectorized it all the same); fixed, and
+`test/core/vectorization.jl` checks that neither pass keeps a bounds check. The scalar Zygote gradient of `blsprice`
+stayed at 1.18 on arm64 in three comments (1.00 on x64): `blprice_and_deltas`, split out of `blprice_and_sensitivities`
+in this PR, was not inlined (a call returning a 5-tuple through memory); now `@inline`, the next comment tells.
 
 A traced call/put flag under Reactant (#93, for FinancialCalibrator's out-of-the-money smiles): the flag is untyped in
 every signature, `call_put_sign(::Bool)` checks it (D-011), merged d432f29, released 0.8.3 (2026-11-29). Before: 0.8.2
@@ -16,6 +58,7 @@ every signature, `call_put_sign(::Bool)` checks it (D-011), merged d432f29, rele
 
 | Item | Branch | Issue | Next step |
 |:--|:--|:--|:--|
+| Vectorized broadcasts (D-012): stages 00 and 06, branch-free Let's Be Rational | `claude/compassionate-pascal-nj2lwh` | #94, #95, #96 | review (remaining tasks listed in the PR); check the benchmark comment after the `Float64` gate on arm64 (D-014) and #99 (memory of the rules of whole broadcasts); then run `benchmark/gpu/branch_free.jl` on CUDA and oneAPI to decide on GPU arrays |
 | Traced call/put flag (D-011) | `master` (d432f29), 0.8.3 | #93 | done; FinancialMonteCarlo #91 and FinancialCalibrator's closed forms under Reactant next |
 | `blsimpv` under Reactant: Let's Be Rational through `@lbr_branch`/`householder_iterations`, traced by the extension; derivatives by the implicit function theorem (D-010) | `master` (9696a80), released 0.8.2 | #92 (closed) | done; Enzyme forward mode on the traced solver waits on EnzymeAD/Reactant.jl#3853 |
 
@@ -31,6 +74,10 @@ every signature, `call_put_sign(::Bool)` checks it (D-011), merged d432f29, rele
 
 ## Enhancements
 
+- GPU arrays in the vectorized broadcasts (D-012): one change in `use_branch_free` once `benchmark/gpu/branch_free.jl`
+  shows a gain on CUDA and oneAPI (the branch-free functions compile where SpecialFunctions' `ccall`s do not, e.g.
+  JLArrays/pocl).
+- #98 benchmarks without BenchmarkCI (Julia pinned to 1.11, a workaround on ARM; D-013).
 - #85 other options with analytical prices under Black–Scholes (references for FinancialMonteCarlo).
 - #84 Bachelier price and implied normal volatility.
 - #81 share the forward-mode implied volatility of the extensions (`primal_value`).

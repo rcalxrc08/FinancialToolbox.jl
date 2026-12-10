@@ -75,6 +75,58 @@ The gradient of the implied volatility in reverse mode costs about as much as th
 solver is not differentiated, and the derivatives come from the closed form sensitivities at the solution (see
 [Automatic differentiation](ad.md)).
 
+## Vectorized broadcasts
+
+A broadcast of [`blsprice`](@ref), [`blkprice`](@ref), [`blsimpv`](@ref) or [`blkimpv`](@ref) over vectors of `Float32`
+or `Float64` on the CPU (numbers, and vectors of the same length; call flags as a `Vector{Bool}` or a `BitVector`) first
+checks every element, then evaluates branch-free versions of the functions, which the compiler vectorizes: the elementary functions in pure Julia (`exp`, `log`, `erfc`, `erfcx`, `cbrt` of
+`FinancialToolbox.BranchFreeMath`) and Let's Be Rational with one Householder step shared by every branch. Their results
+differ from those of the scalar calls by a few ulps. A broadcast with an invalid element (or one at the border of the
+domain, or NaN) falls back to the scalar functions and throws the same errors as before; so do the other number types,
+the AD numbers, GPU arrays and the broadcasts over a matrix or a grid (`K` against `T'`), whose loops do not vectorize.
+The gain depends on the width of the vectors of the processor: largest in `Float32`, small in `Float64` for the implied
+volatility where LLVM uses 4 lanes. Time per option of a broadcast over 1000 strikes, with the scalar functions and as it is:
+
+```@eval
+using FinancialToolbox, BenchmarkTools, Printf, Markdown
+# F and Vararg{Any, N}: Julia does not specialize on a function argument or on varargs that are only passed along
+scalar_broadcast!(out, f::F, args::Vararg{Any, N}) where {F, N} = (out .= Broadcast.broadcasted(Broadcast.combine_styles(args...), f, args...))
+vectorized!(out, f::F, args::Vararg{Any, N}) where {F, N} = (out .= f.(args...))
+format_time(t) = @sprintf("%.1f ns", t)
+io = IOBuffer()
+println(io, "| Function | Type | Scalar functions | Vectorized | Speedup |")
+println(io, "|:--|:--|--:|--:|--:|")
+for f in (blsprice, blsimpv), Tp in (Float32, Float64)
+    n = 1000
+    K = Tp.(collect(range(70, 140, length = n)))
+    σ = Tp.(collect(range(0.1, 0.5, length = n)))
+    S0, r, T, d = Tp(100), Tp(0.02), Tp(1.2), Tp(0.01)
+    args = f === blsprice ? (S0, K, r, T, σ, d) : (S0, K, r, T, blsprice.(S0, K, r, T, σ, d), d)
+    out = similar(K)
+    t_scalar = minimum(@benchmark scalar_broadcast!($out, $f, $(args)...)).time / n
+    t_vectorized = minimum(@benchmark vectorized!($out, $f, $(args)...)).time / n
+    @printf(io, "| `%s` | `%s` | %s | %s | %.1f× |\n", f, Tp, format_time(t_scalar), format_time(t_vectorized), t_scalar / t_vectorized)
+end
+println(io)
+@printf(io, "Julia %s, %s, one thread; minimum time over the BenchmarkTools samples, the check of the elements included.\n", VERSION, strip(Sys.cpu_info()[1].model))
+Markdown.parse(String(take!(io)))
+```
+
+Gradients of these broadcasts vectorize too with Zygote, Enzyme and Mooncake: their rules compute the values and the
+partial derivatives in one vectorized pass, from 2.8 to 4.9 times faster than the scalar functions in `Float32` and from
+1.2 to 2.7 times in `Float64` (1000 strikes, reverse and forward mode;
+[`benchmark/simd/gradients.jl`](https://github.com/rcalxrc08/FinancialToolbox.jl/tree/master/benchmark/simd/gradients.jl)).
+A broadcast that takes another broadcast as an argument, such as `blsprice.(S0, K, r, T, 2 .* σ, d)`, is differentiated
+element by element; one fused into another broadcast, such as `blsimpv.(S0, K, r, T, P, d) .- σ_market`, is evaluated
+first and keeps these rules.
+
+On processors whose vectors hold two `Float64` values (128 bits, such as ARM), the vectorized `Float64` implied
+volatility is slower than the scalar functions: 1.6× on a Neoverse N2, 1.1× on Apple Silicon, while the prices and the
+`Float32` implied volatility are still faster there. So on arm64 `blsimpv` and `blkimpv` broadcasts computed in
+`Float64` take the scalar functions; `FinancialToolbox.VECTORIZED_FLOAT64_SOLVER[] = true` gives them the vectorized
+path. `FinancialToolbox.VECTORIZED_BROADCASTS[] = false` switches the vectorized path off for every broadcast; values
+and gradients are then those of the scalar functions.
+
 A broader suite, covering `blsprice`, `blsvega` and `blsimpv` in `Float64` and `Float32`, with DualNumbers and with
 the gradients of Zygote and Mooncake, is in
 [`benchmark`](https://github.com/rcalxrc08/FinancialToolbox.jl/tree/master/benchmark) and runs on CI; locally:

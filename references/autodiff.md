@@ -23,6 +23,41 @@ _What each backend needs and why._ (Layer 3 reference.)
 - Mooncake: `@from_chainrules` for the closed-form rules; the checks are `@zero_adjoint` (Mooncake does not read
   `@non_differentiable`).
 - Enzyme: `forward`/`augmented_primal`/`reverse` rules for `blimpv`; the checks are found inactive by Enzyme itself.
+- Vectorized broadcasts (stage 06, D-012): dual numbers, tracked arrays, traced arrays and GPU arrays never reach them
+  (the scalar broadcast). Gradients vectorize too, through rules of whole broadcasts that compute the values and the
+  partials in one vectorized pass (the value-and-partials element functions, `value_and_partials` with the branch-free
+  functions): Zygote through the broadcast `rrule`s of stage 05, whose `broadcast_value_and_partials.(f, args...)` takes
+  them; Enzyme and Mooncake through `branch_free_broadcast`, the `materialize` of a vectorized one-dimensional broadcast
+  over numbers and `Array`s, top-level or fused into another one (`blsimpv.(…) .- target`, evaluated first by
+  `preprocess`), of one type whatever the values (an `ElementFunction` holds the choice: with a `Union` of two
+  `Broadcasted` types Enzyme failed on `σ = blsimpv.(…)` followed by `σ .- target`, `IllegalTypeAnalysisException`),
+  returned instantiated (Enzyme rewrites the `materialize` of a concrete broadcast with `Nothing` axes into its own
+  element-by-element loop, `OverrideBCMaterialize`, which bypasses our `materialize`), materialized by one call of
+  `branch_free_broadcast(e::ElementFunction, …)` whatever the choice (a branch around the call failed with Enzyme;
+  a `BitArray` of flags as an `Array` of `Bool`; the `broadcasted` methods are `@inline`, or
+  Enzyme on Julia 1.10 asks for runtime activity on the new tuple of constant and active arrays), with its own rules (ChainRules `rrule`/`frule`, Mooncake native `rrule!!`/`frule!!` over a `Vararg` that write
+  into Mooncake's fdata, Enzyme `forward`/`augmented_primal`/`reverse` with batches). These rules store no partial (#99): the
+  forward pass keeps the values, the pullback computes the partials at the values again (an implied volatility's from
+  σ, without a solve), times the cotangent, in one pass that writes the cotangents of the arrays and sums those of the
+  numbers; forward mode writes the values and the tangents in one pass. The pullback reads the values and the
+  arguments after the rest of the function has run: Mooncake restores them first, the Enzyme tape copies the returned
+  values and the arguments `overwritten(config)` reports (the partials were 7.44× the memory of master in the Mooncake
+  gradient of a smile). Enzyme compiles a rule and its callees with its own pipeline, where these loops did not vectorize
+  (forward mode 7× slower): the Enzyme rules call them through a dynamic dispatch (`natively`), compiled by Julia. Against master (the scalar broadcast) 2.8–4.9×
+  faster in Float32 and 1.2–2.7× in Float64 for every backend and mode (`references/performance.md`). A broadcast with a
+  nested broadcast as an argument (`f.(2 .* σ)`), or written in place, is differentiated element by element: the branch-free element functions have
+  the rules of the scalar ones (`blprice_impl_branch_free` the closed-form partials,
+  `blimpv_branch_free` the implicit function theorem; Enzyme rules shared by a `Union` of the two `blimpv`s, Mooncake
+  `@from_chainrules`), the `BranchFreeMath` functions their exact derivatives (ChainRules in the module, Enzyme and
+  Mooncake rules in the extensions), and `use_branch_free` (a Bool) is non-differentiable (Enzyme: `inactive`). Never
+  differentiate through the selects themselves: an AD engine differentiates both sides of a select, and the unselected
+  side may be NaN (`log` of a negative number), which makes the gradient NaN.
+  Such a rule runs one element at a time, without SIMD (Enzyme never inlines a function with a rule), so the rules of
+  the element functions evaluate the scalar functions, value included: the branch-free solver evaluates every branch
+  and costs 3× the scalar one outside a vectorized loop. With the branch-free values these gradients were 1.3–2.4×
+  slower than master; with the scalar ones Enzyme and Mooncake are at par or up to 1.9× faster (the Enzyme rule of
+  `blprice_impl_branch_free` computes vega only when T or σ is differentiated); the rules of whole broadcasts are a
+  further 1.3–3.3× faster.
   Tests reach the closure of each case through a function barrier (`enzyme_gradient`): through a dynamic call Enzyme
   asks for a shadow of the captured case and fails.
 - Symbolics: `domain_value(::Num)` is `nothing` (no check); `blimpv` is a registered symbolic function with its

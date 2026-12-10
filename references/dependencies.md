@@ -11,7 +11,7 @@ _Why each dependency exists, hard or weak, and its compat floor._ (Layer 3 refer
 | `SpecialFunctions` | hard | `erfc`, `erfinv` | `erfinv(::Float16)` correct since 2.9.2 (JuliaMath/SpecialFunctions.jl#571) |
 | `ForwardDiff`, `DualNumbers`, `HyperDualNumbers` | weak | implied volatility and promoting functions on duals | ForwardDiff 0.10 or 1; HyperDualNumbers 4 |
 | `TaylorSeries`, `TaylorDiff` | weak | `erfc` of a series, Newton on the series | TaylorDiff 0.3.6 (exact `erfc`, JuliaDiff/TaylorDiff.jl#113) |
-| `Mooncake` | weak | `@from_chainrules`, `@zero_adjoint`, `NDual` | 0.5 |
+| `Mooncake` | weak | `@from_chainrules`, `@zero_adjoint`, `@is_primitive`, `rrule!!`/`frule!!` (whole broadcasts; `rrule_wrapper`/`frule_wrapper` for a view argument), `NDual` | 0.5 |
 | `EnzymeCore` | weak | Enzyme rules for `blimpv` | 0.8 |
 | `ReverseDiff` | weak | hand-written tape instructions | 1 |
 | `Reactant` | weak | `domain_value(::TracedRNumber)`, `call_put_sign(::TracedRNumber{Bool})`, the traced Let's Be Rational (`lbr_if`, `householder_iterations`), `blimpv_impl` with `Reactant.Ops.ignore_derivatives` | 0.2.309 (the version tested; Enzyme 0.13.220) |

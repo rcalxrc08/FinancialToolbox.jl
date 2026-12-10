@@ -1,0 +1,13 @@
+[deps]
+BenchmarkTools = "6e4b80f9-dd63-53aa-95a3-0cdb28fa8baf"
+FinancialToolbox = "2edd74a5-e968-5e45-af77-76d29aa6a478"
+Printf = "de0858da-6303-5e67-8744-51eddeeeb8d7"
+oneAPI = "8f75cd03-7ff8-4ecb-9b8f-daf728133b1b"
+
+[sources]
+FinancialToolbox = {path = "../../.."}
+
+[compat]
+BenchmarkTools = "1"
+FinancialToolbox = "0.8"
+oneAPI = "2"

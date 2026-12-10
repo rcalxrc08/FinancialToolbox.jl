@@ -150,23 +150,38 @@ end
 # and no convergence check; only rounding and the accuracy of the constant term (xtol) remain.
 # Solving one coefficient at a time with the constant vega is equivalent but needs `order` steps.
 function blimpv_series_newton(σ, S0, K, T, price_d, FlagIsCall, order::Integer)
-    for _ = 1:ceil(Int, log2(order+1))
+    for _ = 1:ceil(Int, log2(order + 1))
         σ += (price_d - blprice_impl(S0, K, T, σ, FlagIsCall)) / blvega_impl(S0, K, T, σ)
     end
     return σ
 end
 
-function rrule(::typeof(blimpv), S0, K, T, price_d, FlagIsCall, xtol, n_iter_max)
-    σ = blimpv(S0, K, T, price_d, FlagIsCall, xtol, n_iter_max)
-    function update_pullback(slice)
-        der_S0, der_K, der_T, der_price = blimpv_sensitivities(S0, K, T, σ, FlagIsCall)
-        return NoTangent(), slice * der_S0, slice * der_K, slice * der_T, slice * der_price, NoTangent(), NoTangent(), NoTangent()
-    end
-    return σ, update_pullback
+# blimpv for the vectorized broadcasts of stage 06 (D-012): the branch-free Let's Be Rational of
+# financial_lets_be_rational_branch_free.jl, with the same arguments and rules. No check: the broadcast checks every
+# element first. xtol is not used (as for real inputs of blimpv).
+@inline blimpv_branch_free(S0, K, T, price_d, FlagIsCall, xtol, n_iter_max) = LetsBeRationalBranchFree.blimpv(S0, K, T, price_d, FlagIsCall, n_iter_max)
+# blimpv_sensitivities (below) with BranchFreeMath, for the rules of whole broadcasts (stage 06)
+@inline function blimpv_sensitivities_branch_free(S0, K, T, σ, FlagIsCall)
+    _, der_S0, der_K, _, vega = blprice_and_sensitivities_branch_free(S0, K, T, σ, FlagIsCall)
+    inv_vega = inv(vega)
+    return -der_S0 * inv_vega, -der_K * inv_vega, -σ / (two_internal * T), inv_vega
 end
 
-function frule((_, dS, dK, dT, dprice, _, _, _)::Tuple, ::typeof(blimpv), S0, K, T, price_d, FlagIsCall::Bool, xtol, n_iter_max::Integer)
-    σ = blimpv(S0, K, T, price_d, FlagIsCall, xtol, n_iter_max)
-    der_S0, der_K, der_T, der_price = blimpv_sensitivities(S0, K, T, σ, FlagIsCall)
-    return σ, muladd(dS, der_S0, muladd(dK, der_K, muladd(dT, der_T, dprice * der_price)))
+# The rules of blimpv_branch_free are those of blimpv, value included: a rule runs one element at a time, without SIMD,
+# where the branch-free solver, which evaluates every branch, costs about 3× the scalar one (D-012)
+for f in (:blimpv, :blimpv_branch_free)
+    @eval function rrule(::typeof($f), S0, K, T, price_d, FlagIsCall, xtol, n_iter_max)
+        σ = blimpv(S0, K, T, price_d, FlagIsCall, xtol, n_iter_max)
+        function update_pullback(slice)
+            der_S0, der_K, der_T, der_price = blimpv_sensitivities(S0, K, T, σ, FlagIsCall)
+            return NoTangent(), slice * der_S0, slice * der_K, slice * der_T, slice * der_price, NoTangent(), NoTangent(), NoTangent()
+        end
+        return σ, update_pullback
+    end
+
+    @eval function frule((_, dS, dK, dT, dprice, _, _, _)::Tuple, ::typeof($f), S0, K, T, price_d, FlagIsCall::Bool, xtol, n_iter_max::Integer)
+        σ = blimpv(S0, K, T, price_d, FlagIsCall, xtol, n_iter_max)
+        der_S0, der_K, der_T, der_price = blimpv_sensitivities(S0, K, T, σ, FlagIsCall)
+        return σ, muladd(dS, der_S0, muladd(dK, der_K, muladd(dT, der_T, dprice * der_price)))
+    end
 end

@@ -9,9 +9,38 @@ on:
       - master
     tags: '*'
 
+# A new push to a pull request cancels the benchmarks of the previous one, whose comment would be stale; pushes to
+# master each get their own group
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
 jobs:
   Benchmark:
-    runs-on: ubuntu-latest
+    name: Benchmark ${{ matrix.runner }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: x64
+            os: ubuntu-latest
+            arch: x64
+          # GitHub's arm64 runner (free for public repositories): 128-bit vectors, so 2 Float64 lanes against 4 on x64,
+          # which sets the gain of the vectorized broadcasts (D-012)
+          - runner: arm64
+            os: ubuntu-24.04-arm
+            arch: aarch64
+          # Apple Silicon, 128-bit vectors as well
+          - runner: macOS arm64
+            os: macos-latest
+            arch: aarch64
+    env:
+      # For a pull request the baseline is origin/master; for a push it is the previous commit (origin/master is the
+      # pushed commit itself, which would compare a commit with itself)
+      BASELINE: ${{ github.event_name == 'pull_request' && 'origin/master' || 'HEAD~1' }}
+      BASELINE_NAME: ${{ github.event_name == 'pull_request' && 'master' || 'the previous commit' }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -20,16 +49,18 @@ jobs:
       - uses: julia-actions/setup-julia@latest
         with:
           version: '1.11'
+          arch: ${{ matrix.arch }}
       - uses: julia-actions/julia-buildpkg@latest
       - name: Install dependencies
         run: julia -e 'using Pkg; pkg"add PkgBenchmark BenchmarkCI@0.1 BenchmarkTools"'
-      # Runs benchmark/benchmarks.jl on this commit and on a baseline, with the parameters in benchmark/tune.json: for a
-      # pull request the baseline is origin/master; for a push it is the previous commit (origin/master is the pushed
-      # commit itself, which would compare a commit with itself)
+      # Runs benchmark/benchmarks.jl on this commit and on the baseline, with the parameters in benchmark/tune.json.
+      # BenchmarkCI.cpu_info, which it saves with the results, reads x86 cpuid leaves (CpuId.cpubrand) and throws on
+      # ARM: there it is replaced by the name LLVM gives the processor
       - name: Run benchmarks
         run: >
           julia -e 'using BenchmarkCI;
-          BenchmarkCI.judge(baseline = get(ENV, "GITHUB_EVENT_NAME", "") == "pull_request" ? "origin/master" : "HEAD~1")'
+          Sys.ARCH === :x86_64 || Core.eval(BenchmarkCI, :(cpu_info() = Dict(:cpubrand => Sys.CPU_NAME)));
+          BenchmarkCI.judge(baseline = ENV["BASELINE"])'
       - name: Print judgement
         run: julia -e 'using BenchmarkCI; BenchmarkCI.displayjudgement()'
       - name: Summary of the results
@@ -37,3 +68,52 @@ jobs:
           julia -e 'using PkgBenchmark; include("benchmark/summary.jl");
           summary_table(stdout, PkgBenchmark.benchmarkgroup(PkgBenchmark.readresults(".benchmarkci/result-target.json")))'
           | tee -a $GITHUB_STEP_SUMMARY
+      # The comparison with the baseline: a file for the comment of the pull request, and the table of this runner in
+      # the summary of the job (the only place it shows for a pull request from a fork)
+      - name: Comparison with the baseline
+        shell: bash # with pipefail: a failure of julia before tee fails the step
+        run: |
+          julia benchmark/comparison.jl "${{ matrix.runner }}" comparison-${{ strategy.job-index }}.toml
+          julia benchmark/comment.jl comparison-${{ strategy.job-index }}.toml | tee -a $GITHUB_STEP_SUMMARY
+      - uses: actions/upload-artifact@v5
+        with:
+          name: comparison-${{ strategy.job-index }}
+          path: comparison-${{ strategy.job-index }}.toml
+
+  # One comment on the pull request with every runner, edited on each push. A pull request from a fork gets a read-only
+  # token: its comparison stays in the summaries of the jobs.
+  Comment:
+    needs: Benchmark
+    if: ${{ !cancelled() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    env:
+      BASELINE_NAME: master
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: julia-actions/setup-julia@latest
+        with:
+          version: '1.11'
+      - uses: actions/download-artifact@v5
+        with:
+          pattern: comparison-*
+          merge-multiple: true
+          path: comparisons
+      - name: Write the comment
+        run: julia benchmark/comment.jl comparisons/*.toml > comment.md
+      - name: Post or edit the comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          marker=$(head -n 1 comment.md)
+          id=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments?per_page=100" --paginate \
+            --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\"))) | .id" | head -n 1)
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -F body=@comment.md --jq .html_url
+          else
+            gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" -F body=@comment.md --jq .html_url
+          fi

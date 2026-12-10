@@ -51,3 +51,58 @@ J_ref = ForwardDiff.jacobian(F_strip, x_strip)
 @test Enzyme.jacobian(Enzyme.Reverse, F_strip, x_strip)[1] ≈ J_ref
 @test Enzyme.jacobian(Enzyme.Reverse, F_strip, x_strip; chunk = Val(3))[1] ≈ J_ref
 @test Enzyme.jacobian(Enzyme.Forward, F_strip, x_strip)[1] ≈ J_ref
+
+# Vectorized broadcasts (D-012): a broadcast over numbers and arrays, top-level or fused into another one (an argument
+# of `.-`, evaluated first), is branch_free_broadcast, whose rules evaluate the values and the partials in one
+# vectorized pass; one with a nested broadcast as an argument (fused_sum) is differentiated element by element,
+# through the rules of blimpv (shared with blimpv_branch_free), of blprice_impl_branch_free and of the elementary
+# functions of BranchFreeMath. Against ForwardDiff, whose dual numbers take the scalar broadcast.
+@testset "Vectorized broadcasts" begin
+    for F in (Float32, Float64)
+        Ks = F[80, 100, 120]
+        σs = F[0.3, 0.25, 0.22]
+        flags = [false, true, true]
+        s0, rr, M, dd = F(S0), F(r), F(T), F(d)
+        Ps = blsprice.(s0, Ks, rr, M, σs, dd, flags)
+        PB = blkprice.(s0, Ks, rr, M, σs, flags)
+        @test Broadcast.broadcasted(blsimpv, s0, Ks, rr, M, Ps, dd, flags).f === FinancialToolbox.ElementFunction(blsimpv, FinancialToolbox.blsimpv_branch_free, true)
+        sig = Tuple{typeof(FinancialToolbox.branch_free_broadcast), typeof(FinancialToolbox.blsimpv_branch_free), F, Vector{F}, F, F, Vector{F}, F, Vector{Bool}}
+        @test EnzymeRules.has_frule_from_sig(sig) && EnzymeRules.has_rrule_from_sig(sig)
+        price_sum(v) = sum(blsprice.(v[1], Ks, rr, M, v[2:4], dd, flags))
+        impv_sum(v) = sum(blsimpv.(v[1], Ks, rr, M, v[2:4], dd, flags))
+        black_sum(v) = sum(blkprice.(v[1], Ks, rr, M, v[2:4], flags))
+        blkimpv_sum(v) = sum(blkimpv.(v[1], Ks, rr, M, v[2:4], flags))
+        fused_sum(v) = sum(blsprice.(v[1], Ks, rr, M, 2 .* v[2:4], dd, flags))
+        # call flags as a BitVector (taken as a Vector{Bool}); a grid of strikes × maturities (the scalar broadcast)
+        bit_flags = BitVector(flags)
+        bit_sum(v) = sum(blsimpv.(v[1], Ks, rr, M, v[2:4], dd, bit_flags))
+        # the implied volatilities fed to another broadcast, as a calibration does: a broadcast of one type whatever
+        # the values, which Enzyme needs (a Union there was an IllegalTypeAnalysisException), and the same fused
+        chained_sum(v) = (σ = blsimpv.(v[1], Ks, rr, M, v[2:4], dd, bit_flags);
+        sum(abs2, σ .- σs ./ 2))
+        outer_sum(v) = sum(abs2, blsimpv.(v[1], Ks, rr, M, v[2:4], dd, bit_flags) .- σs ./ 2)
+        # nested broadcasts over the rates (exp(r * T) differentiated) and over the strikes (no vega: T and σ constant)
+        rate_sum(v) = sum(blsprice.(v[1], Ks, 1 .* v[2:4], M, σs, dd, flags))
+        strike_sum(v) = sum(blsprice.(v[1], 1 .* v[2:4], rr, M, σs, dd, flags))
+        Ms = F[0.5 1 2]
+        Pm = blsprice.(s0, Ks, rr, Ms, σs, dd)
+        grid_sum(v) = sum(blsimpv.(v[1], Ks, rr, reshape(v[2:4], 1, 3), Pm, dd))
+        # the pullback computes the partials from the values and the arguments (#99): an argument broadcast along the
+        # vector (an array of length 1, the scalar path), the values changed in place and an argument overwritten
+        # after the broadcast
+        spot_sum(v) = sum(blsprice.(v[1:1], Ks, rr, M, v[2:4], dd, flags))
+        squared_sum(v) = (σ = blsimpv.(v[1], Ks, rr, M, v[2:4], dd, flags);
+        σ .*= σ;
+        sum(σ))
+        overwritten_sum(v) = (p = v[2:4];
+        σ = blsimpv.(v[1], Ks, rr, M, p, dd, flags);
+        p .= 0;
+        sum(abs2, σ))
+        for (f, x) in ((price_sum, [s0; σs]), (impv_sum, [s0; Ps]), (black_sum, [s0; σs]), (blkimpv_sum, [s0; PB]), (fused_sum, [s0; σs ./ 2]), (bit_sum, [s0; Ps]), (chained_sum, [s0; Ps]), (outer_sum, [s0; Ps]), (rate_sum, [s0; fill(rr, 3)]), (strike_sum, [s0; Ks]), (grid_sum, [s0; vec(Ms)]), (spot_sum, [s0; σs]), (squared_sum, [s0; Ps]), (overwritten_sum, [s0; Ps]))
+            g_ref = ForwardDiff.gradient(f, x)
+            # Const: the closures capture the strikes and the flags, which carry no derivative
+            @test Enzyme.gradient(Enzyme.Reverse, Const(f), x)[1] ≈ g_ref rtol = 100 * eps(F)
+            @test collect(Enzyme.gradient(Enzyme.Forward, Const(f), x)[1]) ≈ g_ref rtol = 100 * eps(F)
+        end
+    end
+end

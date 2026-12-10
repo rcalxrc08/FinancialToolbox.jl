@@ -2,6 +2,10 @@
 #     julia --project=test -e 'include("test/core/pricing.jl")'
 using Test, FinancialToolbox
 
+# The vectorized path on every machine, so that arm64 tests it too: there Float64 implied volatilities take the scalar
+# path by default (D-014), which test/core/broadcasts.jl checks by turning this off
+FinancialToolbox.VECTORIZED_FLOAT64_SOLVER[] = true
+
 # The option of the reference values, as in the Matlab Financial Toolbox: spot, strike, rate, maturity, volatility, dividend
 const REFERENCE = (S0 = 10.0, K = 10.0, r = 0.02, T = 2.0, σ = 0.2, d = 0.01)
 
