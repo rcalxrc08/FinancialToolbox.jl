@@ -105,11 +105,13 @@ end
         squared_sum(v) = (σ = blsimpv.(v[1], Ks, rr, M, v[2:4], dd, flags);
         σ .*= σ;
         sum(σ))
+        # a view as an argument: its fdata is its parent's, so the native rule takes the ChainRules rules there
+        view_sum(v) = sum(blsprice.(v[1], Ks, rr, M, view(v, 2:4), dd, flags))
         overwritten_sum(v) = (p = v[2:4];
         σ = blsimpv.(v[1], Ks, rr, M, p, dd, flags);
         p .= 0;
         sum(abs2, σ))
-        for (f, x) in ((price_sum, [s0; σs]), (impv_sum, [s0; Ps]), (black_sum, [s0; σs]), (blkimpv_sum, [s0; PB]), (fused_sum, [s0; σs ./ 2]), (bit_sum, [s0; Ps]), (chained_sum, [s0; Ps]), (outer_sum, [s0; Ps]), (rate_sum, [s0; fill(rr, 3)]), (strike_sum, [s0; Ks]), (grid_sum, [s0; vec(Ms)]), (spot_sum, [s0; σs]), (squared_sum, [s0; Ps]), (overwritten_sum, [s0; Ps]))
+        for (f, x) in ((price_sum, [s0; σs]), (impv_sum, [s0; Ps]), (black_sum, [s0; σs]), (blkimpv_sum, [s0; PB]), (fused_sum, [s0; σs ./ 2]), (bit_sum, [s0; Ps]), (chained_sum, [s0; Ps]), (outer_sum, [s0; Ps]), (rate_sum, [s0; fill(rr, 3)]), (strike_sum, [s0; Ks]), (grid_sum, [s0; vec(Ms)]), (spot_sum, [s0; σs]), (squared_sum, [s0; Ps]), (overwritten_sum, [s0; Ps]), (view_sum, [s0; σs]))
             g_ref = ForwardDiff.gradient(f, x)
             for backend in (DI.AutoMooncake(), DI.AutoMooncakeForward())
                 @test DI.gradient(f, backend, x) ≈ g_ref rtol = 100 * eps(F)

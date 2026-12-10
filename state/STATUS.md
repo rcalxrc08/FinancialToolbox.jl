@@ -40,7 +40,10 @@ values only and compute the partials again in the pullback, in one vectorized pa
 variable per sum, which Julia 1.10 vectorizes too; the Enzyme rules call it through a dynamic dispatch, since Enzyme's
 own pipeline kept it scalar). Smile, Float64: Mooncake 118.21 → 31.92 KiB and 253 → 202 μs, Enzyme reverse 86.29 →
 31.69 KiB, forward 70.52 → 15.91 KiB (`references/performance.md`); master's Mooncake is about 15.9 KiB, the rest is
-the cotangent of the captured strikes, which only a native Mooncake rule (writing into Mooncake's cache) would avoid.
+the cotangent of the captured strikes: native Mooncake rules now write it into Mooncake's fdata, 31.92 → 16.16 KiB
+(Float32 16.42 → 8.41), as master.
+`test/reactant/` on 08ebf96 (CPU, Reactant 0.2.312): 101 pass, 1 broken (Enzyme forward mode on the traced solver,
+EnzymeAD/Reactant.jl#3853).
 CI on Julia 1.10 (AVX2 runner) then found the forward pass scalar: a bounds check left in the closure that writes the
 tangents, out of the reach of the loop's `@inbounds`, 4-9× slower on 1.10 (1.13 vectorized it all the same); fixed, and
 `test/core/vectorization.jl` checks that neither pass keeps a bounds check. The scalar Zygote gradient of `blsprice`

@@ -56,7 +56,7 @@ unchanged.
   branch on it inside the function with rules, which Enzyme never differentiates; `@inline`, so that the arguments,
   constant and active arrays together, are never in a broadcast passed by reference, where Enzyme asks for runtime
   activity); it takes the scalar functions, with their errors, for an invalid element. Its rules (`rrule`/`frule` here,
-  `@from_chainrules` per arity for Mooncake, `forward`/`augmented_primal`/`reverse` in the Enzyme extension) store no
+  native `rrule!!`/`frule!!` for Mooncake, `forward`/`augmented_primal`/`reverse` in the Enzyme extension) store no
   partial (#99: the array of tuples of the values and the partials, and a product per argument, were 7.44× the memory
   of master): the forward pass computes the values only; the pullback computes the partials at the values again
   (`partials_branch_free`; those of an implied volatility from σ, without a solve, by the implicit function theorem),

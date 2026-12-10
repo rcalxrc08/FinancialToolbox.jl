@@ -35,8 +35,8 @@ _What each backend needs and why._ (Layer 3 reference.)
   element-by-element loop, `OverrideBCMaterialize`, which bypasses our `materialize`), materialized by one call of
   `branch_free_broadcast(e::ElementFunction, …)` whatever the choice (a branch around the call failed with Enzyme;
   a `BitArray` of flags as an `Array` of `Bool`; the `broadcasted` methods are `@inline`, or
-  Enzyme on Julia 1.10 asks for runtime activity on the new tuple of constant and active arrays), with its own rules (ChainRules `rrule`/`frule`, Mooncake `@from_chainrules` per arity since it takes no
-  `Vararg`, Enzyme `forward`/`augmented_primal`/`reverse` with batches). These rules store no partial (#99): the
+  Enzyme on Julia 1.10 asks for runtime activity on the new tuple of constant and active arrays), with its own rules (ChainRules `rrule`/`frule`, Mooncake native `rrule!!`/`frule!!` over a `Vararg` that write
+  into Mooncake's fdata, Enzyme `forward`/`augmented_primal`/`reverse` with batches). These rules store no partial (#99): the
   forward pass keeps the values, the pullback computes the partials at the values again (an implied volatility's from
   σ, without a solve), times the cotangent, in one pass that writes the cotangents of the arrays and sums those of the
   numbers; forward mode writes the values and the tangents in one pass. The pullback reads the values and the
