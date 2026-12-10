@@ -66,11 +66,13 @@ branch_free_argument(_) = false
 # along different dimensions) the loop stays scalar, where the branch-free functions cost 3× the scalar ones, and so does
 # a broadcast of numbers only. Not differentiable: a Bool of the values.
 function use_branch_free(style, valid::F, args) where {F}
-    style isa Broadcast.DefaultArrayStyle{1} && all(branch_free_argument, args) || return false
+    branch_free_types(style, args) || return false
     bc = Broadcast.instantiate(Broadcast.broadcasted(style, valid, args...))
     return all(x -> same_axes(bc, x), args) && all_valid(bc)
 end
 ChainRulesCore.@non_differentiable use_branch_free(::Any, ::Any, ::Any)
+# the part known from the types (constant at compile time)
+@inline branch_free_types(style, args) = style isa Broadcast.DefaultArrayStyle{1} && all(branch_free_argument, args)
 same_axes(bc, x::Union{AbstractArray, Broadcast.Broadcasted}) = axes(x) == axes(bc)
 same_axes(bc, x) = true
 
@@ -100,6 +102,19 @@ end
 plain_argument(x::BitArray) = Array(x)
 plain_argument(x) = Broadcast.broadcastable(x)
 
+# The element function of a broadcast whose types allow the branch-free one: the branch-free function when every element
+# is valid (vectorized, decided once when the broadcast is built), otherwise the scalar one. One type for both choices,
+# so that the type of the broadcast does not depend on the values: with a Union of two broadcasts there, Enzyme fails to
+# compile a broadcast whose result feeds another one (IllegalTypeAnalysisException), which master differentiates. A call
+# evaluates the chosen function, one element at a time (a lazy broadcast, `sum(Broadcast.instantiate(bc))`); copyto!,
+# materialize and preprocess below run the loop of the chosen function itself, the vectorized one when it is branch-free.
+struct ElementFunction{F, G}
+    scalar::F
+    branch_free::G
+    vectorized::Bool
+end
+@inline (e::ElementFunction)(args::Vararg{Any, N}) where {N} = e.vectorized ? e.branch_free(args...) : e.scalar(args...)
+
 # Base.broadcasted(f, arg1, arg2, args...) for these functions (the most specific of the generic methods of Base); the
 # arguments as Base takes them, BitArrays as Arrays of Bool (plain_argument). Vararg{Any, N} forces the specialization on
 # the arguments, which Julia may otherwise widen to Vararg{Any}: an untyped body, 7 μs instead of 0.5 on 99 quotes.
@@ -109,10 +124,22 @@ for (f, f_branch_free, f_valid) in ((:blsprice, :blsprice_branch_free, :blsprice
     @eval @inline function Broadcast.broadcasted(::typeof($f), arg1, arg2, args::Vararg{Any, N}) where {N}
         args′ = map(plain_argument, (arg1, arg2, args...))
         style = Broadcast.combine_styles(args′...)
-        use_branch_free(style, $f_valid, args′) && return Broadcast.broadcasted(style, $f_branch_free, args′...)
-        return Broadcast.broadcasted(style, $f, args′...)
+        branch_free_types(style, args′) || return Broadcast.broadcasted(style, $f, args′...)
+        return Broadcast.broadcasted(style, ElementFunction($f, $f_branch_free, use_branch_free(style, $f_valid, args′)), args′...)
     end
 end
+
+# The loops of a broadcast of an ElementFunction, each of a concrete function and the same type of result whatever the
+# choice: in place (copyto!, out .= f.(…), no allocation), allocating (materialize, below with the rules of whole
+# broadcasts) and fused into another broadcast (preprocess, which Base's copyto! applies to each nested broadcast): there
+# it is evaluated first, into an array (vectorized, a temporary of a number per element), which the outer loop reads.
+const ElementFunctionBroadcast = Broadcast.Broadcasted{Broadcast.DefaultArrayStyle{1}, <:Any, <:ElementFunction}
+with_function(bc::Broadcast.Broadcasted{Style}, f) where {Style} = Broadcast.Broadcasted{Style}(f, bc.args, bc.axes)
+function Base.copyto!(dest::AbstractArray, bc::ElementFunctionBroadcast)
+    bc.f.vectorized && return copyto!(dest, with_function(bc, bc.f.branch_free))
+    return copyto!(dest, with_function(bc, bc.f.scalar))
+end
+Broadcast.preprocess(dest, bc::ElementFunctionBroadcast) = Broadcast.preprocess(dest, Broadcast.materialize(bc))
 
 ## Rules of whole broadcasts: values and partials in one vectorized pass
 
@@ -168,7 +195,11 @@ end
 # the partials in one vectorized pass (broadcast_value_and_partials) and multiply the partials by the (co)tangents.
 const BranchFreeElementFunction = Union{typeof(blsprice_branch_free), typeof(blkprice_branch_free), typeof(blsimpv_branch_free), typeof(blkimpv_branch_free)}
 const PlainArgument = Union{BranchFreeNumber, Array{<:BranchFreeNumber}}
-Broadcast.materialize(bc::Broadcast.Broadcasted{Broadcast.DefaultArrayStyle{1}, Nothing, <:BranchFreeElementFunction, <:Tuple{Vararg{PlainArgument}}}) = branch_free_broadcast(bc.f, bc.args...)
+function Broadcast.materialize(bc::ElementFunctionBroadcast)
+    bc.f.vectorized || return copy(Broadcast.instantiate(with_function(bc, bc.f.scalar)))
+    bc.args isa Tuple{Vararg{PlainArgument}} && return branch_free_broadcast(bc.f.branch_free, bc.args...)
+    return copy(Broadcast.instantiate(with_function(bc, bc.f.branch_free)))
+end
 branch_free_broadcast(f::F, args::Vararg{Any, N}) where {F, N} = copy(Broadcast.instantiate(Broadcast.broadcasted(Broadcast.combine_styles(args...), f, args...)))
 
 public_function(::typeof(blsprice_branch_free)) = blsprice

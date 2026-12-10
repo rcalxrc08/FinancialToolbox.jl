@@ -2,9 +2,10 @@
 # processes timings drift by 10-20%, more than the differences): the gradient of the sum with respect to the volatilities
 # or the prices (reverse), the derivative of the strip with respect to S0 (forward).
 # - Enzyme and Mooncake: the broadcast as it is (branch_free_broadcast, whose rules compute the values and the partials in
-#   one vectorized pass), the vectorized broadcast differentiated element by element (what a broadcast fused into
-#   another one gets: the rules of the element functions) and the scalar broadcast (Broadcast.broadcasted with an
-#   explicit style, what master evaluates).
+#   one vectorized pass; also what a broadcast fused into another one gets, evaluated first), the vectorized broadcast
+#   differentiated element by element (what a broadcast with a nested broadcast as an argument, or written in place,
+#   gets: the rules of the element functions) and the scalar broadcast (Broadcast.broadcasted with an explicit style,
+#   what master evaluates).
 # - Zygote: the broadcast rule of stage 05 with the vectorized values and partials, and with the scalar ones (master),
 #   switched by redefining the method of broadcast_value_and_partials below.
 # ForwardDiff and ReverseDiff never reach the branch-free functions. With the test environment, optionally the backends

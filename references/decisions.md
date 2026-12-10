@@ -139,8 +139,9 @@ _Architecture decisions, oldest first. Append; a reversed decision gets a new en
   with both sides of every branch evaluated, and `lets_be_rational_shared_step` mirrors its branches. Gradients get
   rules of whole broadcasts, values and partials in one vectorized pass (2026-12-09): Zygote through the broadcast
   `rrule`s of stage 05 (`broadcast_value_and_partials.(f, …)`), Enzyme and Mooncake through `branch_free_broadcast`, the
-  `materialize` of a top-level broadcast; 2.8–4.9× faster than master in Float32, 1.2–2.7× in Float64, every backend
-  and mode. Fused and in-place broadcasts are differentiated element by element, through rules of the element
+  `materialize` of a vectorized broadcast; 2.8–4.9× faster than master in Float32, 1.2–2.7× in Float64, every backend
+  and mode. A broadcast with a nested broadcast as an argument (`f.(2 .* σ)`) and an in-place one are differentiated
+  element by element, through rules of the element
   functions; such a rule runs without SIMD, so it evaluates the scalar functions (the branch-free solver costs 3× the
   scalar one there; with it the gradients were 1.3–2.4× slower than master), at par with master or faster.
   `use_branch_free` is non-differentiable for every backend. Enabling GPU arrays is one line in `use_branch_free`.
@@ -150,7 +151,13 @@ _Architecture decisions, oldest first. Append; a reversed decision gets a new en
   `Bool`, whose loads vectorize (with the `BitVector` 0.34× of master on 99 quotes); the check is a SIMD loop (a
   `mapreduce` over a `Broadcasted` cost 15-19 ns an option); the `broadcasted` methods take `Vararg{Any, N}`, which
   forces their specialization. The gain follows the width of the vectors: on a Xeon where LLVM uses 4 `Float64` lanes,
-  `blsimpv` on 99 DAX quotes is at par with master in `Float64` and 1.9-2.0× faster in `Float32`.
+  `blsimpv` on 99 DAX quotes is at par with master in `Float64` and 1.9-2.0× faster in `Float32`. The type of a
+  broadcast never depends on the values (2026-12-10, found on FinancialCalibrator's loss with Enzyme): the choice is a
+  field of one element function (`ElementFunction(f, f_branch_free, vectorized)`), whose `copyto!`, `materialize` and
+  `preprocess` run the loop of the chosen function; with a `Union` of two `Broadcasted` types, Enzyme failed on
+  `σ = blsimpv.(…)` followed by `σ .- target` (`IllegalTypeAnalysisException`), which master differentiates. A broadcast
+  fused into another one (`blsimpv.(…) .- target`) is evaluated first, into a temporary (about 1 μs on 99 quotes),
+  vectorized and with the rules of whole broadcasts.
 - **Status:** active
 
 

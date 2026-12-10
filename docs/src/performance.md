@@ -116,7 +116,9 @@ Gradients of these broadcasts vectorize too with Zygote, Enzyme and Mooncake: th
 partial derivatives in one vectorized pass, from 2.8 to 4.9 times faster than the scalar functions in `Float32` and from
 1.2 to 2.7 times in `Float64` (1000 strikes, reverse and forward mode;
 [`benchmark/simd/gradients.jl`](https://github.com/rcalxrc08/FinancialToolbox.jl/tree/master/benchmark/simd/gradients.jl)).
-A broadcast fused into another one, such as `blsprice.(S0, K, r, T, 2 .* σ, d)`, is differentiated element by element.
+A broadcast that takes another broadcast as an argument, such as `blsprice.(S0, K, r, T, 2 .* σ, d)`, is differentiated
+element by element; one fused into another broadcast, such as `blsimpv.(S0, K, r, T, P, d) .- σ_market`, is evaluated
+first and keeps these rules.
 
 A broader suite, covering `blsprice`, `blsvega` and `blsimpv` in `Float64` and `Float32`, with DualNumbers and with
 the gradients of Zygote and Mooncake, is in

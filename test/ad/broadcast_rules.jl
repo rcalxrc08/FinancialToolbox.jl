@@ -46,5 +46,9 @@ using Zygote, ForwardDiff
         @test g[2] ≈ ForwardDiff.gradient(p -> sum(blsimpv.(s0, KF, rr, M, p, dd, flags)), PF) rtol = 100 * eps(F)
         @test only(Zygote.gradient(v -> sum(blkprice.(s0, KF, rr, M, v, flags)), σF)) ≈ ForwardDiff.gradient(v -> sum(blkprice.(s0, KF, rr, M, v, flags)), σF) rtol = 100 * eps(F)
         @test_throws DomainError Zygote.gradient(v -> sum(blsprice.(s0, KF, rr, M, v, dd)), -σF)
+        # fused into another broadcast, call flags as a BitVector (a calibration)
+        bits, target = BitVector(flags), σF ./ 2
+        outer(p) = sum(abs2, blsimpv.(s0, KF, rr, M, p, dd, bits) .- target)
+        @test only(Zygote.gradient(outer, PF)) ≈ ForwardDiff.gradient(outer, PF) rtol = 100 * eps(F)
     end
 end

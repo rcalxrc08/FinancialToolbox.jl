@@ -27,12 +27,15 @@ _What each backend needs and why._ (Layer 3 reference.)
   (the scalar broadcast). Gradients vectorize too, through rules of whole broadcasts that compute the values and the
   partials in one vectorized pass (the value-and-partials element functions, `value_and_partials` with the branch-free
   functions): Zygote through the broadcast `rrule`s of stage 05, whose `broadcast_value_and_partials.(f, args...)` takes
-  them; Enzyme and Mooncake through `branch_free_broadcast`, the `materialize` of a top-level one-dimensional broadcast
-  over numbers and `Array`s (a `BitArray` of flags as an `Array` of `Bool`; the `broadcasted` methods are `@inline`, or
+  them; Enzyme and Mooncake through `branch_free_broadcast`, the `materialize` of a vectorized one-dimensional broadcast
+  over numbers and `Array`s, top-level or fused into another one (`blsimpv.(…) .- target`, evaluated first by
+  `preprocess`), of one type whatever the values (an `ElementFunction` holds the choice: with a `Union` of two
+  `Broadcasted` types Enzyme failed on `σ = blsimpv.(…)` followed by `σ .- target`, `IllegalTypeAnalysisException`;
+  a `BitArray` of flags as an `Array` of `Bool`; the `broadcasted` methods are `@inline`, or
   Enzyme on Julia 1.10 asks for runtime activity on the new tuple of constant and active arrays), with its own rules (ChainRules `rrule`/`frule`, Mooncake `@from_chainrules` per arity since it takes no
   `Vararg`, Enzyme `forward`/`augmented_primal`/`reverse` with batches). Against master (the scalar broadcast) 2.8–4.9×
-  faster in Float32 and 1.2–2.7× in Float64 for every backend and mode (`references/performance.md`). A broadcast fused
-  into another one, or written in place, is differentiated element by element: the branch-free element functions have
+  faster in Float32 and 1.2–2.7× in Float64 for every backend and mode (`references/performance.md`). A broadcast with a
+  nested broadcast as an argument (`f.(2 .* σ)`), or written in place, is differentiated element by element: the branch-free element functions have
   the rules of the scalar ones (`blprice_impl_branch_free` the closed-form partials,
   `blimpv_branch_free` the implicit function theorem; Enzyme rules shared by a `Union` of the two `blimpv`s, Mooncake
   `@from_chainrules`), the `BranchFreeMath` functions their exact derivatives (ChainRules in the module, Enzyme and

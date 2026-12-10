@@ -61,10 +61,11 @@ if isdefined(Mooncake, :Nfwd) && isdefined(Mooncake.Nfwd, :NDual)
     end
 end
 
-# Vectorized broadcasts (D-012): a top-level broadcast is branch_free_broadcast, a primitive whose rule evaluates the
-# values and the partials in one vectorized pass; in a broadcast fused into another one (fused_sum), the branch-free
-# element functions are primitives (the rules of the scalar ones), and so are the elementary functions of
-# BranchFreeMath. Against ForwardDiff, whose dual numbers take the scalar broadcast.
+# Vectorized broadcasts (D-012): a broadcast over numbers and arrays, top-level or fused into another one (an argument
+# of `.-`, evaluated first), is branch_free_broadcast, a primitive whose rule evaluates the values and the partials in
+# one vectorized pass; in one with a nested broadcast as an argument (fused_sum), the branch-free element functions are
+# primitives (the rules of the scalar ones), and so are the elementary functions of BranchFreeMath. Against
+# ForwardDiff, whose dual numbers take the scalar broadcast.
 @testset "Vectorized broadcasts" begin
     B = FinancialToolbox.BranchFreeMath
     FT = FinancialToolbox
@@ -86,10 +87,15 @@ end
         # call flags as a BitVector (taken as a Vector{Bool}); a grid of strikes × maturities (the scalar broadcast)
         bit_flags = BitVector(flags)
         bit_sum(v) = sum(blsimpv.(v[1], Ks, rr, M, v[2:4], dd, bit_flags))
+        # the implied volatilities fed to another broadcast, as a calibration does: a broadcast of one type whatever
+        # the values, which Enzyme needs (a Union there was an IllegalTypeAnalysisException), and the same fused
+        chained_sum(v) = (σ = blsimpv.(v[1], Ks, rr, M, v[2:4], dd, bit_flags);
+        sum(abs2, σ .- σs ./ 2))
+        outer_sum(v) = sum(abs2, blsimpv.(v[1], Ks, rr, M, v[2:4], dd, bit_flags) .- σs ./ 2)
         Ms = F[0.5 1 2]
         Pm = blsprice.(s0, Ks, rr, Ms, σs, dd)
         grid_sum(v) = sum(blsimpv.(v[1], Ks, rr, reshape(v[2:4], 1, 3), Pm, dd))
-        for (f, x) in ((price_sum, [s0; σs]), (impv_sum, [s0; Ps]), (black_sum, [s0; σs]), (blkimpv_sum, [s0; PB]), (fused_sum, [s0; σs ./ 2]), (bit_sum, [s0; Ps]), (grid_sum, [s0; vec(Ms)]))
+        for (f, x) in ((price_sum, [s0; σs]), (impv_sum, [s0; Ps]), (black_sum, [s0; σs]), (blkimpv_sum, [s0; PB]), (fused_sum, [s0; σs ./ 2]), (bit_sum, [s0; Ps]), (chained_sum, [s0; Ps]), (outer_sum, [s0; Ps]), (grid_sum, [s0; vec(Ms)]))
             g_ref = ForwardDiff.gradient(f, x)
             for backend in (DI.AutoMooncake(), DI.AutoMooncakeForward())
                 @test DI.gradient(f, backend, x) ≈ g_ref rtol = 100 * eps(F)

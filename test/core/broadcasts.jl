@@ -6,8 +6,10 @@ include(joinpath(@__DIR__, "..", "setup.jl"))
 using JLArrays, ForwardDiff, Random
 const FT = FinancialToolbox
 
-# the element function a broadcast evaluates
-element_function(f, args...) = Broadcast.broadcasted(f, args...).f
+# the element function a broadcast evaluates: the one an ElementFunction chose when the broadcast was built
+chosen(e::FT.ElementFunction) = e.vectorized ? e.branch_free : e.scalar
+chosen(f) = f
+element_function(f, args...) = chosen(Broadcast.broadcasted(f, args...).f)
 # the exception thrown by f(), nothing if none
 thrown(f) =
     try
@@ -42,7 +44,7 @@ const n = 101
         @test element_function(blsprice, S0, range(T(5), T(15), length = n), r, M, σ, d) === FT.blsprice_branch_free
         @test element_function(blsprice, S0, Broadcast.broadcasted(*, K, 2), r, M, σ, d) === FT.blsprice_branch_free
         bc = Broadcast.broadcasted(blsimpv, S0, K, r, M, P, d, BitVector(flags))
-        @test bc.f === FT.blsimpv_branch_free && bc.args[end] isa Vector{Bool} && copy(bc) == blsimpv.(S0, K, r, M, P, d, flags)
+        @test chosen(bc.f) === FT.blsimpv_branch_free && bc.args[end] isa Vector{Bool} && copy(bc) == blsimpv.(S0, K, r, M, P, d, flags)
         # one-dimensional broadcasts only (the loops that vectorize): numbers only, a grid, a vector of length 1 extruded
         # along the others and a matrix take the scalar functions
         @test element_function(blsprice, S0, K[1], r, M, σ[1], d) === blsprice
@@ -95,6 +97,25 @@ end
         Pb = with(P, 2, bound * (1 - 8 * eps(T)) / exp(r * M))
         @test element_function(blsimpv, S0, K, r, M, Pb, d) === blsimpv
         @test isequal(blsimpv.(S0, K, r, M, Pb, d), map((k, p) -> blsimpv(S0, k, r, M, p, d), K, Pb))
+        # one type of broadcast whatever the values, the choice a field of its element function (with a Union of two
+        # broadcasts, Enzyme failed on a broadcast whose result feeds another one)
+        flags = [isodd(i) for i = 1:n]
+        Pf = blsprice.(S0, K, r, M, σ, d, flags)
+        @test (@inferred Broadcast.broadcasted(blsimpv, S0, K, r, M, Pf, d, BitVector(flags))) isa Broadcast.Broadcasted
+        @test typeof(Broadcast.broadcasted(blsprice, S0, Kn, r, M, σ, d)) === typeof(Broadcast.broadcasted(blsprice, S0, K, r, M, σ, d))
+        # the loops of the chosen function: fused into another broadcast (evaluated first), in place, lazy (the element
+        # function called element by element); with an invalid element the scalar function, its values and its errors
+        σ_impv = blsimpv.(S0, K, r, M, Pf, d, flags)
+        @test blsimpv.(S0, K, r, M, Pf, d, flags) .- σ == σ_impv .- σ
+        out = similar(K)
+        out .= blsimpv.(S0, K, r, M, Pf, d, flags) .- σ
+        @test out == σ_impv .- σ
+        @test sum(Broadcast.instantiate(Broadcast.broadcasted(blsprice, S0, K, r, M, σ, d, flags))) ≈ sum(Pf)
+        @test isequal(blsprice.(S0, Kn, r, M, σ, d) .* 2, 2 .* map((k, v) -> blsprice(S0, k, r, M, v, d), Kn, σ))
+        @test isequal(out .= blsprice.(S0, Kn, r, M, σ, d), map((k, v) -> blsprice(S0, k, r, M, v, d), Kn, σ))
+        Kneg = with(K, 3, -one(T))
+        @test same_error(() -> blsprice.(S0, Kneg, r, M, σ, d) .- 1, () -> blsprice(S0, -one(T), r, M, σ[3], d))
+        @test same_error(() -> sum(Broadcast.instantiate(Broadcast.broadcasted(blsprice, S0, Kneg, r, M, σ, d))), () -> blsprice(S0, -one(T), r, M, σ[3], d))
     end
 end
 

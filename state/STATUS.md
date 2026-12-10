@@ -1,7 +1,7 @@
 # Status
 
 _What is in flight. Layer 4: volatile, rewritten freely; GitHub issues are the source of truth for tasks, this file is
-the index an agent reads first._ Updated: 2026-12-09
+the index an agent reads first._ Updated: 2026-12-10
 
 ## Current focus
 
@@ -15,7 +15,9 @@ strikes, Xeon AVX-512: `blsprice` 45.7 → 10.3 ns (Float32), 51.1 → 21.5 ns (
 take the scalar broadcast. GPU arrays wait on `benchmark/gpu/branch_free.jl` (CUDA, oneAPI) run on real GPUs.
 Gradients (`benchmark/simd/gradients.jl`): rules of whole broadcasts compute values and partials in one vectorized
 pass (Zygote through the stage-05 broadcast rules, Enzyme and Mooncake through `branch_free_broadcast`): 2.8–4.9×
-faster than master in Float32, 1.2–2.7× in Float64; fused broadcasts element by element, at par or faster;
+faster than master in Float32, 1.2–2.7× in Float64, also fused into another broadcast (`blsimpv.(…) .- target`,
+evaluated first); a nested broadcast as an argument element by element, at par or faster; the type of a broadcast
+never depends on the values (`ElementFunction`: with a `Union`, Enzyme failed on a chained broadcast);
 ForwardDiff and ReverseDiff unchanged. Checked on FinancialCalibrator's surfaces (99 DAX quotes, flags `K .>= F`):
 one-dimensional broadcasts only (grids and matrices stay scalar, 3× slower with the branch-free functions), `BitArray`
 flags copied to `Array{Bool}`, a SIMD check, `Vararg{Any, N}` in the `broadcasted` methods; on a 4-lane Xeon `blsimpv`
