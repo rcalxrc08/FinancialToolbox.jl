@@ -178,7 +178,9 @@ _Architecture decisions, oldest first. Append; a reversed decision gets a new en
   so BenchmarkCI's 5% flagged noise.
 - **Consequences:** ratios are only comparable within a run, since the runner's processor changes between runs (the
   comment names it). A benchmark new in the commit has no ratio, only its time. The comment job needs no package, only
-  Julia and `gh`.
+  Julia and `gh`. BenchmarkCI 0.1.9 saves the processor with the results through CpuId, whose x86 cpuid leaves throw on
+  ARM: on arm64 the workflow replaces `BenchmarkCI.cpu_info` with `Sys.CPU_NAME` (with the pin to Julia 1.11, a reason to
+  move off BenchmarkCI).
 - **Status:** active
 
 

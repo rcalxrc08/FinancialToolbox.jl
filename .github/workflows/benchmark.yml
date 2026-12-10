@@ -49,9 +49,14 @@ jobs:
       - uses: julia-actions/julia-buildpkg@latest
       - name: Install dependencies
         run: julia -e 'using Pkg; pkg"add PkgBenchmark BenchmarkCI@0.1 BenchmarkTools"'
-      # Runs benchmark/benchmarks.jl on this commit and on the baseline, with the parameters in benchmark/tune.json
+      # Runs benchmark/benchmarks.jl on this commit and on the baseline, with the parameters in benchmark/tune.json.
+      # BenchmarkCI.cpu_info, which it saves with the results, reads x86 cpuid leaves (CpuId.cpubrand) and throws on
+      # ARM: there it is replaced by the name LLVM gives the processor
       - name: Run benchmarks
-        run: julia -e 'using BenchmarkCI; BenchmarkCI.judge(baseline = ENV["BASELINE"])'
+        run: >
+          julia -e 'using BenchmarkCI;
+          Sys.ARCH === :x86_64 || Core.eval(BenchmarkCI, :(cpu_info() = Dict(:cpubrand => Sys.CPU_NAME)));
+          BenchmarkCI.judge(baseline = ENV["BASELINE"])'
       - name: Print judgement
         run: julia -e 'using BenchmarkCI; BenchmarkCI.displayjudgement()'
       - name: Summary of the results
