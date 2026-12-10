@@ -24,7 +24,10 @@ one-dimensional broadcasts only (grids and matrices stay scalar, 3× slower with
 flags copied to `Array{Bool}`, a SIMD check, `Vararg{Any, N}` in the `broadcasted` methods; on a 4-lane Xeon `blsimpv`
 there is at par in Float64 and 2× faster in Float32. The assessment of FinancialCalibrator is a comment on #97.
 BenchmarkCI runs on x64 and arm64 runners and keeps one comment on each pull request, edited on each push (D-013, same
-branch): the arm64 column shows the broadcasts with 2 `Float64` lanes.
+branch): the arm64 column shows the broadcasts with 2 `Float64` lanes. First run (2026-12-10), smile of 1000 options
+against master: arm64 (Neoverse N2, 128-bit NEON) `blsimpv` 0.55 in Float32 but 1.61 in Float64, its Zygote and
+Mooncake gradients 1.54 and 1.31, so `Float64` needs a gate on narrow vectors before merging; x64 (AMD EPYC 9V45,
+AVX-512) 0.13 and 0.31, gradients 0.31-0.33. #98: move the benchmarks off BenchmarkCI (Julia ≥ 1.12, ARM).
 
 A traced call/put flag under Reactant (#93, for FinancialCalibrator's out-of-the-money smiles): the flag is untyped in
 every signature, `call_put_sign(::Bool)` checks it (D-011), merged d432f29, released 0.8.3 (2026-11-29). Before: 0.8.2
@@ -34,7 +37,7 @@ every signature, `call_put_sign(::Bool)` checks it (D-011), merged d432f29, rele
 
 | Item | Branch | Issue | Next step |
 |:--|:--|:--|:--|
-| Vectorized broadcasts (D-012): stages 00 and 06, branch-free Let's Be Rational | `claude/compassionate-pascal-nj2lwh` | #94, #95, #96 | review (remaining tasks listed in the PR); the arm64 column of the benchmark comment (2 `Float64` lanes); then run `benchmark/gpu/branch_free.jl` on CUDA and oneAPI to decide on GPU arrays |
+| Vectorized broadcasts (D-012): stages 00 and 06, branch-free Let's Be Rational | `claude/compassionate-pascal-nj2lwh` | #94, #95, #96 | review (remaining tasks listed in the PR); a gate for `Float64` where vectors hold 2 lanes (arm64 1.6× slower); then run `benchmark/gpu/branch_free.jl` on CUDA and oneAPI to decide on GPU arrays |
 | Traced call/put flag (D-011) | `master` (d432f29), 0.8.3 | #93 | done; FinancialMonteCarlo #91 and FinancialCalibrator's closed forms under Reactant next |
 | `blsimpv` under Reactant: Let's Be Rational through `@lbr_branch`/`householder_iterations`, traced by the extension; derivatives by the implicit function theorem (D-010) | `master` (9696a80), released 0.8.2 | #92 (closed) | done; Enzyme forward mode on the traced solver waits on EnzymeAD/Reactant.jl#3853 |
 
@@ -53,6 +56,7 @@ every signature, `call_put_sign(::Bool)` checks it (D-011), merged d432f29, rele
 - GPU arrays in the vectorized broadcasts (D-012): one change in `use_branch_free` once `benchmark/gpu/branch_free.jl`
   shows a gain on CUDA and oneAPI (the branch-free functions compile where SpecialFunctions' `ccall`s do not, e.g.
   JLArrays/pocl).
+- #98 benchmarks without BenchmarkCI (Julia pinned to 1.11, a workaround on ARM; D-013).
 - #85 other options with analytical prices under Black–Scholes (references for FinancialMonteCarlo).
 - #84 Bachelier price and implied normal volatility.
 - #81 share the forward-mode implied volatility of the extensions (`primal_value`).

@@ -180,7 +180,7 @@ _Architecture decisions, oldest first. Append; a reversed decision gets a new en
   comment names it). A benchmark new in the commit has no ratio, only its time. The comment job needs no package, only
   Julia and `gh`. BenchmarkCI 0.1.9 saves the processor with the results through CpuId, whose x86 cpuid leaves throw on
   ARM: on arm64 the workflow replaces `BenchmarkCI.cpu_info` with `Sys.CPU_NAME` (with the pin to Julia 1.11, a reason to
-  move off BenchmarkCI).
+  move off BenchmarkCI, #98). Its first run (2026-12-10) found `Float64` `blsimpv` 1.61× slower than master on arm64.
 - **Status:** active
 
 
