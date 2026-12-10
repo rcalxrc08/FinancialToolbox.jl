@@ -5,7 +5,7 @@ abstract: "Black–Scholes option pricing, Greeks, implied volatility and barrie
 authors:
   - family-names: Scaramuzzino
     given-names: Nicola
-version: "0.8.3"
+version: "0.8.4"
 license: MIT
 repository-code: "https://github.com/rcalxrc08/FinancialToolbox.jl"
 url: "https://rcalxrc08.github.io/FinancialToolbox.jl/"
