@@ -67,6 +67,11 @@ unchanged.
   element and on the scalar broadcast in one process (`references/performance.md`); a change to the rules is checked
   there.
 - Enabling GPU arrays is one change in `use_branch_free` (D-012): measure `benchmark/gpu/branch_free.jl` first.
+- `VECTORIZED_BROADCASTS` (a `Ref{Bool}`, `true` by default, not exported) switches the vectorized path off: every
+  broadcast takes the scalar functions and their partials, as an invalid element does. It is read once per broadcast, in
+  `use_branch_free`, after the checks of the types. The benchmarks `"<input>, scalar path"` set it off during their
+  samples, so that each CI runner times both paths (D-013). With 2 `Float64` lanes (arm64), `Float64` is slower on the
+  vectorized path, which the gate of `use_branch_free` must decide from these timings.
 
 ## Outputs
 
@@ -88,6 +93,7 @@ Setup: `using FinancialToolbox, Test, Zygote`; `K = 5 .+ 10 .* rand(Float32, 100
 | `Broadcast.broadcasted(blsprice, 10f0, K, 0.02f0, 2f0, σ, 0.01f0).f` | `FinancialToolbox.ElementFunction(blsprice, FinancialToolbox.blsprice_branch_free, true)` |
 | `Broadcast.broadcasted(blsprice, 10f0, [K; -1f0], 0.02f0, 2f0, [σ; 0.2f0], 0.01f0).f.vectorized` | `false` (an invalid element: the scalar function, its error at `copy`) |
 | `Base.return_types((s, k, v) -> Broadcast.broadcasted(blsimpv, s, k, 0.02f0, 2f0, v, 0.01f0), (Float32, Vector{Float32}, Vector{Float32}))` | one concrete `Broadcasted` (Enzyme needs it) |
+| `FinancialToolbox.VECTORIZED_BROADCASTS[] = false; Broadcast.broadcasted(blsprice, 10f0, K, 0.02f0, 2f0, σ, 0.01f0).f.vectorized` | `false`; set it back to `true` |
 | `Broadcast.broadcasted(blsprice, 10f0, K, 0.02f0, 2f0, σ, 0.01f0, K .>= 10f0).args[end]` | a `Vector{Bool}` |
 | `Broadcast.broadcasted(blsprice, 10f0, K, 0.02f0, [2f0, 3f0]', σ, 0.01f0).f` | `blsprice` (a grid: the scalar functions) |
 | `blsimpv.(10f0, K, 0.02f0, 2f0, blsprice.(10f0, K, 0.02f0, 2f0, σ, 0.01f0), 0.01f0) ≈ σ` | `true` (rtol 1e-4) |

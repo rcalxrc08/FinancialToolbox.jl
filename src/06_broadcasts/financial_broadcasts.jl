@@ -60,13 +60,23 @@ branch_free_argument(::AbstractArray{<:BranchFreeNumber}) = true
 branch_free_argument(bc::Broadcast.Broadcasted) = Broadcast.combine_eltypes(bc.f, bc.args) <: BranchFreeNumber
 branch_free_argument(_) = false
 
+"""
+    FinancialToolbox.VECTORIZED_BROADCASTS
+
+Whether broadcasts of `blsprice`, `blkprice`, `blsimpv` and `blkimpv` may take the vectorized path: a `Ref{Bool}`,
+`true` by default. With `FinancialToolbox.VECTORIZED_BROADCASTS[] = false` they broadcast the scalar functions, one
+element at a time, as in version 0.8.3, and their gradients take the scalar partials. The benchmarks use it to time both
+paths on one machine. It is read once per broadcast, not per element.
+"""
+const VECTORIZED_BROADCASTS = Ref(true)
+
 # Whether a broadcast takes the branch-free element function: a one-dimensional broadcast on the CPU
 # (DefaultArrayStyle{1}) of the numbers above, every array (or nested broadcast) with the axes of the broadcast, every
-# element valid (one vectorized pass). Only such a loop vectorizes: over a grid (two dimensions, or arguments broadcast
-# along different dimensions) the loop stays scalar, where the branch-free functions cost 3× the scalar ones, and so does
-# a broadcast of numbers only. Not differentiable: a Bool of the values.
+# element valid (one vectorized pass), and VECTORIZED_BROADCASTS on. Only such a loop vectorizes: over a grid (two
+# dimensions, or arguments broadcast along different dimensions) the loop stays scalar, where the branch-free functions
+# cost 3× the scalar ones, and so does a broadcast of numbers only. Not differentiable: a Bool of the values.
 function use_branch_free(style, valid::F, args) where {F}
-    branch_free_types(style, args) || return false
+    branch_free_types(style, args) && VECTORIZED_BROADCASTS[] || return false
     bc = Broadcast.instantiate(Broadcast.broadcasted(style, valid, args...))
     return all(x -> same_axes(bc, x), args) && all_valid(bc)
 end

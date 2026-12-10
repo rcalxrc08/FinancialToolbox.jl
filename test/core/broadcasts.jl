@@ -213,6 +213,28 @@ end
     end
 end
 
+# VECTORIZED_BROADCASTS off: the broadcasts of the scalar functions, values and partials, as before the vectorized path
+@testset "Switch of the vectorized path" begin
+    vp_function(f, args...) = Broadcast.broadcasted(FT.broadcast_value_and_partials, f, args...).f
+    K = 5 .+ 10 .* rand(n)
+    σ = 0.1 .+ 0.5 .* rand(n)
+    S0, r, M, d = 10.0, 0.02, 2.0, 0.01
+    P = blsprice.(S0, K, r, M, σ, d)
+    @test FT.VECTORIZED_BROADCASTS[]
+    @test element_function(blsimpv, S0, K, r, M, P, d) === FT.blsimpv_branch_free
+    FT.VECTORIZED_BROADCASTS[] = false
+    try
+        @test element_function(blsprice, S0, K, r, M, σ, d) === blsprice
+        @test element_function(blsimpv, S0, K, r, M, P, d) === blsimpv
+        @test vp_function(blsimpv, S0, K, r, M, P, d) === FT.broadcast_value_and_partials
+        @test blsprice.(S0, K, r, M, σ, d) == [blsprice(S0, k, r, M, s, d) for (k, s) in zip(K, σ)]
+        @test blsimpv.(S0, K, r, M, P, d) == [blsimpv(S0, k, r, M, p, d) for (k, p) in zip(K, P)]
+    finally
+        FT.VECTORIZED_BROADCASTS[] = true
+    end
+    @test element_function(blsimpv, S0, K, r, M, P, d) === FT.blsimpv_branch_free
+end
+
 # Other number types, GPU arrays and dual numbers: the scalar broadcast
 @testset "Scalar broadcasts" begin
     K = 5 .+ 10 .* rand(n)

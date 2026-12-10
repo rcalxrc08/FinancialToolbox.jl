@@ -35,27 +35,51 @@ function function_group(f, x)
     return group
 end
 
+# The scalar path of a vectorized broadcast: VECTORIZED_BROADCASTS off during the samples of the benchmarks named
+# "<input>, scalar path", which benchmark/comment.jl sets against "<input>" on each runner. Where the vectorized path
+# is slower than the scalar one (2 Float64 lanes on arm64, D-012), it should not be taken.
+scalar_path!() = (FinancialToolbox.VECTORIZED_BROADCASTS[] = false; nothing)
+vectorized_path!() = (FinancialToolbox.VECTORIZED_BROADCASTS[] = true; nothing)
+
 # A smile of 1000 options, as in a calibration: the broadcast of blsimpv, and the gradients of the sum of the implied
-# volatilities with respect to the prices (Zygote through the broadcast rule of the package)
+# volatilities with respect to the prices (Zygote through the broadcast rule of the package); each on both paths
 function smile_group()
     group = BenchmarkGroup()
     strikes = collect(range(70.0, 140.0, length = 1000))
     prices = blsprice.(S0, strikes, r, T, σ, d)
+    strikes32, prices32 = Float32.(strikes), Float32.(prices)
+    S032, r32, T32, d32 = Float32(S0), Float32(r), Float32(T), Float32(d)
     volatilities(p) = sum(blsimpv.(S0, strikes, r, T, p, d))
     mooncake_cache = Mooncake.prepare_gradient_cache(volatilities, prices)
     group["Float64"] = @benchmarkable blsimpv.($S0, $strikes, $r, $T, $prices, $d)
-    group["Float32"] = @benchmarkable blsimpv.($(Float32(S0)), $(Float32.(strikes)), $(Float32(r)), $(Float32(T)), $(Float32.(prices)), $(Float32(d)))
+    group["Float32"] = @benchmarkable blsimpv.($S032, $strikes32, $r32, $T32, $prices32, $d32)
     group["Zygote gradient"] = @benchmarkable Zygote.gradient($volatilities, $prices)
     group["Mooncake gradient"] = @benchmarkable Mooncake.value_and_gradient!!($mooncake_cache, $volatilities, $prices)
+    group["Float64, scalar path"] = @benchmarkable blsimpv.($S0, $strikes, $r, $T, $prices, $d) setup = scalar_path!() teardown = vectorized_path!()
+    group["Float32, scalar path"] = @benchmarkable blsimpv.($S032, $strikes32, $r32, $T32, $prices32, $d32) setup = scalar_path!() teardown = vectorized_path!()
+    group["Zygote gradient, scalar path"] = @benchmarkable Zygote.gradient($volatilities, $prices) setup = scalar_path!() teardown = vectorized_path!()
+    group["Mooncake gradient, scalar path"] = @benchmarkable Mooncake.value_and_gradient!!($mooncake_cache, $volatilities, $prices) setup = scalar_path!() teardown = vectorized_path!()
     return group
 end
 
-# The broadcast of blsprice over 1000 strikes: vectorized in Float32 and Float64 (stage 06, D-012), as the smile above
+# The broadcast of blsprice over 1000 strikes (stage 06, D-012), and the gradients of the sum of the prices with respect
+# to the volatilities; each on both paths, as the smile above
 function strip_group()
     group = BenchmarkGroup()
     strikes = collect(range(70.0, 140.0, length = 1000))
+    volatilities = fill(σ, 1000)
+    strikes32 = Float32.(strikes)
+    S032, r32, T32, σ32, d32 = Float32(S0), Float32(r), Float32(T), Float32(σ), Float32(d)
+    prices(v) = sum(blsprice.(S0, strikes, r, T, v, d))
+    mooncake_cache = Mooncake.prepare_gradient_cache(prices, volatilities)
     group["Float64"] = @benchmarkable blsprice.($S0, $strikes, $r, $T, $σ, $d)
-    group["Float32"] = @benchmarkable blsprice.($(Float32(S0)), $(Float32.(strikes)), $(Float32(r)), $(Float32(T)), $(Float32(σ)), $(Float32(d)))
+    group["Float32"] = @benchmarkable blsprice.($S032, $strikes32, $r32, $T32, $σ32, $d32)
+    group["Zygote gradient"] = @benchmarkable Zygote.gradient($prices, $volatilities)
+    group["Mooncake gradient"] = @benchmarkable Mooncake.value_and_gradient!!($mooncake_cache, $prices, $volatilities)
+    group["Float64, scalar path"] = @benchmarkable blsprice.($S0, $strikes, $r, $T, $σ, $d) setup = scalar_path!() teardown = vectorized_path!()
+    group["Float32, scalar path"] = @benchmarkable blsprice.($S032, $strikes32, $r32, $T32, $σ32, $d32) setup = scalar_path!() teardown = vectorized_path!()
+    group["Zygote gradient, scalar path"] = @benchmarkable Zygote.gradient($prices, $volatilities) setup = scalar_path!() teardown = vectorized_path!()
+    group["Mooncake gradient, scalar path"] = @benchmarkable Mooncake.value_and_gradient!!($mooncake_cache, $prices, $volatilities) setup = scalar_path!() teardown = vectorized_path!()
     return group
 end
 

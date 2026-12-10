@@ -120,6 +120,10 @@ A broadcast that takes another broadcast as an argument, such as `blsprice.(S0, 
 element by element; one fused into another broadcast, such as `blsimpv.(S0, K, r, T, P, d) .- σ_market`, is evaluated
 first and keeps these rules.
 
+On processors whose vectors hold two `Float64` values (128 bits, such as ARM), the vectorized `Float64` implied
+volatility is slower than the scalar functions: 1.6× on a Neoverse N2. `FinancialToolbox.VECTORIZED_BROADCASTS[] = false`
+switches the vectorized path off for every broadcast; values and gradients are then those of the scalar functions.
+
 A broader suite, covering `blsprice`, `blsvega` and `blsimpv` in `Float64` and `Float32`, with DualNumbers and with
 the gradients of Zygote and Mooncake, is in
 [`benchmark`](https://github.com/rcalxrc08/FinancialToolbox.jl/tree/master/benchmark) and runs on CI; locally:

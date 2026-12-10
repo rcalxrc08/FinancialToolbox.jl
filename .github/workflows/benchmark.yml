@@ -31,6 +31,10 @@ jobs:
           - runner: arm64
             os: ubuntu-24.04-arm
             arch: aarch64
+          # Apple Silicon, 128-bit vectors as well
+          - runner: macOS arm64
+            os: macos-latest
+            arch: aarch64
     env:
       # For a pull request the baseline is origin/master; for a push it is the previous commit (origin/master is the
       # pushed commit itself, which would compare a commit with itself)
@@ -69,12 +73,12 @@ jobs:
       - name: Comparison with the baseline
         shell: bash # with pipefail: a failure of julia before tee fails the step
         run: |
-          julia benchmark/comparison.jl ${{ matrix.runner }} comparison-${{ matrix.runner }}.toml
-          julia benchmark/comment.jl comparison-${{ matrix.runner }}.toml | tee -a $GITHUB_STEP_SUMMARY
+          julia benchmark/comparison.jl "${{ matrix.runner }}" comparison-${{ strategy.job-index }}.toml
+          julia benchmark/comment.jl comparison-${{ strategy.job-index }}.toml | tee -a $GITHUB_STEP_SUMMARY
       - uses: actions/upload-artifact@v5
         with:
-          name: comparison-${{ matrix.runner }}
-          path: comparison-${{ matrix.runner }}.toml
+          name: comparison-${{ strategy.job-index }}
+          path: comparison-${{ strategy.job-index }}.toml
 
   # One comment on the pull request with every runner, edited on each push. A pull request from a fork gets a read-only
   # token: its comparison stays in the summaries of the jobs.

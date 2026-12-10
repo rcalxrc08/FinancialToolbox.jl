@@ -26,7 +26,7 @@ julia -e 'using JuliaFormatter; format(".")'     # .JuliaFormatter.toml
 ## CI
 
 `CI.yml`: Julia 1.10 (the compat floor since 0.8.1) and 1, coverage on Codecov (100% before the GPU work). BenchmarkCI
-(`benchmark.yml`) on x64 and arm64 runners, with one comment on the pull request edited on each push (D-013).
+(`benchmark.yml`) on x64, arm64 and macOS arm64 runners, with one comment on the pull request edited on each push (D-013).
 `DeployPage.yml`: docs with GitHub Pages from Actions (no `gh-pages` branch). CompatHelper, dependabot, TagBot. CI has
 no GPU. Default branch `master`.
 

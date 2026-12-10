@@ -45,7 +45,7 @@ end
 function write_comparison(runner::AbstractString, file::AbstractString; directory::AbstractString = ".benchmarkci")
     target = PkgBenchmark.readresults(joinpath(directory, "result-target.json"))
     baseline = PkgBenchmark.readresults(joinpath(directory, "result-baseline.json"))
-    comparison = Dict{String, Any}("runner" => runner, "cpu" => cpu_name(), "threads" => Threads.nthreads(), "julia" => string(VERSION), "commit" => PkgBenchmark.commit(target), "baseline_commit" => PkgBenchmark.commit(baseline), "benchmarks" => comparison_entries(PkgBenchmark.benchmarkgroup(target), PkgBenchmark.benchmarkgroup(baseline)))
+    comparison = Dict{String, Any}("runner" => runner, "cpu" => cpu_name(), "threads" => Threads.nthreads(), "arch" => string(Sys.ARCH), "julia" => string(VERSION), "commit" => PkgBenchmark.commit(target), "baseline_commit" => PkgBenchmark.commit(baseline), "benchmarks" => comparison_entries(PkgBenchmark.benchmarkgroup(target), PkgBenchmark.benchmarkgroup(baseline)))
     open(io -> TOML.print(io, comparison), file, "w")
     return file
 end

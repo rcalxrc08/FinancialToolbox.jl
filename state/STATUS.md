@@ -27,7 +27,10 @@ BenchmarkCI runs on x64 and arm64 runners and keeps one comment on each pull req
 branch): the arm64 column shows the broadcasts with 2 `Float64` lanes. First run (2026-12-10), smile of 1000 options
 against master: arm64 (Neoverse N2, 128-bit NEON) `blsimpv` 0.55 in Float32 but 1.61 in Float64, its Zygote and
 Mooncake gradients 1.54 and 1.31, so `Float64` needs a gate on narrow vectors before merging; x64 (AMD EPYC 9V45,
-AVX-512) 0.13 and 0.31, gradients 0.31-0.33. #98: move the benchmarks off BenchmarkCI (Julia ≥ 1.12, ARM).
+AVX-512) 0.13 and 0.31, gradients 0.31-0.33. #98: move the benchmarks off BenchmarkCI (Julia ≥ 1.12, ARM). Measuring
+before the gate (user's choice): `FinancialToolbox.VECTORIZED_BROADCASTS` switches the vectorized path off, the
+1000-option benchmarks have `"<input>, scalar path"` twins, a macOS arm64 runner joins, and the comment shows the
+vectorized over the scalar path per runner; the gate follows from those numbers.
 
 A traced call/put flag under Reactant (#93, for FinancialCalibrator's out-of-the-money smiles): the flag is untyped in
 every signature, `call_put_sign(::Bool)` checks it (D-011), merged d432f29, released 0.8.3 (2026-11-29). Before: 0.8.2
@@ -37,7 +40,7 @@ every signature, `call_put_sign(::Bool)` checks it (D-011), merged d432f29, rele
 
 | Item | Branch | Issue | Next step |
 |:--|:--|:--|:--|
-| Vectorized broadcasts (D-012): stages 00 and 06, branch-free Let's Be Rational | `claude/compassionate-pascal-nj2lwh` | #94, #95, #96 | review (remaining tasks listed in the PR); a gate for `Float64` where vectors hold 2 lanes (arm64 1.6× slower); then run `benchmark/gpu/branch_free.jl` on CUDA and oneAPI to decide on GPU arrays |
+| Vectorized broadcasts (D-012): stages 00 and 06, branch-free Let's Be Rational | `claude/compassionate-pascal-nj2lwh` | #94, #95, #96 | review (remaining tasks listed in the PR); read the vectorized over the scalar path per runner in the benchmark comment, then gate `Float64` where vectors hold 2 lanes (arm64 1.6× slower); then run `benchmark/gpu/branch_free.jl` on CUDA and oneAPI to decide on GPU arrays |
 | Traced call/put flag (D-011) | `master` (d432f29), 0.8.3 | #93 | done; FinancialMonteCarlo #91 and FinancialCalibrator's closed forms under Reactant next |
 | `blsimpv` under Reactant: Let's Be Rational through `@lbr_branch`/`householder_iterations`, traced by the extension; derivatives by the implicit function theorem (D-010) | `master` (9696a80), released 0.8.2 | #92 (closed) | done; Enzyme forward mode on the traced solver waits on EnzymeAD/Reactant.jl#3853 |
 

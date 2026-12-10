@@ -12,6 +12,8 @@ const COMMENT_MARKER = "<!-- benchmark-comparison -->"
 const TIME_TOLERANCE = 0.15
 # Memory does not depend on the runner's load: any change beyond 1% is shown
 const MEMORY_TOLERANCE = 0.01
+# A benchmark "<input>, scalar path" times the broadcast of "<input>" with VECTORIZED_BROADCASTS off (benchmarks.jl)
+const SCALAR_PATH = ", scalar path"
 
 format_time(t) = t < 1e3 ? @sprintf("%.1f ns", t) : t < 1e6 ? @sprintf("%.2f μs", t / 1e3) : @sprintf("%.2f ms", t / 1e6)
 format_memory(m) = m < 1024 ? string(m, " B") : m < 1024^2 ? @sprintf("%.1f KiB", m / 1024) : @sprintf("%.1f MiB", m / 1024^2)
@@ -20,7 +22,9 @@ short_commit(commit) = first(commit, 7)
 
 has_baseline(entry) = haskey(entry, "baseline_time")
 time_ratio(entry) = entry["time"] / entry["baseline_time"]
-time_changed(entry) = abs(log(time_ratio(entry))) > log1p(TIME_TOLERANCE)
+beyond_tolerance(ratio) = abs(log(ratio)) > log1p(TIME_TOLERANCE)
+ratio_marker(ratio) = !beyond_tolerance(ratio) ? "" : ratio < 1 ? "🟢 " : "🔴 "
+time_changed(entry) = beyond_tolerance(time_ratio(entry))
 memory_changed(entry) = abs(entry["memory"] - entry["baseline_memory"]) > MEMORY_TOLERANCE * entry["baseline_memory"]
 is_significant(entry) = has_baseline(entry) && (time_changed(entry) || memory_changed(entry))
 
@@ -37,11 +41,21 @@ function ratio_cell(entry; with_time::Bool = false)
     entry === nothing && return "–"
     has_baseline(entry) || return format_time(entry["time"])
     ratio = time_ratio(entry)
-    marker = !time_changed(entry) ? "" : ratio < 1 ? "🟢 " : "🔴 "
-    cell = @sprintf("%s%.2f", marker, ratio)
+    cell = @sprintf("%s%.2f", ratio_marker(ratio), ratio)
     with_time && (cell *= string(" (", format_time(entry["time"]), ")"))
     memory_changed(entry) && (cell *= string(", ", memory_text(entry)))
     return cell
+end
+
+is_scalar_path(id) = endswith(last(id), SCALAR_PATH)
+vectorized_id(id) = [id[1:(end-1)]; chopsuffix(last(id), SCALAR_PATH)]
+
+# The cell of a pair of benchmarks on one runner: the time of the vectorized path over that of the scalar path, both
+# times in brackets
+function path_cell(vectorized, scalar)
+    (vectorized === nothing || scalar === nothing) && return "–"
+    ratio = vectorized["time"] / scalar["time"]
+    return @sprintf("%s%.2f (%s, %s)", ratio_marker(ratio), ratio, format_time(vectorized["time"]), format_time(scalar["time"]))
 end
 
 function table(io::IO, comparisons, ids, cell)
@@ -59,11 +73,12 @@ function comment_markdown(io::IO, files; baseline_name::AbstractString = get(ENV
         comparison["entries"] = Dict(entry["id"] => entry for entry in comparison["benchmarks"])
         return comparison
     end
-    sort!(comparisons, by = comparison -> comparison["runner"]; rev = true)  # x64 first, then arm64
+    sort!(comparisons, by = comparison -> (get(comparison, "arch", "") != "x86_64", comparison["runner"]))  # x64 first
     ids = sort!(unique(id for comparison in comparisons for id in keys(comparison["entries"])))
     entries(id) = (get(comparison["entries"], id, nothing) for comparison in comparisons)
     changed = filter(id -> any(entry -> entry !== nothing && is_significant(entry), entries(id)), ids)
-    added = filter(id -> all(entry -> entry === nothing || !has_baseline(entry), entries(id)), ids)
+    added = filter(id -> !is_scalar_path(id) && all(entry -> entry === nothing || !has_baseline(entry), entries(id)), ids)
+    pairs = [(vectorized_id(id), id) for id in ids if is_scalar_path(id)]
     tolerance = round(Int, 100 * TIME_TOLERANCE)
 
     println(io, COMMENT_MARKER)
@@ -76,6 +91,18 @@ function comment_markdown(io::IO, files; baseline_name::AbstractString = get(ENV
         println(io, "No benchmark changed by more than ", tolerance, "% in time or 1% in memory.")
     else
         table(io, comparisons, changed, ratio_cell)
+    end
+    if !isempty(pairs)
+        println(io)
+        println(io, "Vectorized path over the scalar path of the same broadcast (`FinancialToolbox.VECTORIZED_BROADCASTS[] = false`), ")
+        println(io, "in the same job: below 1 the vectorized path is faster. In brackets the two minimum times.")
+        println(io)
+        println(io, "| Benchmark | ", join((comparison["runner"] for comparison in comparisons), " | "), " |")
+        println(io, "|:--", repeat("|--:", length(comparisons)), "|")
+        for (vectorized, scalar) in pairs
+            cells = (path_cell(get(comparison["entries"], vectorized, nothing), get(comparison["entries"], scalar, nothing)) for comparison in comparisons)
+            println(io, "| ", format_id(vectorized), " | ", join(cells, " | "), " |")
+        end
     end
     if !isempty(added)
         println(io)
