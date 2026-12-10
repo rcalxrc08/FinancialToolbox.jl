@@ -6,7 +6,7 @@
 
 | Load | Why |
 |:--|:--|
-| `financial.jl` | `blprice_impl` (undiscounted Black) and `blprice_impl_branch_free` (with `BranchFreeMath`, for stage 06) with their `frule`/`rrule` (`blprice_and_sensitivities`; `blprice_and_deltas` without vega, for rules that need no derivative in T and σ;
+| `financial.jl` | `blprice_impl` (undiscounted Black) and `blprice_impl_branch_free` (with `BranchFreeMath`, for stage 06) with their `frule`/`rrule` (`blprice_and_sensitivities`; `blprice_and_deltas` without vega, for rules that need no derivative in T and σ, `@inline` so that `blprice_and_sensitivities` compiles to one function as before the split;
 `blprice_and_sensitivities_branch_free` for the rules of whole broadcasts of stage 06), the public pricers and Greeks, `blcheck`, `check_positive`, `domain_value`, `call_put_sign`, `square`, `cube`, `internal_sqrt` |
 | `references/pricing.md` | the reduction to `blprice_impl`, the domain checks, the helpers |
 | `references/conventions.md` | number types, no branches, `muladd`, `square`/`cube` |

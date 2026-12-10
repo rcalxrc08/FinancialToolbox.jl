@@ -150,7 +150,7 @@ end
 
 # Price of blprice_impl and its closed form partial derivatives with respect to S0 and K, ∂S0 = ±N(±d1) and
 # ∂K = ∓N(±d2) (the price is S0 ∂S0 + K ∂K), with d1 and √T
-function blprice_and_deltas(S0, K, T, σ, FlagIsCall)
+@inline function blprice_and_deltas(S0, K, T, σ, FlagIsCall)
     iscall = call_put_sign(FlagIsCall)
     sqrtT = internal_sqrt(T)
     sigma_sqrtT = σ * sqrtT

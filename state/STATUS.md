@@ -43,7 +43,9 @@ own pipeline kept it scalar). Smile, Float64: Mooncake 118.21 → 31.92 KiB and 
 the cotangent of the captured strikes, which only a native Mooncake rule (writing into Mooncake's cache) would avoid.
 CI on Julia 1.10 (AVX2 runner) then found the forward pass scalar: a bounds check left in the closure that writes the
 tangents, out of the reach of the loop's `@inbounds`, 4-9× slower on 1.10 (1.13 vectorized it all the same); fixed, and
-`test/core/vectorization.jl` checks that neither pass keeps a bounds check.
+`test/core/vectorization.jl` checks that neither pass keeps a bounds check. The scalar Zygote gradient of `blsprice`
+stayed at 1.18 on arm64 in three comments (1.00 on x64): `blprice_and_deltas`, split out of `blprice_and_sensitivities`
+in this PR, was not inlined (a call returning a 5-tuple through memory); now `@inline`, the next comment tells.
 
 A traced call/put flag under Reactant (#93, for FinancialCalibrator's out-of-the-money smiles): the flag is untyped in
 every signature, `call_put_sign(::Bool)` checks it (D-011), merged d432f29, released 0.8.3 (2026-11-29). Before: 0.8.2
