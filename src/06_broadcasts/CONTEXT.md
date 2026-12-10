@@ -81,8 +81,13 @@ unchanged.
 - `VECTORIZED_BROADCASTS` (a `Ref{Bool}`, `true` by default, not exported) switches the vectorized path off: every
   broadcast takes the scalar functions and their partials, as an invalid element does. It is read once per broadcast, in
   `use_branch_free`, after the checks of the types. The benchmarks `"<input>, scalar path"` set it off during their
-  samples, so that each CI runner times both paths (D-013). With 2 `Float64` lanes (arm64), `Float64` is slower on the
-  vectorized path, which the gate of `use_branch_free` must decide from these timings.
+  samples, so that each CI runner times both paths (D-013).
+- `VECTORIZED_FLOAT64_SOLVER` (a `Ref{Bool}`, `Sys.ARCH !== :aarch64` by default, not exported): off, a broadcast of
+  `blsimpv` or `blkimpv` whose inputs promote to `Float64` (`float64_solver`, from the types; not the flag, `xtol` or
+  `n_iter_max`) takes the scalar path. Measured on the CI runners first (D-014): with 2 `Float64` lanes the vectorized
+  solver took 1.62× the scalar path (Neoverse N2) and 1.12× (Apple Silicon), against 0.62× on x64 with AVX2; the prices
+  and `Float32` gain everywhere. Read after `VECTORIZED_BROADCASTS`; `test/setup.jl` turns it on, so that every machine
+  tests the vectorized path.
 
 ## Outputs
 
@@ -107,6 +112,8 @@ Setup: `using FinancialToolbox, Test, Zygote`; `K = 5 .+ 10 .* rand(Float32, 100
 | `Broadcast.broadcasted(blsprice, 10f0, [K; -1f0], 0.02f0, 2f0, [σ; 0.2f0], 0.01f0).f.vectorized` | `false` (an invalid element: the scalar function, its error at `copy`) |
 | `Base.return_types((s, k, v) -> Broadcast.broadcasted(blsimpv, s, k, 0.02f0, 2f0, v, 0.01f0), (Float32, Vector{Float32}, Vector{Float32}))` | one concrete `Broadcasted` (Enzyme needs it) |
 | `FinancialToolbox.VECTORIZED_BROADCASTS[] = false; Broadcast.broadcasted(blsprice, 10f0, K, 0.02f0, 2f0, σ, 0.01f0).f.vectorized` | `false`; set it back to `true` |
+| `FinancialToolbox.VECTORIZED_FLOAT64_SOLVER[]` | `Sys.ARCH !== :aarch64` (D-014) |
+| `FinancialToolbox.VECTORIZED_FLOAT64_SOLVER[] = false; Broadcast.broadcasted(blsimpv, 10.0, Float64.(K), 0.02, 2.0, blsprice.(10.0, Float64.(K), 0.02, 2.0, Float64.(σ), 0.01), 0.01).f.vectorized` | `false`, and `true` in `Float32`; set it back to its default |
 | `Broadcast.broadcasted(blsprice, 10f0, K, 0.02f0, 2f0, σ, 0.01f0, K .>= 10f0).args[end]` | a `Vector{Bool}` |
 | `Broadcast.broadcasted(blsprice, 10f0, K, 0.02f0, [2f0, 3f0]', σ, 0.01f0).f` | `blsprice` (a grid: the scalar functions) |
 | `blsimpv.(10f0, K, 0.02f0, 2f0, blsprice.(10f0, K, 0.02f0, 2f0, σ, 0.01f0), 0.01f0) ≈ σ` | `true` (rtol 1e-4) |

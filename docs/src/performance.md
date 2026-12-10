@@ -121,8 +121,11 @@ element by element; one fused into another broadcast, such as `blsimpv.(S0, K, r
 first and keeps these rules.
 
 On processors whose vectors hold two `Float64` values (128 bits, such as ARM), the vectorized `Float64` implied
-volatility is slower than the scalar functions: 1.6× on a Neoverse N2. `FinancialToolbox.VECTORIZED_BROADCASTS[] = false`
-switches the vectorized path off for every broadcast; values and gradients are then those of the scalar functions.
+volatility is slower than the scalar functions: 1.6× on a Neoverse N2, 1.1× on Apple Silicon, while the prices and the
+`Float32` implied volatility are still faster there. So on arm64 `blsimpv` and `blkimpv` broadcasts computed in
+`Float64` take the scalar functions; `FinancialToolbox.VECTORIZED_FLOAT64_SOLVER[] = true` gives them the vectorized
+path. `FinancialToolbox.VECTORIZED_BROADCASTS[] = false` switches the vectorized path off for every broadcast; values
+and gradients are then those of the scalar functions.
 
 A broader suite, covering `blsprice`, `blsvega` and `blsimpv` in `Float64` and `Float32`, with DualNumbers and with
 the gradients of Zygote and Mooncake, is in

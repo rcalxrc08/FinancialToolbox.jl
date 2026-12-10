@@ -194,6 +194,25 @@ _Architecture decisions, oldest first. Append; a reversed decision gets a new en
   the vectorized path on narrow vectors is decided from measurements on each kind of processor.
 - **Status:** active
 
+## D-014 (2026-12-10) `Float64` implied volatilities take the scalar path on arm64
+
+- **Decision:** a broadcast of `blsimpv` or `blkimpv` whose inputs promote to `Float64` takes the scalar path on arm64
+  (`FinancialToolbox.VECTORIZED_FLOAT64_SOLVER`, a `Ref{Bool}`, `Sys.ARCH !== :aarch64` by default, read in
+  `use_branch_free` after `VECTORIZED_BROADCASTS`). `Float32` implied volatilities and the prices keep the vectorized
+  path everywhere.
+- **Why:** measured first (user's choice), on the CI runners of PR #97 (2026-12-10), a smile of 1000 options and a strip
+  of 1000 strikes, the vectorized path over the scalar one in the same job (D-013): `blsimpv` in `Float64` 0.62 on an
+  AMD EPYC 7763 (AVX2, 4 lanes), 1.62 on a Neoverse N2 (128-bit NEON, 2 lanes), 1.12 on Apple Silicon; its Zygote and
+  Mooncake gradients 0.58-0.59, 1.47-1.48, 0.95-1.03. In `Float32` `blsimpv` 0.22, 0.54, 0.37; `blsprice` in `Float64`
+  0.36, 0.65, 0.52, its gradients 0.34-0.73. The solver evaluates both sides of every branch of Let's Be Rational,
+  about 3× the work of the scalar one, which 2 lanes do not repay; the prices have no such branches.
+- **Consequences:** the gate is known from the types and the architecture: no cost per element. x86 processors without
+  AVX (2 `Float64` lanes) would need the same gate but are not detected; an arm64 processor whose vectors LLVM makes
+  wider (SVE) is gated too, until measured. The tests force the vectorized path (`test/setup.jl`), so that arm64
+  machines test it too, and test the gate by setting the switch. On arm64 runners the benchmark comment shows the
+  `Float64` smile at about 1.0 over the scalar path.
+- **Status:** active
+
 
 ## Search visibility (2026-12-02)
 

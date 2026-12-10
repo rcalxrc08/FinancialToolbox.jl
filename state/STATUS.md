@@ -30,7 +30,11 @@ Mooncake gradients 1.54 and 1.31, so `Float64` needs a gate on narrow vectors be
 AVX-512) 0.13 and 0.31, gradients 0.31-0.33. #98: move the benchmarks off BenchmarkCI (Julia ≥ 1.12, ARM). Measuring
 before the gate (user's choice): `FinancialToolbox.VECTORIZED_BROADCASTS` switches the vectorized path off, the
 1000-option benchmarks have `"<input>, scalar path"` twins, a macOS arm64 runner joins, and the comment shows the
-vectorized over the scalar path per runner; the gate follows from those numbers. #99: the rules of whole broadcasts
+vectorized over the scalar path per runner. Their first run (cf9a397): `Float64` `blsimpv` 0.62 on x64 (EPYC 7763,
+AVX2), 1.62 on arm64 (Neoverse N2), 1.12 on macOS arm64; `Float32` and the prices faster everywhere. So the gate
+(D-014): on arm64, `blsimpv`/`blkimpv` broadcasts in `Float64` take the scalar path
+(`FinancialToolbox.VECTORIZED_FLOAT64_SOLVER`, `Sys.ARCH !== :aarch64` by default); the next benchmark comment should
+show them at about 1.0 there. #99: the rules of whole broadcasts
 stored the values and all the partials (Mooncake gradient of the smile 7.44× the memory of master); they now keep the
 values only and compute the partials again in the pullback, in one vectorized pass (a `@generated` loop with a
 variable per sum, which Julia 1.10 vectorizes too; the Enzyme rules call it through a dynamic dispatch, since Enzyme's
@@ -46,7 +50,7 @@ every signature, `call_put_sign(::Bool)` checks it (D-011), merged d432f29, rele
 
 | Item | Branch | Issue | Next step |
 |:--|:--|:--|:--|
-| Vectorized broadcasts (D-012): stages 00 and 06, branch-free Let's Be Rational | `claude/compassionate-pascal-nj2lwh` | #94, #95, #96 | review (remaining tasks listed in the PR); read the vectorized over the scalar path per runner in the benchmark comment, then gate `Float64` where vectors hold 2 lanes (arm64 1.6× slower); then run `benchmark/gpu/branch_free.jl` on CUDA and oneAPI to decide on GPU arrays |
+| Vectorized broadcasts (D-012): stages 00 and 06, branch-free Let's Be Rational | `claude/compassionate-pascal-nj2lwh` | #94, #95, #96 | review (remaining tasks listed in the PR); check the benchmark comment after the `Float64` gate on arm64 (D-014) and #99 (memory of the rules of whole broadcasts); then run `benchmark/gpu/branch_free.jl` on CUDA and oneAPI to decide on GPU arrays |
 | Traced call/put flag (D-011) | `master` (d432f29), 0.8.3 | #93 | done; FinancialMonteCarlo #91 and FinancialCalibrator's closed forms under Reactant next |
 | `blsimpv` under Reactant: Let's Be Rational through `@lbr_branch`/`householder_iterations`, traced by the extension; derivatives by the implicit function theorem (D-010) | `master` (9696a80), released 0.8.2 | #92 (closed) | done; Enzyme forward mode on the traced solver waits on EnzymeAD/Reactant.jl#3853 |
 

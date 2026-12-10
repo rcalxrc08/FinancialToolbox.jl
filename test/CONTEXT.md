@@ -7,7 +7,7 @@ How the suite is organized, how to run a part of it, what CI runs.
 | Load | Why |
 |:--|:--|
 | `runtests.jl` | `TEST_FILES`: each file runs in a module of its own, from its directory, in a testset, with its time |
-| `setup.jl` | `REFERENCE`, `MATLAB`, `QUANTLIB_BARRIER`, `closed_form_greeks`, `DERIVATIVE_CASES`, `test_derivative_cases` |
+| `setup.jl` | `REFERENCE`, `MATLAB`, `QUANTLIB_BARRIER`, `closed_form_greeks`, `DERIVATIVE_CASES`, `test_derivative_cases`; `VECTORIZED_FLOAT64_SOLVER` on, so that arm64 tests the vectorized `Float64` solver too (D-014) |
 | `core/pricing.jl` | Matlab values, BigFloat/Float32/Float16, input validation |
 | `core/barrier.jl` | QuantLib 1.32 values, in-out parity, limits, validation |
 | `core/implied_volatility.jl` | round trips, accuracy grids in Float64 and Float32 against BigFloat |

@@ -70,13 +70,28 @@ paths on one machine. It is read once per broadcast, not per element.
 """
 const VECTORIZED_BROADCASTS = Ref(true)
 
+"""
+    FinancialToolbox.VECTORIZED_FLOAT64_SOLVER
+
+Whether broadcasts of `blsimpv` and `blkimpv` computed in `Float64` may take the vectorized path: a `Ref{Bool}`,
+`false` on arm64 (`Sys.ARCH === :aarch64`), `true` elsewhere. The vectorized solver of the implied volatility evaluates
+both sides of every branch of Let's Be Rational, which vectors of 2 `Float64` lanes (128-bit NEON) do not repay: on a
+smile of 1000 options it took 1.62× the time of the scalar path on a Neoverse N2 and 1.12× on Apple Silicon, and 0.62×
+on an AMD EPYC with AVX2 (D-014). In `Float32` (4 lanes) and for the prices it is faster on every processor measured, so
+they keep the vectorized path. Set it to `true` to time the vectorized solver in `Float64` on such a machine. It is read
+once per broadcast, after `VECTORIZED_BROADCASTS`.
+"""
+const VECTORIZED_FLOAT64_SOLVER = Ref(Sys.ARCH !== :aarch64)
+
 # Whether a broadcast takes the branch-free element function: a one-dimensional broadcast on the CPU
 # (DefaultArrayStyle{1}) of the numbers above, every array (or nested broadcast) with the axes of the broadcast, every
-# element valid (one vectorized pass), and VECTORIZED_BROADCASTS on. Only such a loop vectorizes: over a grid (two
-# dimensions, or arguments broadcast along different dimensions) the loop stays scalar, where the branch-free functions
-# cost 3× the scalar ones, and so does a broadcast of numbers only. Not differentiable: a Bool of the values.
+# element valid (one vectorized pass), VECTORIZED_BROADCASTS on and, for an implied volatility in Float64,
+# VECTORIZED_FLOAT64_SOLVER on. Only such a loop vectorizes: over a grid (two dimensions, or arguments broadcast along
+# different dimensions) the loop stays scalar, where the branch-free functions cost 3× the scalar ones, and so does a
+# broadcast of numbers only. Not differentiable: a Bool of the values.
 function use_branch_free(style, valid::F, args) where {F}
     branch_free_types(style, args) && VECTORIZED_BROADCASTS[] || return false
+    VECTORIZED_FLOAT64_SOLVER[] || !float64_solver(valid, args) || return false
     bc = Broadcast.instantiate(Broadcast.broadcasted(style, valid, args...))
     return all(x -> same_axes(bc, x), args) && all_valid(bc)
 end
@@ -85,6 +100,14 @@ ChainRulesCore.@non_differentiable use_branch_free(::Any, ::Any, ::Any)
 @inline branch_free_types(style, args) = style isa Broadcast.DefaultArrayStyle{1} && all(branch_free_argument, args)
 same_axes(bc, x::Union{AbstractArray, Broadcast.Broadcasted}) = axes(x) == axes(bc)
 same_axes(bc, x) = true
+# Whether a broadcast solves for implied volatilities in Float64: the type its inputs promote to (not the flag, xtol or
+# n_iter_max), integers alone included (they promote to Float64 in the formulas); known from the types
+element_type(bc::Broadcast.Broadcasted) = Broadcast.combine_eltypes(bc.f, bc.args)
+element_type(x) = eltype(x)
+@inline inputs_in_float64(args, ::Val{N}) where {N} = float(promote_type(map(element_type, ntuple(i -> args[i], Val(min(N, length(args)))))...)) === Float64
+@inline float64_solver(::typeof(blsimpv_valid), args) = inputs_in_float64(args, Val(6))
+@inline float64_solver(::typeof(blkimpv_valid), args) = inputs_in_float64(args, Val(5))
+@inline float64_solver(_, args) = false
 
 # Whether every element of a one-dimensional broadcast of Bools is true, in one vectorized pass that does not allocate:
 # by linear indices on arrays (a mapreduce over a Broadcasted does not vectorize: 15-19 ns an option instead of 2-5 on the

@@ -235,6 +235,32 @@ end
     @test element_function(blsimpv, S0, K, r, M, P, d) === FT.blsimpv_branch_free
 end
 
+# VECTORIZED_FLOAT64_SOLVER off, the default on arm64 (D-014): the implied volatilities computed in Float64 take the
+# scalar path; those in Float32 (a Float64 tolerance included: not an input) and the prices the vectorized one
+@testset "Float64 implied volatilities on 2-lane vectors" begin
+    K = 5 .+ 10 .* rand(n)
+    σ = 0.1 .+ 0.5 .* rand(n)
+    S0, r, M, d = 10.0, 0.02, 2.0, 0.01
+    P = blsprice.(S0, K, r, M, σ, d)
+    PB = blkprice.(S0, K, r, M, σ)
+    K32, P32 = Float32.(K), Float32.(P)
+    @test FT.VECTORIZED_FLOAT64_SOLVER[]
+    FT.VECTORIZED_FLOAT64_SOLVER[] = false
+    try
+        @test element_function(blsimpv, S0, K, r, M, P, d) === blsimpv
+        @test element_function(blkimpv, S0, K, r, M, PB) === blkimpv
+        @test Broadcast.broadcasted(FT.broadcast_value_and_partials, blsimpv, S0, K, r, M, P, d).f === FT.broadcast_value_and_partials
+        @test element_function(blsimpv, 10.0f0, K32, 0.02, 2.0f0, P32, 0.01f0) === blsimpv
+        @test element_function(blsimpv, 10.0f0, K32, 0.02f0, 2.0f0, P32, 0.01f0) === FT.blsimpv_branch_free
+        @test element_function(blsimpv, 10.0f0, K32, 0.02f0, 2.0f0, P32, 0.01f0, true, 1e-6) === FT.blsimpv_branch_free
+        @test element_function(blsprice, S0, K, r, M, σ, d) === FT.blsprice_branch_free
+        @test blsimpv.(S0, K, r, M, P, d) == [blsimpv(S0, k, r, M, p, d) for (k, p) in zip(K, P)]
+    finally
+        FT.VECTORIZED_FLOAT64_SOLVER[] = true
+    end
+    @test element_function(blsimpv, S0, K, r, M, P, d) === FT.blsimpv_branch_free
+end
+
 # The rules of whole broadcasts (stage 06, #99): the forward pass computes the values only, the pullback the partials at
 # the values again, in one pass, and frule the values and the tangents in one pass. Against the scalar partials of
 # stage 05, on both paths: vectorized, and scalar for an argument broadcast along the vector (an array of length 1,
