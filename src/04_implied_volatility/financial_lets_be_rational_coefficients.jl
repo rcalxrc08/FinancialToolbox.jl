@@ -1,5 +1,11 @@
 # Coefficients Aₙ(e) = (2n-1)!!·Pₙ(e) of the asymptotic expansion of the scaled normalised Black function in Region I,
 # with Pₙ integer polynomials in e (exact; the expansion of Jäckel's 2024 reference implementation). horner (BranchFreeMath) uses muladd.
+# Generated from their closed form, Pₙ(e) = (-1)ⁿ·2·Σₖ₌₀ⁿ binomial(2n+1, 2k+1)·eᵏ (the odd part of (1+√e)²ⁿ⁺¹, over √e),
+# by this loop, whose output is the lines below (A₀ = 2 apart); raise 16 for more terms (Int64 holds them up to n = 16):
+#     for n = 1:16
+#         m = prod(2n-1:-2:1; init = 1)
+#         println("@inline asymptotic_coefficient_$n(e) = ", m == 1 ? "" : "$m * ", "horner(e, ", Tuple((-1)^n * 2 * binomial(2n + 1, 2k + 1) for k = 0:n), ")")
+#     end
 @inline asymptotic_coefficient_0(e) = 2
 @inline asymptotic_coefficient_1(e) = horner(e, (-6, -2))
 @inline asymptotic_coefficient_2(e) = 3 * horner(e, (10, 20, 2))

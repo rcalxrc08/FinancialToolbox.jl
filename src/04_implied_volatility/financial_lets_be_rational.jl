@@ -29,7 +29,12 @@ typed_literal(_, c) = c
 # inlined at every degree)
 @inline rational_function(x, p, q) = horner(x, map(c -> typed_literal(x, c), p)) / horner(x, map(c -> typed_literal(x, c), q))
 # Coefficients (numerators, denominators) of the Remez-optimised rational functions, named so that the branch-free
-# solver of financial_lets_be_rational_branch_free.jl uses the same ones
+# solver of financial_lets_be_rational_branch_free.jl uses the same ones. Jäckel generated them by Remez optimisation;
+# they are transcribed, in ascending powers for horner, from the reference implementation above (revision 1520), and
+# that is the way to generate them again: copy them from its functions of the same purpose (the inverse normal cdf,
+# Y'(h), 1 - erfcx, b_l/b_max and b_u/b_max). A refit with Remez.jl (ratfn_minimax, as src/00_branch_free_math/fit.jl
+# does for BranchFreeMath) on the intervals given below, at the degrees of the tuples, in relative error, can check them,
+# but reproduces them only with Jäckel's own interval ends and error weights.
 # inverse normal cdf of low probabilities, r = √(-ln p) below 2.05, 3.41, 6.7, 12.9 and above
 const INVERSE_NORM_CDF_LOW_A = ((3.691562302945566191, 4.7170590600740689449E1, 6.5451292110261454609E1, -7.4594687726045926821E1, -8.3383894003636969722E1, -1.3054072340494093704E1), (1, 2.0837211328697753726E1, 7.1813812182579255459E1, 5.9270122556046077717E1, 9.2216887978737432303, 1.8295174852053530579E-4))
 const INVERSE_NORM_CDF_LOW_B = ((3.2340179116317970288, 1.449177828689122096E1, 6.8397370256591532878E-1, -1.81254427791789183E1, -1.005916339568646151E1, -1.2013147879435525574E0), (1, 8.8820931773304337525, 1.4656370665176799712E1, 7.1369811056109768745, 8.4884892199149255469E-1, 1.0957576098829595323E-5))
