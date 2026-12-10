@@ -374,7 +374,8 @@ function values_and_tangents(vp::V, lanes::NTuple{W, Any}, args) where {V, W}
         @inbounds @simd for i in eachindex(values)
             result = vp(map(x -> linear_element(x, i), args)...)
             values[i] = first(result)
-            foreach((t, dxs) -> (t[i] = tangent_sum(result, map(dx -> linear_element(dx, i), dxs)...)), tangents, lanes)
+            # @inbounds again: a closure is a function of its own, out of the reach of the loop's
+            foreach((t, dxs) -> (@inbounds t[i] = tangent_sum(result, map(dx -> linear_element(dx, i), dxs)...)), tangents, lanes)
         end
         return values, tangents
     end

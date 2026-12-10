@@ -39,15 +39,21 @@ else
     end
     # The single passes of the rules of whole broadcasts (#99): loads of vectors, 4 lanes or more in Float32 (a scalar
     # loop can load two adjacent Float32 arguments as one vector; Julia 1.10 loads the elements of the 7 arrays of the
-    # forward pass as one interleaved vector)
+    # forward pass as one interleaved vector on AVX-512), and no bounds check: one left in the loop (a write inside a
+    # closure, out of the reach of the loop's @inbounds) kept it scalar on the AVX2 runners of CI with Julia 1.10, while
+    # AVX-512 vectorized it all the same
     @testset "Rules of whole broadcasts" begin
         vector_load(T) = T == Float32 ? r"load <([4-9]|\d{2,}) x float>" : r"load <([2-9]|\d{2,}) x double>"
         for T in (Float32, Float64), f in (FT.blsprice_branch_free, FT.blsimpv_branch_free)
             args = (T, Vector{T}, T, T, Vector{T}, T)
             inputs = (Nothing, Vector{T}, Nothing, Nothing, Vector{T}, Nothing)
-            @test occursin(vector_load(T), llvm_code(FT.cotangents_in_one_pass!, (Tuple{inputs...}, Val{false}, typeof(FT.partials_branch_free(f)), Vector{T}, Vector{T}, Tuple{args...})))
+            backward = llvm_code(FT.cotangents_in_one_pass!, (Tuple{inputs...}, Val{false}, typeof(FT.partials_branch_free(f)), Vector{T}, Vector{T}, Tuple{args...}))
             lanes = Tuple{Tuple{Bool, Vector{T}, Bool, Bool, Vector{T}, Bool}}
-            @test occursin(vector_load(T), llvm_code(FT.values_and_tangents, (typeof(FT.value_and_partials_branch_free(f)), lanes, Tuple{args...})))
+            forward = llvm_code(FT.values_and_tangents, (typeof(FT.value_and_partials_branch_free(f)), lanes, Tuple{args...}))
+            for ir in (backward, forward)
+                @test occursin(vector_load(T), ir)
+                @test !occursin("bounds_error", ir)
+            end
         end
     end
 end

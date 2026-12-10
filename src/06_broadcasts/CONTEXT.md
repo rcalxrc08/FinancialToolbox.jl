@@ -64,8 +64,9 @@ unchanged.
   numbers (`accumulate_cotangents!`; its loop, `cotangents_in_one_pass!`, is `@generated` with a variable per sum: a
   tuple of sums carried by the loop kept it scalar on Julia 1.10, and so did a sum per array argument or the other
   branch in the same function on 1.13); forward mode writes the values and the tangents in one pass
-  (`broadcast_values_and_tangents`). The partials are those of the path the broadcast took: branch-free when
-  vectorized, otherwise the scalar ones of stage 05 (`broadcast_partials`). With an argument of length 1 broadcast along
+  (`broadcast_values_and_tangents`; the closure that writes each tangent has an `@inbounds` of its own, out of the reach
+  of the loop's: the bounds check left there kept the loop scalar on Julia 1.10, 4-9× slower). The partials are those of
+  the path the broadcast took: branch-free when vectorized, otherwise the scalar ones of stage 05 (`broadcast_partials`). With an argument of length 1 broadcast along
   the vector, or empty arrays, the partials are an array, summed for that argument. The pullback reads the values and the
   arguments: Mooncake restores what the function changed in place before it runs; the Enzyme tape copies the values when
   they are returned and the arrays Enzyme reports overwritten (`overwritten(config)`). The Enzyme rules call the single
@@ -95,7 +96,8 @@ Faster broadcasts of the four functions and of their gradients (Zygote, Enzyme, 
 scalar calls. Checked by `test/core/broadcasts.jl`
 (which path, values against the scalar calls, errors, borderline elements, the wide-grid accuracy of the implied
 volatility, allocations, the values and partials against the scalar ones, the scalar paths), `test/core/vectorization.jl`
-(vectors in the LLVM code, without coverage or forced bounds checks, the single passes of the rules included),
+(vectors in the LLVM code, without coverage or forced bounds checks, the single passes of the rules included, which
+keep no bounds check),
 `test/ad/enzyme.jl` and `test/ad/mooncake.jl` (the rules found, a nested broadcast, the implied volatilities fed to
 another broadcast, chained and fused, a grid, an argument of length 1, the values changed in place and an argument
 overwritten before the pullback), the rules of whole broadcasts against the scalar partials and their memory
