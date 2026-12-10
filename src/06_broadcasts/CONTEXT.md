@@ -59,8 +59,9 @@ unchanged.
   an invalid element,
   whose rules (`rrule`/`frule` here, `@from_chainrules` per arity for Mooncake, `forward`/`augmented_primal`/`reverse`
   in the Enzyme extension) compute the values and the partials in one vectorized pass and multiply the partials by the
-  (co)tangents, reduced over the broadcast dimensions; a broadcast with another one as an argument (`f.(2 .* σ)`) or
-  written in place (`out .= f.(…)`) is differentiated element by element, with the rules above. A new function with a vectorized
+  (co)tangents, reduced over the broadcast dimensions; a broadcast with another one as an argument (`f.(2 .* σ)`, through
+  Base's `materialize` of the broadcast with `Nothing` axes, which Enzyme rewrites into its own loop) or written in place
+  (`out .= f.(…)`) is differentiated element by element, with the rules above. A new function with a vectorized
   broadcast gets its value-and-partials element function here.
 - Gradients: `benchmark/simd/gradients.jl` times Zygote, Enzyme and Mooncake on the broadcast as it is, element by
   element and on the scalar broadcast in one process (`references/performance.md`); a change to the rules is checked

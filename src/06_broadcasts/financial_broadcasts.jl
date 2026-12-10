@@ -202,9 +202,11 @@ const PlainArgument = Union{BranchFreeNumber, Array{<:BranchFreeNumber}}
 # One call, whatever the choice: the branch on it inside a function with rules, which Enzyme never differentiates (a
 # branch here, a rule on one side and a loop on the other, failed with Enzyme), the arguments, constant and active
 # arrays together, never in a broadcast passed by reference (@inline; Enzyme asked for runtime activity there)
-@inline function Broadcast.materialize(bc::ElementFunctionBroadcast)
+# A nested broadcast as an argument: element by element, through Base's materialize of the broadcast with Nothing axes,
+# which Enzyme rewrites into its own loop (copy(bc) here asked for runtime activity)
+@inline function Broadcast.materialize(bc::Broadcast.Broadcasted{Style, <:Tuple, <:ElementFunction}) where {Style <: Broadcast.DefaultArrayStyle{1}}
     bc.args isa Tuple{Vararg{PlainArgument}} && return branch_free_broadcast(bc.f, bc.args...)
-    return copy(bc)
+    return Broadcast.materialize(Broadcast.Broadcasted{Style}(bc.f, bc.args))
 end
 branch_free_broadcast(f::F, args::Vararg{Any, N}) where {F, N} = copy(Broadcast.instantiate(Broadcast.broadcasted(Broadcast.combine_styles(args...), f, args...)))
 # the broadcast of the function an ElementFunction chose; its rules are those below, whose values and partials
