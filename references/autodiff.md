@@ -23,8 +23,14 @@ _What each backend needs and why._ (Layer 3 reference.)
 - Mooncake: `@from_chainrules` for the closed-form rules; the checks are `@zero_adjoint` (Mooncake does not read
   `@non_differentiable`).
 - Enzyme: `forward`/`augmented_primal`/`reverse` rules for `blimpv`; the checks are found inactive by Enzyme itself.
-- Vectorized broadcasts (stage 06, D-012): dual numbers, tracked arrays, traced arrays and GPU arrays never reach them
-  (the scalar broadcast). Gradients vectorize too, through rules of whole broadcasts that compute the values and the
+- Vectorized broadcasts (stage 06, D-012): tracked arrays, traced arrays, GPU arrays and nested duals never reach them
+  (the scalar broadcast). ForwardDiff's duals of `Float32`/`Float64` of one tag and one chunk, as numbers and `Array`s
+  (also fused into the call, `p .* x`), do (#100): `other_broadcast`, the hook of stage 06 for the broadcasts of other
+  types, is overloaded by `FinancialToolboxForwardDiffExt`, which checks the values as for plain numbers, computes the
+  values and the partials with respect to the inputs in one vectorized pass (`value_and_partials_branch_free`, a tuple
+  per element) and then the duals, Σₖ ∂ₖ partials(xₖ) unrolled over the dual inputs; an invalid element takes the
+  scalar broadcast of the duals, materialized (one type whatever the values). One pass with the partials of the duals
+  as lanes (`broadcast_values_and_tangents`) did not vectorize with a chunk of 12. Gradients vectorize too, through rules of whole broadcasts that compute the values and the
   partials in one vectorized pass (the value-and-partials element functions, `value_and_partials` with the branch-free
   functions): Zygote through the broadcast `rrule`s of stage 05, whose `broadcast_value_and_partials.(f, args...)` takes
   them; Enzyme and Mooncake through `branch_free_broadcast`, the `materialize` of a vectorized one-dimensional broadcast

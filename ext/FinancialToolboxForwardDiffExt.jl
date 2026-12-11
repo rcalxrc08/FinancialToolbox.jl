@@ -1,8 +1,9 @@
 module FinancialToolboxForwardDiffExt
 
 using ForwardDiff
-using FinancialToolbox: blimpv, blprice_diff_impl, blvega_impl
-import FinancialToolbox: blimpv_impl
+using ForwardDiff: Dual, value, partials
+using FinancialToolbox: blimpv, blprice_diff_impl, blvega_impl, use_branch_free, value_and_partials_branch_free, n_inputs, BranchFreeNumber, plain_argument
+import FinancialToolbox: blimpv_impl, other_broadcast
 
 value_fwd_diff(x::ForwardDiff.Dual) = x.value
 value_fwd_diff(x) = x
@@ -15,6 +16,81 @@ function blimpv_impl(::Type{<:ForwardDiff.Dual}, S0, K, T, price_d, FlagIsCall, 
     σ = blimpv(S0_r, K_r, T_r, p_r, FlagIsCall, xtol, n_iter_max)
     der_ = blprice_diff_impl(S0, K, T, σ, price_d, FlagIsCall) / blvega_impl(S0_r, K_r, T_r, σ)
     return σ + der_
+end
+
+# Vectorized broadcasts of dual numbers (#100): a one-dimensional broadcast of blsprice, blkprice, blsimpv or blkimpv
+# over numbers and Arrays of Float32/Float64 duals of one tag and one chunk, plain numbers and arrays mixed in, computes
+# the values and the partials with the branch-free element functions in one vectorized pass, as the forward rules of
+# whole broadcasts do (broadcast_values_and_tangents): the N partials of the duals are its N lanes. The values are
+# checked as for plain numbers: with an invalid element, the broadcast of the scalar function on the duals, materialized
+# too (one type whatever the values, an Array). Nested duals (a dual of duals: V is not Float32/Float64), several tags or
+# chunks, other arrays: the lazy broadcast of the scalar function, as before (known from the types).
+const PlainFloat = Union{Float32, Float64}
+
+# The tag and the chunk of such a broadcast's duals, nothing for other arguments: known from their types, a constant
+@generated function dual_signature(args::Tuple)
+    tags, chunks, ok = Set{Any}(), Set{Int}(), true
+    for A in args.parameters
+        E = A <: Array ? eltype(A) : A <: AbstractArray ? Nothing : A
+        if E <: Dual
+            if isconcretetype(E) && E.parameters[2] <: PlainFloat
+                push!(tags, E.parameters[1])
+                push!(chunks, E.parameters[3])
+            else
+                ok = false
+            end
+        elseif !(E <: BranchFreeNumber)
+            ok = false
+        end
+    end
+    ok && length(tags) == 1 && length(chunks) == 1 || return nothing
+    return :(($(only(tags)), Val($(only(chunks)))))
+end
+
+# A broadcast fused into the call (`blsimpv.(S0, K, r, T, p .* x, d, K .>= S0)`) of duals or of the numbers above,
+# evaluated first into an Array (flags as an Array of Bool); other nested broadcasts are left as they are (the eltype is
+# inferred: the choice is known at compile time)
+function materialized(bc::Broadcast.Broadcasted)
+    Broadcast.combine_eltypes(bc.f, bc.args) <: Union{Dual, BranchFreeNumber} || return bc
+    return plain_argument(copy(Broadcast.instantiate(bc)))
+end
+materialized(x) = x
+
+# the values of an argument
+values_of(x::Dual) = value(x)
+values_of(x::Array{<:Dual}) = value.(x)
+values_of(x) = x
+# the partials of the i-th element of a dual argument
+@inline partials_at(x::Dual, i) = partials(x)
+@inline partials_at(x::Array{<:Dual}, i) = partials(@inbounds x[i])
+# Σₖ ∂ₖ partials(xₖ) over the dual inputs, unrolled (a sum over all the inputs, with nothing for the plain ones, was not
+# inferred: 750 μs for 1000 elements with a chunk of 12)
+@generated function dual_partials(result, inputs::I, i) where {I <: Tuple}
+    terms = [:(result[$(k+1)] * partials_at(inputs[$k], i)) for k = 1:fieldcount(I) if fieldtype(I, k) <: Union{Dual, Array{<:Dual}}]
+    return foldl((a, b) -> :($a + $b), terms)
+end
+
+function other_broadcast(style::Broadcast.DefaultArrayStyle{1}, f::F, f_branch_free::G, f_valid::H, args::Tuple) where {F, G, H}
+    args′ = map(materialized, args)
+    signature = dual_signature(args′)
+    signature === nothing && return Broadcast.broadcasted(style, f, args...)
+    values = map(values_of, args′)
+    use_branch_free(style, f_valid, values) || return Broadcast.materialize(Broadcast.broadcasted(style, f, args′...))
+    return dual_broadcast(signature..., f_branch_free, args′, values)
+end
+
+# Two passes: the values and the partials with respect to the inputs, vectorized (a tuple per element, as the
+# broadcast rules of stage 05), then the duals, Σₖ ∂ₖ partials(xₖ) over the dual inputs. One pass with the N partials as
+# lanes (broadcast_values_and_tangents) did not vectorize with a chunk of 12: 2× the scalar broadcast of the duals.
+function dual_broadcast(::Type{Tag}, ::Val{N}, f_branch_free::G, args, values) where {Tag, N, G}
+    inputs = ntuple(i -> args[i], Val(n_inputs(f_branch_free)))
+    results = Broadcast.broadcast(value_and_partials_branch_free(f_branch_free), values...)
+    duals = similar(results, Dual{Tag, typeof(first(first(results))), N})
+    @inbounds for i in eachindex(results)
+        result = results[i]
+        duals[i] = Dual{Tag}(first(result), dual_partials(result, inputs, i))
+    end
+    return duals
 end
 
 end

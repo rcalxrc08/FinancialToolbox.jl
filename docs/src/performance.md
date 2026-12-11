@@ -83,7 +83,8 @@ checks every element, then evaluates branch-free versions of the functions, whic
 `FinancialToolbox.BranchFreeMath`) and Let's Be Rational with one Householder step shared by every branch. Their results
 differ from those of the scalar calls by a few ulps. A broadcast with an invalid element (or one at the border of the
 domain, or NaN) falls back to the scalar functions and throws the same errors as before; so do the other number types,
-the AD numbers, GPU arrays and the broadcasts over a matrix or a grid (`K` against `T'`), whose loops do not vectorize.
+the AD numbers but ForwardDiff's (its dual numbers of `Float32` or `Float64` vectorize too), GPU arrays and the
+broadcasts over a matrix or a grid (`K` against `T'`), whose loops do not vectorize.
 The gain depends on the width of the vectors of the processor: largest in `Float32`, small in `Float64` for the implied
 volatility where LLVM uses 4 lanes. Time per option of a broadcast over 1000 strikes, with the scalar functions and as it is:
 

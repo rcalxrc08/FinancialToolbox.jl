@@ -315,7 +315,7 @@ pullback_bytes(pullback, Δ) = @allocated pullback(Δ)
     end
 end
 
-# Other number types, GPU arrays and dual numbers: the scalar broadcast
+# Other number types and GPU arrays: the scalar broadcast
 @testset "Scalar broadcasts" begin
     K = 5 .+ 10 .* rand(n)
     σ = 0.1 .+ 0.5 .* rand(n)
@@ -325,8 +325,50 @@ end
     @test element_function(blsprice, S0 + 0im, K, r, M, σ, d) === blsprice
     @test element_function(blsprice, S0, JLArray(K), r, M, JLArray(σ), d) === blsprice
     @test element_function(blsimpv, S0, (K[1], K[2]), r, M, 1.0, d) === blsimpv
-    # ForwardDiff: dual numbers, the scalar functions and their derivatives
-    @test ForwardDiff.gradient(s -> sum(blsprice.(s, K[1:3], r, M, σ[1:3], d)), fill(S0, 3)) ≈ blsdelta.(S0, K[1:3], r, M, σ[1:3], d)
-    P = blsprice.(S0, K, r, M, σ, d)
-    @test ForwardDiff.gradient(p -> sum(blsimpv.(S0, K[1:3], r, M, p, d)), P[1:3]) ≈ inv.(blsvega.(S0, K[1:3], r, M, σ[1:3], d))
+end
+
+# ForwardDiff (#100): Float32/Float64 duals of one tag and chunk, numbers and Arrays, take the branch-free element
+# functions, their values and partials in one vectorized pass (FinancialToolboxForwardDiffExt); against the scalar
+# broadcast of the duals (VECTORIZED_BROADCASTS off) within ulps. Nested duals: the scalar broadcast.
+@testset "Dual numbers" begin
+    ext = Base.get_extension(FinancialToolbox, :FinancialToolboxForwardDiffExt)
+    with_scalar_path(f) =
+        try
+            FT.VECTORIZED_BROADCASTS[] = false
+            f()
+        finally
+            FT.VECTORIZED_BROADCASTS[] = true
+        end
+    for T in (Float32, Float64)
+        K = T.(5 .+ 10 .* rand(n))
+        σ = T.(0.1 .+ 0.5 .* rand(n))
+        flags = rand(Bool, n)
+        S0, r, M, d = T(10), T(0.02), T(2), T(0.01)
+        P = blsprice.(S0, K, r, M, σ, d, flags)
+        PB = blkprice.(S0, K, r, M, σ, flags)
+        tol = T == Float32 ? 1e-4 : 1e-11
+        # x scales the spot (a number), the strikes and the fifth argument (arrays), shifts the rate (a number): a chunk of 4
+        x0 = T[1, 1, 0, 1]
+        for (f, args) in ((blsprice, (S0, K, r, M, σ, d, flags)), (blkprice, (S0, K, r, M, σ, flags)), (blsimpv, (S0, K, r, M, P, d, flags)), (blkimpv, (S0, K, r, M, PB, flags)))
+            g(x) = f.(args[1] * x[1], args[2] .* x[2], args[3] + x[3], args[4], args[5] .* x[4], args[6:end]...)
+            J = ForwardDiff.jacobian(g, x0)
+            J_scalar = with_scalar_path(() -> ForwardDiff.jacobian(g, x0))
+            @test eltype(J) == T
+            @test maximum(abs.(J .- J_scalar)) <= tol * maximum(abs, J_scalar)
+            @test g(x0) == f.(args...)
+            # the duals of one tag take the vectorized path, the values checked as plain numbers
+            duals = ForwardDiff.Dual{Nothing}.(args[5], one(T))
+            @test ext.dual_signature((args[1:4]..., duals, args[6:end]...)) == (Nothing, Val(1))
+            @test ext.dual_signature((args[1:4]..., ForwardDiff.Dual{Nothing}.(duals, one(T)), args[6:end]...)) === nothing
+        end
+        # fused into another broadcast, flags as a BitVector (a calibration loss)
+        bits, target = BitVector(flags), σ ./ 2
+        loss(p) = sum(abs2, blsimpv.(S0, K, r, M, p, d, bits) .- target)
+        @test ForwardDiff.gradient(loss, P) ≈ with_scalar_path(() -> ForwardDiff.gradient(loss, P)) rtol = 100 * eps(T)
+        # an invalid element: the scalar broadcast of the duals, with its error
+        @test_throws DomainError ForwardDiff.gradient(v -> sum(blsprice.(S0, K, r, M, v, d)), -σ)
+        # nested duals (a Hessian): the scalar broadcast
+        H = ForwardDiff.hessian(v -> sum(blsprice.(S0, K[1:3], r, M, v, d)), σ[1:3])
+        @test H ≈ with_scalar_path(() -> ForwardDiff.hessian(v -> sum(blsprice.(S0, K[1:3], r, M, v, d)), σ[1:3]))
+    end
 end

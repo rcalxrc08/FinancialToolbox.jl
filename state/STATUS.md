@@ -1,7 +1,7 @@
 # Status
 
 _What is in flight. Layer 4: volatile, rewritten freely; GitHub issues are the source of truth for tasks, this file is
-the index an agent reads first._ Updated: 2026-12-10
+the index an agent reads first._ Updated: 2026-12-11
 
 ## Current focus
 
@@ -62,6 +62,7 @@ every signature, `call_put_sign(::Bool)` checks it (D-011), merged d432f29, rele
 
 | Item | Branch | Issue | Next step |
 |:--|:--|:--|:--|
+| ForwardDiff's duals on the vectorized broadcasts (D-012 amended): `other_broadcast`, values and partials in one vectorized pass, then the duals | `forwarddiff-broadcasts` | #100 | PR. i7-8550U, gradient in the model parameters through FinancialClosedForms 0.1.3, 1000 strikes: Black–Scholes 147 → 26.8 μs (Float32), 171 → 52.2 μs (Float64); mixture of 3, 474 → 105 μs, 550 → 194 μs; 11 strikes 1.5-1.9×; `blsimpv` smile of 1000 in the prices, chunk 12: 51.8 → 35.3 ms. FinancialCalibrator's benchmark next |
 | Vectorized broadcasts (D-012): stages 00 and 06, branch-free Let's Be Rational | `claude/compassionate-pascal-nj2lwh` | #94, #95, #96 | review (remaining tasks listed in the PR); check the benchmark comment after the `Float64` gate on arm64 (D-014) and #99 (memory of the rules of whole broadcasts); then run `benchmark/gpu/branch_free.jl` on CUDA and oneAPI to decide on GPU arrays |
 | Traced call/put flag (D-011) | `master` (d432f29), 0.8.3 | #93 | done; FinancialMonteCarlo #91 and FinancialCalibrator's closed forms under Reactant next |
 | `blsimpv` under Reactant: Let's Be Rational through `@lbr_branch`/`householder_iterations`, traced by the extension; derivatives by the implicit function theorem (D-010) | `master` (9696a80), released 0.8.2 | #92 (closed) | done; Enzyme forward mode on the traced solver waits on EnzymeAD/Reactant.jl#3853 |
