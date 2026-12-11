@@ -5,6 +5,13 @@ the index an agent reads first._ Updated: 2026-12-11
 
 ## Current focus
 
+0.8.5 (2026-12-11): #101 (PR #102, Enzyme's batched reverse in one pass), #100 (PR #103, ForwardDiff's duals on the
+vectorized broadcasts), #94 (PR #104, D-015: `erfcx` of the scalar Let's Be Rational from `BranchFreeMath`, the
+JLArrays 0.5 suite on Julia 1.10, the complex Newton at the rounding floor; no comparison with an `Irrational` in kernel
+code, `references/gpu.md`). FinancialCalibrator's benchmark (99 DAX quotes) with FinancialClosedForms 0.1.4: Enzyme
+`vol_errors` Jacobian 3.60 → 1.75 ms (0.8.3: 1.43), ForwardDiff Jacobians 13-36% faster; follow-up
+rcalxrc08/FinancialCalibrator.jl#61 (its scalar-loop loss against the broadcast).
+
 Vectorized broadcasts (D-012, #94 #95 #96, merged 2026-12-10 by #97, aab5733, released in 0.8.4): a
 broadcast of `blsprice`, `blkprice`, `blsimpv` or `blkimpv` over Float32/Float64 CPU arrays checks every element in
 one pass, then evaluates branch-free element functions (stage 06) built on `BranchFreeMath` (stage 00: `exp`, `log`,
@@ -62,10 +69,7 @@ every signature, `call_put_sign(::Bool)` checks it (D-011), merged d432f29, rele
 
 | Item | Branch | Issue | Next step |
 |:--|:--|:--|:--|
-| `erfcx` of the scalar Let's Be Rational from `BranchFreeMath` (D-015): `blsimpv`/`blkimpv` compile in generic GPU kernels (JLArrays 0.5 / POCL) | `erfcx-pure-julia` | #94 | PR; supersedes CompatHelper's #79 (test compat JLArrays 0.5) |
-| ForwardDiff's duals on the vectorized broadcasts (D-012 amended): `other_broadcast`, values and partials in one vectorized pass, then the duals | `forwarddiff-broadcasts` | #100 | PR. i7-8550U, gradient in the model parameters through FinancialClosedForms 0.1.3, 1000 strikes: Black–Scholes 147 → 26.8 μs (Float32), 171 → 52.2 μs (Float64); mixture of 3, 474 → 105 μs, 550 → 194 μs; 11 strikes 1.5-1.9×; `blsimpv` smile of 1000 in the prices, chunk 12: 51.8 → 35.3 ms. FinancialCalibrator's benchmark next |
 | Vectorized broadcasts (D-012): stages 00 and 06, branch-free Let's Be Rational | `claude/compassionate-pascal-nj2lwh` | #94, #95, #96 | review (remaining tasks listed in the PR); check the benchmark comment after the `Float64` gate on arm64 (D-014) and #99 (memory of the rules of whole broadcasts); then run `benchmark/gpu/branch_free.jl` on CUDA and oneAPI to decide on GPU arrays |
-| Enzyme batched reverse: the rule of `branch_free_broadcast` handled the lanes one by one, each pass computing the partials again behind its own dynamic dispatch; now one pass for all the lanes (`accumulate_lane_cotangents!`, D-012) | `reverse-lanes-one-pass` | #101 | PR; FinancialCalibrator's `vol_errors` Jacobian with Enzyme (1.43 ms on 0.8.3, 1.80 on 0.8.4, 3.52 with FinancialClosedForms 0.1.3) measured again on the branch; then #100 (ForwardDiff) and #94 (`erfcx` in the scalar solver) for 0.8.5 |
 | Traced call/put flag (D-011) | `master` (d432f29), 0.8.3 | #93 | done; FinancialMonteCarlo #91 and FinancialCalibrator's closed forms under Reactant next |
 | `blsimpv` under Reactant: Let's Be Rational through `@lbr_branch`/`householder_iterations`, traced by the extension; derivatives by the implicit function theorem (D-010) | `master` (9696a80), released 0.8.2 | #92 (closed) | done; Enzyme forward mode on the traced solver waits on EnzymeAD/Reactant.jl#3853 |
 
