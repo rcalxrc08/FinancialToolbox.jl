@@ -69,6 +69,7 @@ every signature, `call_put_sign(::Bool)` checks it (D-011), merged d432f29, rele
 
 | Item | Branch | Issue | Next step |
 |:--|:--|:--|:--|
+| Enzyme's batched forward mode: two passes for 2 or more lanes (values and partials, then the tangents) | `forward-lanes-two-passes` | #106 | PR; `blsimpv` over 99 options with 4 lanes 93-105 → 42 μs, `blsprice` over 1000 with 12 lanes 495-516 → 391-398 μs; FinancialCalibrator's Enzyme forward gradient 146 → 101 μs (Float64), 110 → 54 μs (Float32); release as 0.8.6 on the user's approval |
 | Vectorized broadcasts (D-012): stages 00 and 06, branch-free Let's Be Rational | `claude/compassionate-pascal-nj2lwh` | #94, #95, #96 | review (remaining tasks listed in the PR); check the benchmark comment after the `Float64` gate on arm64 (D-014) and #99 (memory of the rules of whole broadcasts); then run `benchmark/gpu/branch_free.jl` on CUDA and oneAPI to decide on GPU arrays |
 | Traced call/put flag (D-011) | `master` (d432f29), 0.8.3 | #93 | done; FinancialMonteCarlo #91 and FinancialCalibrator's closed forms under Reactant next |
 | `blsimpv` under Reactant: Let's Be Rational through `@lbr_branch`/`householder_iterations`, traced by the extension; derivatives by the implicit function theorem (D-010) | `master` (9696a80), released 0.8.2 | #92 (closed) | done; Enzyme forward mode on the traced solver waits on EnzymeAD/Reactant.jl#3853 |
