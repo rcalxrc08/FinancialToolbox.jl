@@ -167,8 +167,18 @@ _Architecture decisions, oldest first. Append; a reversed decision gets a new en
   It reads the values and the arguments after the rest of the function has run, so the Enzyme tape copies the returned
   values and the arguments Enzyme reports overwritten; Mooncake restores them itself. Enzyme compiles a rule and its
   callees with its own pipeline, where the loops did not vectorize (forward mode 7× slower): its rules call them through
-  a dynamic dispatch, compiled by Julia. The broadcast `rrule`s of stage 05
+  a dynamic dispatch, compiled by Julia. A batch of reverse passes (Enzyme's width, up to 16 in a
+  DifferentiationInterface Jacobian) is one pass for all its lanes, the partials of an element computed once
+  (`accumulate_lane_cotangents!`, 2026-12-11, #101): a pass and a dynamic dispatch per lane, each computing the partials
+  again, took a reverse Jacobian through FinancialClosedForms 0.1.3 2.1× the time. The broadcast `rrule`s of stage 05
   (Zygote, GPU arrays) still store the partials.
+- **Amended (2026-12-11, #100):** ForwardDiff's duals of `Float32`/`Float64` (one tag, one chunk; numbers, `Array`s and
+  broadcasts fused into the call) take the branch-free functions too: a broadcast of other types goes to
+  `other_broadcast`, which `FinancialToolboxForwardDiffExt` overloads; the values are checked as for plain numbers, then
+  the values and the partials with respect to the inputs are computed in one vectorized pass and the duals in a second.
+  ForwardDiff is FinancialCalibrator's default backend, and it gained nothing from #97 (the slowest backend downstream).
+  The result is an `Array` whatever the values (an invalid element: the scalar broadcast of the duals, materialized).
+  Nested duals stay on the scalar broadcast.
 - **Status:** active
 
 ## D-013 (2026-12-10) Benchmarks on x64 and arm64, one comment on the pull request

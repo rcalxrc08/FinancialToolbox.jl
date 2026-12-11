@@ -47,10 +47,12 @@ else
         for T in (Float32, Float64), f in (FT.blsprice_branch_free, FT.blsimpv_branch_free)
             args = (T, Vector{T}, T, T, Vector{T}, T)
             inputs = (Nothing, Vector{T}, Nothing, Nothing, Vector{T}, Nothing)
-            backward = llvm_code(FT.cotangents_in_one_pass!, (Tuple{inputs...}, Val{false}, typeof(FT.partials_branch_free(f)), Vector{T}, Vector{T}, Tuple{args...}))
+            backward = llvm_code(FT.cotangents_in_one_pass!, (Tuple{Tuple{inputs...}}, Val{false}, typeof(FT.partials_branch_free(f)), Tuple{Vector{T}}, Vector{T}, Tuple{args...}))
+            # a batch of 4 reverse passes (Enzyme's width) in the same single pass
+            backward4 = llvm_code(FT.cotangents_in_one_pass!, (NTuple{4, Tuple{inputs...}}, Val{true}, typeof(FT.partials_branch_free(f)), NTuple{4, Vector{T}}, Vector{T}, Tuple{args...}))
             lanes = Tuple{Tuple{Bool, Vector{T}, Bool, Bool, Vector{T}, Bool}}
             forward = llvm_code(FT.values_and_tangents, (typeof(FT.value_and_partials_branch_free(f)), lanes, Tuple{args...}))
-            for ir in (backward, forward)
+            for ir in (backward, backward4, forward)
                 @test occursin(vector_load(T), ir)
                 @test !occursin("bounds_error", ir)
             end
