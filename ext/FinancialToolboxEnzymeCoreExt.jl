@@ -1,6 +1,6 @@
 module FinancialToolboxEnzymeCoreExt
 
-using FinancialToolbox: use_branch_free, branch_free_broadcast, broadcast_values_and_tangents, accumulate_cotangents!, n_inputs, has_derivative, blimpv, blimpv_branch_free, blimpv_sensitivities, blprice_impl_branch_free, blprice_and_deltas, blprice_and_sensitivities, BranchFreeMath
+using FinancialToolbox: use_branch_free, branch_free_broadcast, broadcast_values_and_tangents, accumulate_lane_cotangents!, n_inputs, has_derivative, blimpv, blimpv_branch_free, blimpv_sensitivities, blprice_impl_branch_free, blprice_and_deltas, blprice_and_sensitivities, BranchFreeMath
 using EnzymeCore: Annotation, Const, Active, Duplicated, BatchDuplicated
 using EnzymeCore.EnzymeRules: EnzymeRules, FwdConfig, RevConfig, AugmentedReturn, needs_primal, needs_shadow, width, overwritten
 
@@ -156,11 +156,13 @@ function EnzymeRules.reverse(config::RevConfig, ::Const{typeof(branch_free_broad
     dys = W == 1 ? (shadow,) : shadow
     inputs = ntuple(i -> args[i], Val(n_inputs(f.val)))
     indices = ntuple(identity, Val(length(inputs)))
-    # per lane: the shadows of the differentiated arrays accumulate their cotangents; the sums are those of the numbers
-    sums = ntuple(Val(W)) do b
-        dxs = map((x, i) -> differentiated(x, i, f.val) && !(x isa Active) ? (W == 1 ? x.dval : x.dval[b]) : nothing, inputs, indices)
-        return natively(accumulate_cotangents!, dxs, Val(true), f.val, dys[b], values, argument_values)
+    # per lane, the shadows of the differentiated arrays accumulate their cotangents; the sums are those of the numbers.
+    # All the lanes in one pass, the partials computed once per element (one pass per lane, each computing them again
+    # and called through its own dynamic dispatch, took a reverse Jacobian of a smile of 11 options 2.1× the time, #101)
+    dxss = ntuple(Val(W)) do b
+        return map((x, i) -> differentiated(x, i, f.val) && !(x isa Active) ? (W == 1 ? x.dval : x.dval[b]) : nothing, inputs, indices)
     end
+    sums = natively(accumulate_lane_cotangents!, dxss, Val(true), f.val, dys, values, argument_values)
     adjoints = map(indices) do i
         x = inputs[i]
         x isa Active && differentiated(x, i, f.val) || return nothing

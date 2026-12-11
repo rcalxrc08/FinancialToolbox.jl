@@ -313,42 +313,67 @@ for the cotangent `Δ` of the values: `Δ` times the partials at the values, com
 of `dxs` is an array, written into it (added to it if `add` is `Val(true)`); for the others, a sum over the elements,
 returned in a tuple (zero for the arrays).
 """
-function accumulate_cotangents!(dxs, add::Val, e::ElementFunction, Δ, values, args)
-    e.vectorized && return accumulate_cotangents!(dxs, add, partials_branch_free(e.branch_free), Δ, values, args, Val(n_inputs(e)))
-    return accumulate_cotangents!(dxs, add, ScalarPartials(e.scalar), Δ, values, args, Val(n_inputs(e)))
+accumulate_cotangents!(dxs, add::Val, f, Δ, values, args) = only(accumulate_lane_cotangents!((dxs,), add, f, (Δ,), values, args))
+
+"""
+    accumulate_lane_cotangents!(dxss, add, f, Δs, values, args)
+
+`accumulate_cotangents!` for a batch of reverse passes (Enzyme's width): `Δs` a tuple of cotangents of the values, one
+per lane, `dxss` a tuple of the `dxs` of each lane. The partials are computed once per element, for all the lanes (one
+pass instead of one per lane, each computing them again). A tuple of the sums of each lane.
+"""
+function accumulate_lane_cotangents!(dxss, add::Val, e::ElementFunction, Δs, values, args)
+    e.vectorized && return accumulate_lane_cotangents!(dxss, add, partials_branch_free(e.branch_free), Δs, values, args, Val(n_inputs(e)))
+    return accumulate_lane_cotangents!(dxss, add, ScalarPartials(e.scalar), Δs, values, args, Val(n_inputs(e)))
 end
-accumulate_cotangents!(dxs, add::Val, f::BranchFreeElementFunction, Δ, values, args) = accumulate_cotangents!(dxs, add, partials_branch_free(f), Δ, values, args, Val(n_inputs(f)))
-@inline function weighted_partials(partials::P, Δ, values, args, i) where {P}
-    @inbounds Δi, value = Δ[i], values[i]
-    return map(p -> Δi * p, partials(value, map(x -> linear_element(x, i), args)...))
+accumulate_lane_cotangents!(dxss, add::Val, f::BranchFreeElementFunction, Δs, values, args) = accumulate_lane_cotangents!(dxss, add, partials_branch_free(f), Δs, values, args, Val(n_inputs(f)))
+@inline function partials_at(partials::P, values, args, i) where {P}
+    @inbounds value = values[i]
+    return partials(value, map(x -> linear_element(x, i), args)...)
 end
-# The single pass: a write per array argument, a sum per number (dxs[k] === nothing), one variable each (a tuple of
-# sums carried by the loop kept it scalar on Julia 1.10, and so did a sum per array argument, or the other branch of
-# accumulate_cotangents! in the same function, on 1.13); the first element apart, so that the sums start with the type
-# of the products.
-@generated function cotangents_in_one_pass!(dxs::D, add::Val, partials::P, Δ, values, args) where {D <: Tuple, P}
-    is_number = [fieldtype(D, k) === Nothing for k = 1:fieldcount(D)]
-    s = [Symbol(:s, k) for k in eachindex(is_number)]
-    first_element = [is_number[k] ? :($(s[k]) = w1[$k]) : :(write!(dxs[$k], w1[$k], 1, add)) for k in eachindex(is_number)]
-    element = [is_number[k] ? :($(s[k]) += w[$k]) : :(write!(dxs[$k], w[$k], i, add)) for k in eachindex(is_number)]
-    sums = [is_number[k] ? s[k] : :(zero(w1[$k])) for k in eachindex(is_number)]
+@inline function weighted(Δ, ps, i)
+    @inbounds Δi = Δ[i]
+    return map(p -> Δi * p, ps)
+end
+# The single pass: the partials of an element once, then for every lane a write per array argument and a sum per number
+# (dxs[k] === nothing), one variable each (a tuple of sums carried by the loop kept it scalar on Julia 1.10, and so did a
+# sum per array argument, or the other branch of accumulate_lane_cotangents! in the same function, on 1.13); the first
+# element apart, so that the sums start with the type of the products.
+@generated function cotangents_in_one_pass!(dxss::D, add::Val, partials::P, Δs::Tuple, values, args) where {D <: Tuple, P}
+    W = fieldcount(D)
+    is_number = [[fieldtype(fieldtype(D, b), k) === Nothing for k = 1:fieldcount(fieldtype(D, b))] for b = 1:W]
+    s = [[Symbol(:s_, b, :_, k) for k in eachindex(is_number[b])] for b = 1:W]
+    w1, w = [Symbol(:w1_, b) for b = 1:W], [Symbol(:w_, b) for b = 1:W]
+    first_element, element = Expr[], Expr[]
+    for b = 1:W
+        push!(first_element, :($(w1[b]) = weighted(Δs[$b], p1, 1)))
+        push!(element, :($(w[b]) = weighted(Δs[$b], p, i)))
+        for k in eachindex(is_number[b])
+            push!(first_element, is_number[b][k] ? :($(s[b][k]) = $(w1[b])[$k]) : :(write!(dxss[$b][$k], $(w1[b])[$k], 1, add)))
+            push!(element, is_number[b][k] ? :($(s[b][k]) += $(w[b])[$k]) : :(write!(dxss[$b][$k], $(w[b])[$k], i, add)))
+        end
+    end
+    sums = [Expr(:tuple, (is_number[b][k] ? s[b][k] : :(zero($(w1[b])[$k])) for k in eachindex(is_number[b]))...) for b = 1:W]
     return quote
-        w1 = weighted_partials(partials, Δ, values, args, 1)
+        p1 = partials_at(partials, values, args, 1)
         $(first_element...)
         @inbounds @simd for i = 2:length(values)
-            w = weighted_partials(partials, Δ, values, args, i)
+            p = partials_at(partials, values, args, i)
             $(element...)
         end
         return ($(sums...),)
     end
 end
-function accumulate_cotangents!(dxs, add::Val, partials::P, Δ, values, args, ::Val{N}) where {P, N}
-    single_pass(axes(values), (Δ, args...)) && return cotangents_in_one_pass!(dxs, add, partials, Δ, values, args)
-    weighted = Broadcast.broadcast((Δi, p) -> map(pk -> Δi * pk, p), Δ, Broadcast.broadcast(partials, values, args...))
-    return ntuple(Val(N)) do k
-        dx = dxs[k]
-        dx === nothing || write_reduced!(dx, reduce_to_argument(args[k], getindex.(weighted, k)), add)
-        return sum(getindex.(weighted, k))
+function accumulate_lane_cotangents!(dxss, add::Val, partials::P, Δs, values, args, ::Val{N}) where {P, N}
+    single_pass(axes(values), (Δs..., args...)) && return cotangents_in_one_pass!(dxss, add, partials, Δs, values, args)
+    ps = Broadcast.broadcast(partials, values, args...)
+    return map(dxss, Δs) do dxs, Δ
+        weighted = Broadcast.broadcast((Δi, p) -> map(pk -> Δi * pk, p), Δ, ps)
+        return ntuple(Val(N)) do k
+            dx = dxs[k]
+            dx === nothing || write_reduced!(dx, reduce_to_argument(args[k], getindex.(weighted, k)), add)
+            return sum(getindex.(weighted, k))
+        end
     end
 end
 write_reduced!(dx, g, ::Val{false}) = (dx .= g; nothing)
