@@ -313,7 +313,7 @@ for the cotangent `Δ` of the values: `Δ` times the partials at the values, com
 of `dxs` is an array, written into it (added to it if `add` is `Val(true)`); for the others, a sum over the elements,
 returned in a tuple (zero for the arrays).
 """
-accumulate_cotangents!(dxs, add::Val, f, Δ, values, args) = only(accumulate_lane_cotangents!((dxs,), add, f, (Δ,), values, args))
+accumulate_cotangents!(dxs, add::Val, f::F, Δ, values, args) where {F} = only(accumulate_lane_cotangents!((dxs,), add, f, (Δ,), values, args))
 
 """
     accumulate_lane_cotangents!(dxss, add, f, Δs, values, args)
