@@ -16,8 +16,8 @@ Symbolics = "0c5d862f-8b57-4792-8d23-62f2024744c7"
 TaylorSeries = "6aa5eb33-94cf-58f4-a9d0-e4b2c4fc25ea"
 Zygote = "e88e6eb3-aa80-5325-afca-941959d7151f"
 
-[sources]
-FinancialToolbox = {path = ".."}
+[sources.FinancialToolbox]
+path = ".."
 
 [compat]
 BenchmarkTools = "1"
@@ -25,7 +25,7 @@ Documenter = "1"
 Enzyme = "0.13"
 FinancialToolbox = "0.8"
 ForwardDiff = "0.10, 1"
-Latexify = "0.16"
+Latexify = "0.16, 0.17"
 Mooncake = "0.5"
 Plots = "1"
 ReverseDiff = "1"
