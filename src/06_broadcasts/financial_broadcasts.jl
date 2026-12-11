@@ -3,7 +3,8 @@
 # branch-free functions; when every element is well inside the domain it evaluates the branch-free element functions
 # below, which inline, never throw and vectorize. Otherwise (an element outside or at the border of the domain, NaN,
 # other number types, GPU arrays, AD numbers) it is the broadcast of the scalar function, whose errors are thrown as
-# before. The results differ from those of the scalar calls by a few ulps.
+# before. The results differ from those of the scalar calls by a few ulps. ForwardDiff's duals of Float32/Float64 take
+# the branch-free functions through other_broadcast, in FinancialToolboxForwardDiffExt (#100).
 
 ## Element functions: the scalar formulas with BranchFreeMath and the branch-free solver, no check
 
@@ -160,10 +161,15 @@ for (f, f_branch_free, f_valid) in ((:blsprice, :blsprice_branch_free, :blsprice
     @eval @inline function Broadcast.broadcasted(::typeof($f), arg1, arg2, args::Vararg{Any, N}) where {N}
         args′ = map(plain_argument, (arg1, arg2, args...))
         style = Broadcast.combine_styles(args′...)
-        branch_free_types(style, args′) || return Broadcast.broadcasted(style, $f, args′...)
+        branch_free_types(style, args′) || return other_broadcast(style, $f, $f_branch_free, $f_valid, args′)
         return Broadcast.instantiate(Broadcast.broadcasted(style, ElementFunction($f, $f_branch_free, use_branch_free(style, $f_valid, args′)), args′...))
     end
 end
+
+# A broadcast of other types: the broadcast of the scalar function. An extension may vectorize those of its numbers
+# (FinancialToolboxForwardDiffExt: the dual numbers of ForwardDiff, whose values and partials it computes with the
+# branch-free element functions, #100), given the branch-free function and its check.
+@inline other_broadcast(style, f::F, f_branch_free, f_valid, args) where {F} = Broadcast.broadcasted(style, f, args...)
 
 # The loops of a broadcast of an ElementFunction, each of a concrete function and the same type of result whatever the
 # choice: in place (copyto!, out .= f.(…), no allocation), allocating (materialize, below with the rules of whole

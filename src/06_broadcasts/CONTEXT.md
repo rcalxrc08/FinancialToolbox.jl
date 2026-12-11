@@ -8,7 +8,7 @@ unchanged.
 
 | Load | Why |
 |:--|:--|
-| `financial_broadcasts.jl` | the element functions (`blsprice_branch_free`, …), their checks (`blsprice_valid`, …, `clearly_positive`, `clearly_below`), `branch_free_argument`, `branch_free_types`, `use_branch_free`, `all_valid`, `plain_argument`, `ElementFunction` and the `copyto!`/`materialize`/`preprocess` of its broadcasts, the `Broadcast.broadcasted` methods; the rules of whole broadcasts: the value-and-partials element functions (`blsprice_value_and_partials_branch_free`, …) and the partials given the value (`blsprice_partials_branch_free`, …), `branch_free_broadcast` (the `materialize` of a vectorized broadcast), its single passes (`accumulate_cotangents!` and its loop `cotangents_in_one_pass!`, `broadcast_values_and_tangents` and its loop `values_and_tangents`) and its `rrule`/`frule` |
+| `financial_broadcasts.jl` | the element functions (`blsprice_branch_free`, …), their checks (`blsprice_valid`, …, `clearly_positive`, `clearly_below`), `branch_free_argument`, `branch_free_types`, `use_branch_free`, `all_valid`, `plain_argument`, `ElementFunction` and the `copyto!`/`materialize`/`preprocess` of its broadcasts, the `Broadcast.broadcasted` methods, `other_broadcast` (the hook for other number types); the rules of whole broadcasts: the value-and-partials element functions (`blsprice_value_and_partials_branch_free`, …) and the partials given the value (`blsprice_partials_branch_free`, …), `branch_free_broadcast` (the `materialize` of a vectorized broadcast), its single passes (`accumulate_cotangents!` and its loop `cotangents_in_one_pass!`, `broadcast_values_and_tangents` and its loop `values_and_tangents`) and its `rrule`/`frule` |
 | `references/decisions.md` | D-012: why a broadcast fast path, why CPU arrays only |
 | `references/performance.md` | the timings, what keeps a loop scalar |
 | `references/autodiff.md` | which backends reach the branch-free functions and with which rules |
@@ -22,7 +22,9 @@ unchanged.
   type; `branch_free_types`, known from the types), the element function is an `ElementFunction(f, f_branch_free,
   vectorized)`, `vectorized` when every array has the axes of the broadcast and every element is valid (`all_valid`, one
   SIMD pass): the branch-free element function then, otherwise the scalar one, which throws its errors as before; any
-  other broadcast is that of the scalar function. One type of broadcast whatever the values: with a `Union` of two
+  other broadcast goes to `other_broadcast(style, f, f_branch_free, f_valid, args)`, the broadcast of the scalar
+  function, which an extension may overload for its numbers: `FinancialToolboxForwardDiffExt` vectorizes ForwardDiff's
+  duals of `Float32`/`Float64` of one tag and chunk (#100, `references/autodiff.md`). One type of broadcast whatever the values: with a `Union` of two
   `Broadcasted` there, Enzyme failed on a broadcast whose result feeds another one (`σ = blsimpv.(…)`, then
   `σ .- target`: `IllegalTypeAnalysisException`). Its loops run the chosen function itself: `copyto!` (in place, no
   allocation), `materialize` (below) and `preprocess`, which Base's `copyto!` applies to a broadcast fused into another
