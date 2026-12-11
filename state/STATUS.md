@@ -1,7 +1,7 @@
 # Status
 
 _What is in flight. Layer 4: volatile, rewritten freely; GitHub issues are the source of truth for tasks, this file is
-the index an agent reads first._ Updated: 2026-12-10
+the index an agent reads first._ Updated: 2026-12-11
 
 ## Current focus
 
@@ -62,6 +62,7 @@ every signature, `call_put_sign(::Bool)` checks it (D-011), merged d432f29, rele
 
 | Item | Branch | Issue | Next step |
 |:--|:--|:--|:--|
+| `erfcx` of the scalar Let's Be Rational from `BranchFreeMath` (D-015): `blsimpv`/`blkimpv` compile in generic GPU kernels (JLArrays 0.5 / POCL) | `erfcx-pure-julia` | #94 | PR; supersedes CompatHelper's #79 (test compat JLArrays 0.5) |
 | Vectorized broadcasts (D-012): stages 00 and 06, branch-free Let's Be Rational | `claude/compassionate-pascal-nj2lwh` | #94, #95, #96 | review (remaining tasks listed in the PR); check the benchmark comment after the `Float64` gate on arm64 (D-014) and #99 (memory of the rules of whole broadcasts); then run `benchmark/gpu/branch_free.jl` on CUDA and oneAPI to decide on GPU arrays |
 | Traced call/put flag (D-011) | `master` (d432f29), 0.8.3 | #93 | done; FinancialMonteCarlo #91 and FinancialCalibrator's closed forms under Reactant next |
 | `blsimpv` under Reactant: Let's Be Rational through `@lbr_branch`/`householder_iterations`, traced by the extension; derivatives by the implicit function theorem (D-010) | `master` (9696a80), released 0.8.2 | #92 (closed) | done; Enzyme forward mode on the traced solver waits on EnzymeAD/Reactant.jl#3853 |

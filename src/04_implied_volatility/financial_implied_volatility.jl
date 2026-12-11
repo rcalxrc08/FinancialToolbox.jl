@@ -13,18 +13,22 @@ end
 # Complex inputs: blprice(σ) = price has many complex roots σ. This returns the analytic continuation of the
 # real implied volatility (the root used by the complex step approximation): Newton in the complex plane,
 # σ ← σ + (price - blprice(σ)) / vega(σ), started from the implied volatility of the real parts.
-# Newton converges quadratically, in one or two steps for complex step perturbations.
+# Newton converges quadratically, in one or two steps for complex step perturbations. In Float32 the rounding of the
+# price can keep the steps above the tolerance (a cycle of a few ulps: a complex rate, #94): a step that no longer
+# shrinks, within √eps, is that noise floor, and the iterate is returned.
 function blimpv_impl(::Type{<:Complex}, S0, K, T, price_d, FlagIsCall, xtol, n_iter_max)
     σ = complex(blimpv(real(S0), real(K), real(T), real(price_d), FlagIsCall, xtol, n_iter_max))
     max_iter = 100
     # floor for a tolerance passed below the precision of the type (the defaults are already above it)
-    tol = max(xtol, 8 * eps(real(typeof(σ))))
+    R = real(typeof(σ))
+    tol = max(xtol, 8 * eps(R))
+    previous_step = R(Inf)
     for _ = 1:max_iter
         Δ = (price_d - blprice_impl(S0, K, T, σ, FlagIsCall)) / blvega_impl(S0, K, T, σ)
         σ += Δ
-        if abs(Δ) <= tol * abs(σ)
-            return σ
-        end
+        step = abs(Δ)
+        (step <= tol * abs(σ)) | ((step >= previous_step) & (step <= sqrt(eps(R)) * abs(σ))) && return σ
+        previous_step = step
     end
     throw(DomainError(price_d, "Newton for the complex implied volatility did not converge in $max_iter iterations, the imaginary parts may be too large"))
 end
@@ -150,7 +154,7 @@ end
 # and no convergence check; only rounding and the accuracy of the constant term (xtol) remain.
 # Solving one coefficient at a time with the constant vega is equivalent but needs `order` steps.
 function blimpv_series_newton(σ, S0, K, T, price_d, FlagIsCall, order::Integer)
-    for _ = 1:ceil(Int, log2(order + 1))
+    for _ = 1:ceil(Int, log2(order+1))
         σ += (price_d - blprice_impl(S0, K, T, σ, FlagIsCall)) / blvega_impl(S0, K, T, σ)
     end
     return σ

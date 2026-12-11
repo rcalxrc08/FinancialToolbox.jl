@@ -30,7 +30,9 @@ implicit function theorem.
 - The source of `financial_lets_be_rational.jl` is compiled twice: here, and in `LetsBeRationalBranchFree`
   (`include(inline_definitions, …)`), where `@lbr_branch` is a select, the elementary functions are those of
   `BranchFreeMath` and the Householder steps are unrolled (`householder_steps`: one in Float32, two in Float64). So it
-  defines no `lbr_if`, `householder_iterations` nor elementary function of its own (they are in the control file), and
+  defines no `lbr_if`, `householder_iterations` nor elementary function of its own (they are in the control file:
+  SpecialFunctions' `erf`, `erfc` and `erfinv`, and `erfcx` from `BranchFreeMath` for `Float32`/`Float64`, which compiles
+  in any GPU kernel, D-015, #94), and
   its helpers must stay correct when both sides of every branch are evaluated (no throw, NaN is fine). A change to the
   solver changes both: run `test/core/broadcasts.jl` too.
 - `lets_be_rational_shared_step` mirrors the branches of `lets_be_rational`: a change to an initial guess or an

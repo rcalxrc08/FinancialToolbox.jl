@@ -213,6 +213,25 @@ _Architecture decisions, oldest first. Append; a reversed decision gets a new en
   `Float64` smile at about 1.0 over the scalar path.
 - **Status:** active
 
+## D-015 (2026-12-11) The scalar Let's Be Rational takes `erfcx` from `BranchFreeMath`
+
+- **Decision:** for `Float32` and `Float64`, the scalar solver's `erfcx` is `BranchFreeMath`'s polynomial
+  (`erfcx_nonnegative` for x ≥ 0, a branch on the sign; `BranchFreeMath.erfcx` below); SpecialFunctions' for the other
+  types (`financial_lets_be_rational_control.jl`). `erfc`, `erf` and `erfinv` stay SpecialFunctions'.
+- **Why:** #94. SpecialFunctions' `erfcx` is a `ccall` into openspecfun, which no generic GPU kernel compiles: JLArrays
+  0.5 runs broadcasts as kernels through POCL, where `blsimpv` and `blkimpv` failed (`unsupported use of a non-constant
+  global (OpenSpecFun_jll.libopenspecfun)`); CUDA.jl overrides `erfcx` with its device library, so CUDA worked. POCL
+  resolves `erfc` from libm by name, so pricing compiled. Measured (i7-8550U, MX150, CUDA.jl 6.6): scalar `blsimpv`
+  369-376 ns against 375-378 (`Float32`), 481 against 465-472 (`Float64`, +3%; without the branch on the sign +8%);
+  over 200 000 random options the implied volatility differs from master's by at most 3.6 ulp (`Float32`) and 7 ulp
+  (`Float64`), with the same errors against the volatility of the price at the 99th and 99.9th percentiles; CUDA
+  broadcasts of 10⁴ and 10⁶ options at par within the noise of the MX150 (±12% between runs).
+- **Consequences:** the JLArrays suite passes with JLArrays 0.5 (test compat `0.2, 0.3, 0.4, 0.5`). The implied
+  volatility of a scalar call differs from 0.8.4's by a few ulps. That moved the start of the complex Newton (complex
+  step) by an ulp, and in `Float32` with a complex rate its steps then cycled at ~1.3e-6 relative, above the tolerance of
+  8 eps (the rounding of the price, ~10 ulp): the iteration also stops when a step no longer shrinks, within √eps.
+- **Status:** active
+
 
 ## Search visibility (2026-12-02)
 

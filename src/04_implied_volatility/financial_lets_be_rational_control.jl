@@ -2,7 +2,13 @@
 # with the elementary functions it uses. The branch-free solver of financial_lets_be_rational_branch_free.jl compiles
 # the same source with its own: selects, unrolled steps and the functions of BranchFreeMath.
 
-using SpecialFunctions: erf, erfc, erfcx, erfinv
+using SpecialFunctions: SpecialFunctions, erf, erfc, erfinv
+# erfcx in pure Julia for Float32 and Float64 (BranchFreeMath's polynomial, within 2.3 ulp), SpecialFunctions' for the
+# other types: SpecialFunctions' is a ccall into openspecfun for Float32 and Float64, which no generic GPU kernel
+# compiles (JLArrays 0.5 through POCL, #94; CUDA.jl overrides it with its device library). A branch on the sign: the
+# solver's arguments are mostly nonnegative, where no exp is needed (BranchFreeMath.erfcx computes it for both signs).
+@inline erfcx(x::Union{Float32, Float64}) = x >= 0 ? BranchFreeMath.erfcx_nonnegative(x) : BranchFreeMath.erfcx(x)
+@inline erfcx(x) = SpecialFunctions.erfcx(x)
 
 # Every branch on a value goes through lbr_if and every iteration through householder_iterations: a plain `if` and
 # `while` here, for every number type with values; the Reactant extension traces them (its numbers have no value while
