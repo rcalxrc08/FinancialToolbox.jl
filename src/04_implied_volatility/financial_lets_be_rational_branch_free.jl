@@ -79,7 +79,7 @@ end
     return select_tuple(mid, typed_tuple(x, INVERSE_NORM_CDF_MIDRANGE[k], n), low)
 end
 @inline function inverse_norm_cdf_given_tail(u, tail)
-    mid = abs(u) < Φ1_minus_half
+    mid = abs(u) < Φ1_minus_half * one(u)
     r = sqrt(-log(tail))
     v = ifelse(mid, (Φ1_minus_half - abs(u)) * (Φ1_minus_half + abs(u)), r)
     R = rational_function(v, inverse_norm_cdf_coefficients(u, 1, Val(7), mid, r), inverse_norm_cdf_coefficients(u, 2, Val(6), mid, r))

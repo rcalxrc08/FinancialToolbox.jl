@@ -144,9 +144,12 @@ function inverse_norm_cdf_minus_half_for_midrange_probabilities(u)
     return u * rational_function(s, INVERSE_NORM_CDF_MIDRANGE...)
 end
 
+# The bound in the type of u (a product, as the arithmetic with Irrationals here): a comparison with the Irrational
+# converts it with a rounding mode, through BigFloat at run time (setprecision), which no generic GPU kernel compiles
+# on Julia 1.10 (JLArrays 0.5, #94)
 function inverse_norm_cdf(p)
     u = p - 1 // 2
-    return @lbr_branch(abs(u) < Φ1_minus_half, inverse_norm_cdf_minus_half_for_midrange_probabilities(u), (@lbr_branch(u > 0, -inverse_norm_cdf_for_low_probabilities(1 - p), inverse_norm_cdf_for_low_probabilities(p))))
+    return @lbr_branch(abs(u) < Φ1_minus_half * one(u), inverse_norm_cdf_minus_half_for_midrange_probabilities(u), (@lbr_branch(u > 0, -inverse_norm_cdf_for_low_probabilities(1 - p), inverse_norm_cdf_for_low_probabilities(p))))
 end
 
 ## Normalised Black function b(x, s) for x < 0, with h := x/s and t := s/2

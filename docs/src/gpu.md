@@ -31,7 +31,8 @@ vols = blsimpv.(S0, K, r, T, prices, d)                  # CuArray, all equal to
 
 The same works with any GPU array type (AMDGPU.jl, Metal.jl, oneAPI.jl), since only broadcasting is involved. The test
 suite runs it on [JLArrays.jl](https://github.com/JuliaGPU/GPUArrays.jl), the reference GPU array of GPUArrays, and on
-CUDA.
+CUDA. The implied volatility evaluates `erfcx` in pure Julia, so it compiles in kernels of any backend, not only those
+that override SpecialFunctions' (CUDA).
 
 ## Automatic differentiation on the GPU
 
