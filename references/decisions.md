@@ -167,7 +167,10 @@ _Architecture decisions, oldest first. Append; a reversed decision gets a new en
   It reads the values and the arguments after the rest of the function has run, so the Enzyme tape copies the returned
   values and the arguments Enzyme reports overwritten; Mooncake restores them itself. Enzyme compiles a rule and its
   callees with its own pipeline, where the loops did not vectorize (forward mode 7× slower): its rules call them through
-  a dynamic dispatch, compiled by Julia. The broadcast `rrule`s of stage 05
+  a dynamic dispatch, compiled by Julia. A batch of reverse passes (Enzyme's width, up to 16 in a
+  DifferentiationInterface Jacobian) is one pass for all its lanes, the partials of an element computed once
+  (`accumulate_lane_cotangents!`, 2026-12-11, #101): a pass and a dynamic dispatch per lane, each computing the partials
+  again, took a reverse Jacobian through FinancialClosedForms 0.1.3 2.1× the time. The broadcast `rrule`s of stage 05
   (Zygote, GPU arrays) still store the partials.
 - **Status:** active
 

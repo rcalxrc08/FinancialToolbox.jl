@@ -61,7 +61,9 @@ unchanged.
   of master): the forward pass computes the values only; the pullback computes the partials at the values again
   (`partials_branch_free`; those of an implied volatility from σ, without a solve, by the implicit function theorem),
   times the cotangent, in one `@simd` pass that writes the cotangent of each array argument and sums those of the
-  numbers (`accumulate_cotangents!`; its loop, `cotangents_in_one_pass!`, is `@generated` with a variable per sum: a
+  numbers (`accumulate_cotangents!`, the one-lane case of `accumulate_lane_cotangents!`, which serves a batch of reverse
+  passes, Enzyme's width, in the same pass, the partials of an element computed once for all the lanes, #101; its loop,
+  `cotangents_in_one_pass!`, is `@generated` with a variable per sum and lane: a
   tuple of sums carried by the loop kept it scalar on Julia 1.10, and so did a sum per array argument or the other
   branch in the same function on 1.13); forward mode writes the values and the tangents in one pass
   (`broadcast_values_and_tangents`; the closure that writes each tangent has an `@inbounds` of its own, out of the reach
