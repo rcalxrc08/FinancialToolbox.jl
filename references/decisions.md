@@ -229,7 +229,9 @@ _Architecture decisions, oldest first. Append; a reversed decision gets a new en
 - **Consequences:** the JLArrays suite passes with JLArrays 0.5 (test compat `0.2, 0.3, 0.4, 0.5`). The implied
   volatility of a scalar call differs from 0.8.4's by a few ulps. That moved the start of the complex Newton (complex
   step) by an ulp, and in `Float32` with a complex rate its steps then cycled at ~1.3e-6 relative, above the tolerance of
-  8 eps (the rounding of the price, ~10 ulp): the iteration also stops when a step no longer shrinks, within √eps.
+  8 eps (the rounding of the price, ~10 ulp): the iteration also stops when a step no longer shrinks, within √eps. On
+  Julia 1.10 the kernel then failed on `abs(u) < Φ1_minus_half` (`inverse_norm_cdf`): a comparison with an `Irrational`
+  converts it with a rounding mode, through BigFloat at run time; the bound is `Φ1_minus_half * one(u)`, in both solvers.
 - **Status:** active
 
 
