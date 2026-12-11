@@ -46,7 +46,8 @@ _What each backend needs and why._ (Layer 3 reference.)
   #101). These rules store no partial (#99): the
   forward pass keeps the values, the pullback computes the partials at the values again (an implied volatility's from
   σ, without a solve), times the cotangent, in one pass that writes the cotangents of the arrays and sums those of the
-  numbers; forward mode writes the values and the tangents in one pass. The pullback reads the values and the
+  numbers; forward mode writes the values and the tangents in one pass for one lane, in two for Enzyme's batches (the
+  values and the partials, then the tangents: one pass did not vectorize from 2 lanes on, #106). The pullback reads the values and the
   arguments after the rest of the function has run: Mooncake restores them first, the Enzyme tape copies the returned
   values and the arguments `overwritten(config)` reports (the partials were 7.44× the memory of master in the Mooncake
   gradient of a smile). Enzyme compiles a rule and its callees with its own pipeline, where these loops did not vectorize

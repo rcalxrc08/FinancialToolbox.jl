@@ -67,8 +67,9 @@ unchanged.
   passes, Enzyme's width, in the same pass, the partials of an element computed once for all the lanes, #101; its loop,
   `cotangents_in_one_pass!`, is `@generated` with a variable per sum and lane: a
   tuple of sums carried by the loop kept it scalar on Julia 1.10, and so did a sum per array argument or the other
-  branch in the same function on 1.13); forward mode writes the values and the tangents in one pass
-  (`broadcast_values_and_tangents`; the closure that writes each tangent has an `@inbounds` of its own, out of the reach
+  branch in the same function on 1.13); forward mode writes the values and the tangents in one pass for one lane, in two
+  for more (Enzyme's batched forward mode: the values and the partials as tuples, then the tangent of each lane; one
+  pass with 4 lanes did not vectorize, #106) (`broadcast_values_and_tangents`; the closure that writes each tangent has an `@inbounds` of its own, out of the reach
   of the loop's: the bounds check left there kept the loop scalar on Julia 1.10, 4-9× slower). The partials are those of
   the path the broadcast took: branch-free when vectorized, otherwise the scalar ones of stage 05 (`broadcast_partials`). With an argument of length 1 broadcast along
   the vector, or empty arrays, the partials are an array, summed for that argument. The pullback reads the values and the

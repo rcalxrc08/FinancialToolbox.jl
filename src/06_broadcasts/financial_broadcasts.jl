@@ -396,9 +396,13 @@ function broadcast_values_and_tangents(e::ElementFunction, lanes, args)
     return values_and_tangents(ScalarValueAndPartials(e.scalar), lanes, args)
 end
 broadcast_values_and_tangents(f::BranchFreeElementFunction, lanes, args) = values_and_tangents(value_and_partials_branch_free(f), lanes, args)
+# One pass for one lane (Mooncake, ChainRules, Enzyme's width 1). With more lanes (Enzyme's batched forward mode, a
+# width of 2 to 16) the pass of the values, the partials and every tangent no longer vectorized: two passes instead, the
+# values and the partials as tuples (vectorized), then the tangents of each lane (blsimpv over 99 options, 4 lanes:
+# 92 μs in one pass, 50 μs in two; #106).
 function values_and_tangents(vp::V, lanes::NTuple{W, Any}, args) where {V, W}
     ax = Broadcast.combine_axes(args...)
-    if single_pass(ax, (args..., flatten_tuples(lanes)...))
+    if W == 1 && single_pass(ax, (args..., flatten_tuples(lanes)...))
         first_result = vp(map(x -> linear_element(x, 1), args)...)
         values = similar(Array{typeof(first(first_result))}, ax)
         tangents = map(dxs -> similar(Array{typeof(tangent_sum(first_result, map(dx -> linear_element(dx, 1), dxs)...))}, ax), lanes)
