@@ -5,13 +5,19 @@ the index an agent reads first._ Updated: 2026-12-11
 
 ## Current focus
 
+0.8.7 (2026-12-12): #108 (PR #109), Enzyme over ForwardDiff through the vectorized broadcasts of dual numbers without
+runtime activity: the tuples of the arguments by generated code (`plain_arguments`, `materialized_all`,
+`values_of_all`), no identity called on an array, and a fused argument by `Broadcast.materialize` inlined (Julia 1.10
+and CI's 1.13.5 passed the `Broadcasted` to a call). FinancialCalibrator's Enzyme inner backends (`x`, `y`,
+`conditions_backend`) then need none. Against 0.8.6 (local, every path: plain arrays, ForwardDiff, Enzyme, Zygote,
+Mooncake): 0.97-1.04.
+
 0.8.6 (2026-12-11): #106 (PR #107), Enzyme's batched forward mode over a whole broadcast in two passes for 2 or more
 lanes (the values and the partials vectorized, then every lane's tangent in one loop); one lane keeps its single pass.
-Fresh processes, master / branch: `blsimpv` over 99 options with 4 lanes 91 → 73 μs, over 1000 with 12 lanes 770 → 592
-μs, `blsprice` over 1000 with 12 lanes 405 → 292 μs, one lane unchanged; FinancialCalibrator's Enzyme forward loss
-gradient on its broadcast loss (#61) 79 μs on the old loop, 81 μs on the broadcast (`Float32` 66 → 54 μs). Benchmark
-comment of the PR: no change outside the noise (a macOS 🔴 on scalar `Float32` `blsimpv`, a path the change does not
-reach, gone on a rerun).
+The forward rule, 0.8.5 / 0.8.6 (fresh processes, idle machine, 2026-12-12): `blsimpv` over 99 options with 4 lanes
+83.2 / 38.8 μs, over 1000 with 4 lanes 834 / 352 μs and 12 lanes 1125 / 625 μs, `blsprice` over 1000 with 12 lanes
+454 / 359 μs, one lane unchanged; FinancialCalibrator's Enzyme forward loss gradient on its broadcast loss (#61) 131 →
+81 μs. (The first numbers of this entry came from a run partly in standby: replaced.)
 
 0.8.5 (2026-12-11): #101 (PR #102, Enzyme's batched reverse in one pass), #100 (PR #103, ForwardDiff's duals on the
 vectorized broadcasts), #94 (PR #104, D-015: `erfcx` of the scalar Let's Be Rational from `BranchFreeMath`, the
@@ -77,7 +83,6 @@ every signature, `call_put_sign(::Bool)` checks it (D-011), merged d432f29, rele
 
 | Item | Branch | Issue | Next step |
 |:--|:--|:--|:--|
-| Enzyme over ForwardDiff without runtime activity: the tuples of the arguments by generated code (`plain_arguments`, `materialized_all`, `values_of_all`), no identity called on an array | `nested-enzyme-activity` | #108 | tests, timings against 0.8.6 (every path), PR, release 0.8.7 (approved by the user); FinancialCalibrator's Enzyme inner backends then need no runtime activity |
 | Vectorized broadcasts (D-012): stages 00 and 06, branch-free Let's Be Rational | `claude/compassionate-pascal-nj2lwh` | #94, #95, #96 | review (remaining tasks listed in the PR); check the benchmark comment after the `Float64` gate on arm64 (D-014) and #99 (memory of the rules of whole broadcasts); then run `benchmark/gpu/branch_free.jl` on CUDA and oneAPI to decide on GPU arrays |
 | Traced call/put flag (D-011) | `master` (d432f29), 0.8.3 | #93 | done; FinancialMonteCarlo #91 and FinancialCalibrator's closed forms under Reactant next |
 | `blsimpv` under Reactant: Let's Be Rational through `@lbr_branch`/`householder_iterations`, traced by the extension; derivatives by the implicit function theorem (D-010) | `master` (9696a80), released 0.8.2 | #92 (closed) | done; Enzyme forward mode on the traced solver waits on EnzymeAD/Reactant.jl#3853 |
