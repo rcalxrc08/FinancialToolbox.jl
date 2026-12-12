@@ -33,6 +33,9 @@ _What each backend needs and why._ (Layer 3 reference.)
   `materialized_all`, `values_of_all`) and the values and partials by a styled `broadcasted`, so that no identity
   (`broadcastable`, `materialized`, `values_of`) is called on an array. Enzyme compiled each apart (even `@inline`), and
   one returned a constant array (strikes held as `Const`) into the tuple next to the duals: runtime activity (#108).
+  A broadcast fused into the call (`p[2] .* σs`) is evaluated by `Broadcast.materialize`, inlined, which Enzyme
+  rewrites into a loop of its own: `copy(instantiate(bc))` passed the `Broadcasted` (a constant array next to a dual)
+  to a call, in memory, which asked for runtime activity on Julia 1.10 and on CI's 1.13.5 (not on 1.13.4 here).
   An invalid element takes the
   scalar broadcast of the duals, materialized (one type whatever the values). One pass with the partials of the duals
   as lanes (`broadcast_values_and_tangents`) did not vectorize with a chunk of 12. Gradients vectorize too, through rules of whole broadcasts that compute the values and the

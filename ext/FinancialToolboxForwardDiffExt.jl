@@ -49,10 +49,12 @@ end
 
 # A broadcast fused into the call (`blsimpv.(S0, K, r, T, p .* x, d, K .>= S0)`) of duals or of the numbers above,
 # evaluated first into an Array (flags as an Array of Bool); other nested broadcasts are left as they are (the eltype is
-# inferred: the choice is known at compile time)
-function materialized(bc::Broadcast.Broadcasted)
+# inferred: the choice is known at compile time). Inlined, and by materialize, which Enzyme rewrites into a loop of its
+# own: a nested broadcast holds a constant array next to a dual, and passed to a call it is stored in memory, where
+# Enzyme over ForwardDiff asked for runtime activity (Julia 1.10, and 1.13.5 on CI; #108)
+@inline function materialized(bc::Broadcast.Broadcasted)
     Broadcast.combine_eltypes(bc.f, bc.args) <: Union{Dual, BranchFreeNumber} || return bc
-    return plain_argument(copy(Broadcast.instantiate(bc)))
+    return plain_argument(Broadcast.materialize(bc))
 end
 materialized(x) = x
 # the same over the arguments, by generated code: no call for the arguments that are not broadcasts (see values_of_all)
