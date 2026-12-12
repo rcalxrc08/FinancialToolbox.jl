@@ -106,3 +106,20 @@ J_ref = ForwardDiff.jacobian(F_strip, x_strip)
         end
     end
 end
+
+# Enzyme over a ForwardDiff gradient through the vectorized broadcasts of dual numbers (#100), constant arrays next to
+# the duals (globals: constant memory for Enzyme): without runtime activity (#108), against nested ForwardDiff
+const NESTED_K = collect(range(80.0, 120.0, length = 33))
+const NESTED_FLAGS = collect(NESTED_K .>= 100.0)
+const NESTED_SIGMAS = collect(range(0.3, 0.2, length = 33))
+@testset "Enzyme over ForwardDiff, broadcasts of duals" begin
+    prices(p) = blsprice.(p[1], NESTED_K, r, T, p[2] .* NESTED_SIGMAS, d, NESTED_FLAGS)
+    price_sum(p) = sum(prices(p))
+    impv_sum(p) = sum(blsimpv.(p[1], NESTED_K, r, T, prices(p), d, NESTED_FLAGS))
+    black_sum(p) = sum(blkimpv.(p[1], NESTED_K, r, T, blkprice.(p[1], NESTED_K, r, T, p[2] .* NESTED_SIGMAS, NESTED_FLAGS), NESTED_FLAGS))
+    x0 = [S0, 1.0]
+    for f in (price_sum, impv_sum, black_sum)
+        first_partial(x) = ForwardDiff.gradient(f, x)[1]
+        @test Enzyme.autodiff(Enzyme.Forward, Const(first_partial), Duplicated(x0, [0.0, 1.0]))[1] ≈ ForwardDiff.gradient(first_partial, x0)[2] rtol = 1e-10
+    end
+end

@@ -55,11 +55,26 @@ function materialized(bc::Broadcast.Broadcasted)
     return plain_argument(copy(Broadcast.instantiate(bc)))
 end
 materialized(x) = x
+# the same over the arguments, by generated code: no call for the arguments that are not broadcasts (see values_of_all)
+@generated function materialized_all(args::Tuple)
+    exprs = [fieldtype(args, k) <: Broadcast.Broadcasted ? :(materialized(args[$k])) : :(args[$k]) for k = 1:fieldcount(args)]
+    return Expr(:block, Expr(:meta, :inline), Expr(:tuple, exprs...))
+end
 
 # the values of an argument
 values_of(x::Dual) = value(x)
 values_of(x::Array{<:Dual}) = value.(x)
 values_of(x) = x
+# The values of all the arguments, by code generated from their types: the plain arguments as they are, with no call.
+# Enzyme over ForwardDiff compiled a call of an identity (values_of, materialized) apart, which returned a constant array
+# (strikes held as Const) into the tuple next to the active values of the duals: Enzyme asked for runtime activity.
+@generated function values_of_all(args::Tuple)
+    exprs = map(1:fieldcount(args)) do k
+        T = fieldtype(args, k)
+        T <: Union{Dual, Array{<:Dual}} ? :(values_of(args[$k])) : :(args[$k])
+    end
+    return Expr(:block, Expr(:meta, :inline), Expr(:tuple, exprs...))
+end
 # the partials of the i-th element of a dual argument
 @inline partials_at(x::Dual, i) = partials(x)
 @inline partials_at(x::Array{<:Dual}, i) = partials(@inbounds x[i])
@@ -70,11 +85,11 @@ values_of(x) = x
     return foldl((a, b) -> :($a + $b), terms)
 end
 
-function other_broadcast(style::Broadcast.DefaultArrayStyle{1}, f::F, f_branch_free::G, f_valid::H, args::Tuple) where {F, G, H}
-    args′ = map(materialized, args)
+@inline function other_broadcast(style::Broadcast.DefaultArrayStyle{1}, f::F, f_branch_free::G, f_valid::H, args::Tuple) where {F, G, H}
+    args′ = materialized_all(args)
     signature = dual_signature(args′)
     signature === nothing && return Broadcast.broadcasted(style, f, args...)
-    values = map(values_of, args′)
+    values = values_of_all(args′)
     use_branch_free(style, f_valid, values) || return Broadcast.materialize(Broadcast.broadcasted(style, f, args′...))
     return dual_broadcast(signature..., f_branch_free, args′, values)
 end
@@ -82,9 +97,9 @@ end
 # Two passes: the values and the partials with respect to the inputs, vectorized (a tuple per element, as the
 # broadcast rules of stage 05), then the duals, Σₖ ∂ₖ partials(xₖ) over the dual inputs. One pass with the N partials as
 # lanes (broadcast_values_and_tangents) did not vectorize with a chunk of 12: 2× the scalar broadcast of the duals.
-function dual_broadcast(::Type{Tag}, ::Val{N}, f_branch_free::G, args, values) where {Tag, N, G}
+@inline function dual_broadcast(::Type{Tag}, ::Val{N}, f_branch_free::G, args, values) where {Tag, N, G}
     inputs = ntuple(i -> args[i], Val(n_inputs(f_branch_free)))
-    results = Broadcast.broadcast(value_and_partials_branch_free(f_branch_free), values...)
+    results = Broadcast.materialize(Broadcast.broadcasted(Broadcast.combine_styles(values...), value_and_partials_branch_free(f_branch_free), values...))
     duals = similar(results, Dual{Tag, typeof(first(first(results))), N})
     @inbounds for i in eachindex(results)
         result = results[i]
