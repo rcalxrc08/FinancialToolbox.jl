@@ -28,7 +28,15 @@ _What each backend needs and why._ (Layer 3 reference.)
   (also fused into the call, `p .* x`), do (#100): `other_broadcast`, the hook of stage 06 for the broadcasts of other
   types, is overloaded by `FinancialToolboxForwardDiffExt`, which checks the values as for plain numbers, computes the
   values and the partials with respect to the inputs in one vectorized pass (`value_and_partials_branch_free`, a tuple
-  per element) and then the duals, Σₖ ∂ₖ partials(xₖ) unrolled over the dual inputs; an invalid element takes the
+  per element) and then the duals, Σₖ ∂ₖ partials(xₖ) unrolled over the dual inputs. Enzyme over ForwardDiff goes
+  through this code: the tuples of the arguments and of their values are built by generated code (`plain_arguments`,
+  `materialized_all`, `values_of_all`) and the values and partials by a styled `broadcasted`, so that no identity
+  (`broadcastable`, `materialized`, `values_of`) is called on an array. Enzyme compiled each apart (even `@inline`), and
+  one returned a constant array (strikes held as `Const`) into the tuple next to the duals: runtime activity (#108).
+  A broadcast fused into the call (`p[2] .* σs`) is evaluated by `Broadcast.materialize`, inlined, which Enzyme
+  rewrites into a loop of its own: `copy(instantiate(bc))` passed the `Broadcasted` (a constant array next to a dual)
+  to a call, in memory, which asked for runtime activity on Julia 1.10 and on CI's 1.13.5 (not on 1.13.4 here).
+  An invalid element takes the
   scalar broadcast of the duals, materialized (one type whatever the values). One pass with the partials of the duals
   as lanes (`broadcast_values_and_tangents`) did not vectorize with a chunk of 12. Gradients vectorize too, through rules of whole broadcasts that compute the values and the
   partials in one vectorized pass (the value-and-partials element functions, `value_and_partials` with the branch-free

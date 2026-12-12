@@ -106,3 +106,25 @@ J_ref = ForwardDiff.jacobian(F_strip, x_strip)
         end
     end
 end
+
+# Enzyme over a ForwardDiff gradient through the vectorized broadcasts of dual numbers (#100), constant arrays next to
+# the duals (globals: constant memory for Enzyme): without runtime activity (#108), against nested ForwardDiff. The
+# derivative in the spot of the sums, differentiated in a scale of the volatilities or of the prices: the mixed second
+# derivatives are not zero (the implied volatilities of prices computed at the same spot would not move with it)
+const NESTED_K = collect(range(80.0, 120.0, length = 33))
+const NESTED_FLAGS = collect(NESTED_K .>= 100.0)
+const NESTED_SIGMAS = collect(range(0.3, 0.2, length = 33))
+const NESTED_PRICES = blsprice.(S0, NESTED_K, r, T, NESTED_SIGMAS, d, NESTED_FLAGS)
+const NESTED_BLACK = blkprice.(S0, NESTED_K, r, T, NESTED_SIGMAS, NESTED_FLAGS)
+@testset "Enzyme over ForwardDiff, broadcasts of duals" begin
+    price_sum(p) = sum(blsprice.(p[1], NESTED_K, r, T, p[2] .* NESTED_SIGMAS, d, NESTED_FLAGS))
+    impv_sum(p) = sum(blsimpv.(p[1], NESTED_K, r, T, p[2] .* NESTED_PRICES, d, NESTED_FLAGS))
+    black_sum(p) = sum(blkimpv.(p[1], NESTED_K, r, T, p[2] .* NESTED_BLACK, NESTED_FLAGS))
+    x0 = [S0, 1.0]
+    for f in (price_sum, impv_sum, black_sum)
+        first_partial(x) = ForwardDiff.gradient(f, x)[1]
+        reference = ForwardDiff.gradient(first_partial, x0)[2]
+        @test abs(reference) > 1e-3
+        @test Enzyme.autodiff(Enzyme.Forward, Const(first_partial), Duplicated(x0, [0.0, 1.0]))[1] ≈ reference rtol = 1e-10
+    end
+end

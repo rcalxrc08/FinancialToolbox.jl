@@ -37,7 +37,9 @@ unchanged.
   where the branch-free functions cost 3× the scalar ones. `Vararg{Any, N}` forces the specialization, which Julia may
   widen to `Vararg{Any}` (an untyped body, 7 μs instead of 0.5 on 99 quotes with five arrays); `@inline`, so that the
   tuple of the arguments (constant and active arrays together, new with a `BitArray`) is not returned from a call, where
-  Enzyme on Julia 1.10 asks for runtime activity; a `mapreduce` over a
+  Enzyme on Julia 1.10 asks for runtime activity. The tuple is built by generated code (`plain_arguments`), with no call
+  per argument: Enzyme over ForwardDiff compiled `broadcastable` apart, which returned a constant array into the tuple
+  next to the duals (runtime activity, #108). A `mapreduce` over a
   `Broadcasted` does not vectorize (15-19 ns an option for the check instead of 2-5).
 - The checks are those of the scalar functions with a margin, computed with the branch-free functions:
   `clearly_positive` (normal and finite) and a price below its bound by `16eps`, so that the scalar function would

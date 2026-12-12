@@ -135,6 +135,17 @@ end
 # the scalar ones. A copy of a byte per element.
 plain_argument(x::BitArray) = Array(x)
 plain_argument(x) = Broadcast.broadcastable(x)
+# All the arguments, by code generated from their types: Arrays, numbers and nested broadcasts as they are (broadcastable
+# is the identity on them), without a call per argument. Enzyme over ForwardDiff compiled such a call apart, which then
+# returned a constant array (strikes the caller holds as Const) into the tuple next to the active dual numbers: Enzyme
+# could not tell their activity statically and asked for runtime activity.
+@generated function plain_arguments(args::Tuple)
+    exprs = map(1:fieldcount(args)) do k
+        T = fieldtype(args, k)
+        T <: Union{Array, Number, Broadcast.Broadcasted} ? :(args[$k]) : :(plain_argument(args[$k]))
+    end
+    return Expr(:block, Expr(:meta, :inline), Expr(:tuple, exprs...))
+end
 
 # The element function of a broadcast whose types allow the branch-free one: the branch-free function when every element
 # is valid (vectorized, decided once when the broadcast is built), otherwise the scalar one. One type for both choices,
@@ -159,7 +170,7 @@ end
 # broadcasts; use_branch_free has checked the axes already.
 for (f, f_branch_free, f_valid) in ((:blsprice, :blsprice_branch_free, :blsprice_valid), (:blkprice, :blkprice_branch_free, :blkprice_valid), (:blsimpv, :blsimpv_branch_free, :blsimpv_valid), (:blkimpv, :blkimpv_branch_free, :blkimpv_valid))
     @eval @inline function Broadcast.broadcasted(::typeof($f), arg1, arg2, args::Vararg{Any, N}) where {N}
-        args′ = map(plain_argument, (arg1, arg2, args...))
+        args′ = plain_arguments((arg1, arg2, args...))
         style = Broadcast.combine_styles(args′...)
         branch_free_types(style, args′) || return other_broadcast(style, $f, $f_branch_free, $f_valid, args′)
         return Broadcast.instantiate(Broadcast.broadcasted(style, ElementFunction($f, $f_branch_free, use_branch_free(style, $f_valid, args′)), args′...))
@@ -236,7 +247,7 @@ end
 # version under the conditions of the broadcast of f, otherwise the scalar one, which throws the errors of f
 for (f, f_vp, f_valid) in ((:blsprice, :blsprice_value_and_partials_branch_free, :blsprice_valid), (:blkprice, :blkprice_value_and_partials_branch_free, :blkprice_valid), (:blsimpv, :blsimpv_value_and_partials_branch_free, :blsimpv_valid), (:blkimpv, :blkimpv_value_and_partials_branch_free, :blkimpv_valid))
     @eval @inline function Broadcast.broadcasted(::typeof(broadcast_value_and_partials), ::typeof($f), arg1, args::Vararg{Any, N}) where {N}
-        args′ = map(plain_argument, (arg1, args...))
+        args′ = plain_arguments((arg1, args...))
         style = Broadcast.combine_styles(args′...)
         use_branch_free(style, $f_valid, args′) && return Broadcast.broadcasted(style, $f_vp, args′...)
         return Broadcast.broadcasted(style, broadcast_value_and_partials, Ref($f), args′...)
