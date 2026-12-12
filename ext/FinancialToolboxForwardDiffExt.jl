@@ -56,7 +56,6 @@ end
     Broadcast.combine_eltypes(bc.f, bc.args) <: Union{Dual, BranchFreeNumber} || return bc
     return plain_argument(Broadcast.materialize(bc))
 end
-materialized(x) = x
 # the same over the arguments, by generated code: no call for the arguments that are not broadcasts (see values_of_all)
 @generated function materialized_all(args::Tuple)
     exprs = [fieldtype(args, k) <: Broadcast.Broadcasted ? :(materialized(args[$k])) : :(args[$k]) for k = 1:fieldcount(args)]
@@ -66,7 +65,6 @@ end
 # the values of an argument
 values_of(x::Dual) = value(x)
 values_of(x::Array{<:Dual}) = value.(x)
-values_of(x) = x
 # The values of all the arguments, by code generated from their types: the plain arguments as they are, with no call.
 # Enzyme over ForwardDiff compiled a call of an identity (values_of, materialized) apart, which returned a constant array
 # (strikes held as Const) into the tuple next to the active values of the duals: Enzyme asked for runtime activity.
