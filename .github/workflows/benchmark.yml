@@ -97,7 +97,7 @@ jobs:
       - uses: julia-actions/setup-julia@latest
         with:
           version: '1.11'
-      - uses: actions/download-artifact@v5
+      - uses: actions/download-artifact@v8
         with:
           pattern: comparison-*
           merge-multiple: true
