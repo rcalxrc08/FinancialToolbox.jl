@@ -75,7 +75,7 @@ jobs:
         run: |
           julia benchmark/comparison.jl "${{ matrix.runner }}" comparison-${{ strategy.job-index }}.toml
           julia benchmark/comment.jl comparison-${{ strategy.job-index }}.toml | tee -a $GITHUB_STEP_SUMMARY
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v7
         with:
           name: comparison-${{ strategy.job-index }}
           path: comparison-${{ strategy.job-index }}.toml
