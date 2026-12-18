@@ -46,6 +46,8 @@ EnzymeRules.inactive(::typeof(use_branch_free), args...) = nothing
 # a value without its derivatives (PrimalValues, #81)
 EnzymeRules.inactive(::typeof(PrimalValues.primal_value), args...) = nothing
 EnzymeRules.inactive(::typeof(PrimalValues.innermost_value), args...) = nothing
+# On Julia 1.10 the call of a plain number is inlined before Enzyme sees it, and these rules do not apply there
+# (inactive_noinl does not help either): Enzyme then differentiates through the identity (test/numbers/primal_values.jl).
 
 # The elementary functions of BranchFreeMath, with their exact derivatives (Enzyme would otherwise differentiate the
 # polynomial approximations and the bit manipulations)
