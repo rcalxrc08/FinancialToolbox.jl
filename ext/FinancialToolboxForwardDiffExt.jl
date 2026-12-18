@@ -2,21 +2,11 @@ module FinancialToolboxForwardDiffExt
 
 using ForwardDiff
 using ForwardDiff: Dual, value, partials
-using FinancialToolbox: blimpv, blprice_diff_impl, blvega_impl, use_branch_free, value_and_partials_branch_free, n_inputs, BranchFreeNumber, plain_argument
+using FinancialToolbox: PrimalValues, blimpv_first_order, use_branch_free, value_and_partials_branch_free, n_inputs, BranchFreeNumber, plain_argument
 import FinancialToolbox: blimpv_impl, other_broadcast
 
-value_fwd_diff(x::ForwardDiff.Dual) = x.value
-value_fwd_diff(x) = x
-
-function blimpv_impl(::Type{<:ForwardDiff.Dual}, S0, K, T, price_d, FlagIsCall, xtol, n_iter_max)
-    S0_r = value_fwd_diff(S0)
-    K_r = value_fwd_diff(K)
-    T_r = value_fwd_diff(T)
-    p_r = value_fwd_diff(price_d)
-    σ = blimpv(S0_r, K_r, T_r, p_r, FlagIsCall, xtol, n_iter_max)
-    der_ = blprice_diff_impl(S0, K, T, σ, price_d, FlagIsCall) / blvega_impl(S0_r, K_r, T_r, σ)
-    return σ + der_
-end
+PrimalValues.primal_value(x::Dual) = value(x)
+blimpv_impl(::Type{<:ForwardDiff.Dual}, args...) = blimpv_first_order(args...)
 
 # Vectorized broadcasts of dual numbers (#100): a one-dimensional broadcast of blsprice, blkprice, blsimpv or blkimpv
 # over numbers and Arrays of Float32/Float64 duals of one tag and one chunk, plain numbers and arrays mixed in, computes

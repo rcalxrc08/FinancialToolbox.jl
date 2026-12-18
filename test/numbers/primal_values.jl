@@ -1,0 +1,53 @@
+# FinancialToolbox.PrimalValues (#81): the value of a number without its derivatives, one level and innermost, for the
+# number types of the extensions; plain numbers are their own value and any other Real fails.
+include(joinpath(@__DIR__, "..", "setup.jl"))
+using ForwardDiff, DualNumbers, HyperDualNumbers, TaylorSeries, ReverseDiff, Zygote, Mooncake, Enzyme
+using FinancialToolbox.PrimalValues: primal_value, innermost_value
+
+struct NoPrimalValue <: Real end
+
+@testset "PrimalValues" begin
+    @testset "plain numbers" for x in (1.5, 1.5f0, 3, 3 // 4, π, 1.0 + 2.0im)
+        @test primal_value(x) === x
+        @test innermost_value(x) === x
+    end
+    @testset "ForwardDiff, nested" begin
+        d = ForwardDiff.Dual{Nothing}(1.5, 1.0)
+        dd = ForwardDiff.Dual{Val{:outer}}(d, d)
+        @test primal_value(d) === 1.5
+        @test primal_value(dd) === d
+        @test innermost_value(dd) === 1.5
+        @test innermost_value(complex(dd, dd)) === complex(1.5, 1.5)
+    end
+    @testset "DualNumbers, HyperDualNumbers" begin
+        @test primal_value(DualNumbers.Dual(2.0f0, 1.0f0)) === 2.0f0
+        @test primal_value(Hyper(2.0, 1.0, 1.0, 0.0)) === 2.0
+        fd(v) = ForwardDiff.Dual{Nothing}(v, 1.0)
+        @test innermost_value(Hyper(fd(2.0), fd(1.0), fd(1.0), fd(0.0))) === 2.0
+    end
+    @testset "TaylorSeries" begin
+        @test primal_value(Taylor1([2.0, 1.0], 3)) === 2.0
+        # TaylorN variables as in taylor_series.jl: a JetSpace of their own from TaylorSeries 0.23, set_variables before
+        x, y = isdefined(TaylorSeries, :JetSpace) ? TaylorSeries.variables(TaylorSeries.JetSpace(; order = 2, variables = "x y")) : TaylorSeries.set_variables("x y"; order = 2)
+        @test primal_value(2.0 + x + y) === 2.0
+    end
+    @testset "ReverseDiff" begin
+        tape = ReverseDiff.InstructionTape()
+        t = ReverseDiff.track(2.5, tape)
+        @test primal_value(t) === 2.5
+        @test innermost_value(t) === 2.5
+    end
+    @test_throws MethodError primal_value(NoPrimalValue())
+    # no derivative in reverse mode: d/dx (value(x) * x) = value(x)
+    @testset "reverse mode stops at the value: $name" for (name, grad) in (
+        "Zygote" => f -> only(Zygote.gradient(f, 2.0)),
+        "Mooncake" => f -> Mooncake.value_and_gradient!!(Mooncake.prepare_gradient_cache(f, 2.0), f, 2.0)[2][2],
+        "Enzyme" => f -> only(only(Enzyme.autodiff(Enzyme.Reverse, Enzyme.Const(f), Enzyme.Active, Enzyme.Active(2.0)))),
+    )
+        # Enzyme on Julia 1.10: the identity of a plain number is inlined before Enzyme applies the inactive rule, so it
+        # differentiates through it (4.0, Enzyme 0.13.225); right from Julia 1.11 on
+        broken = name == "Enzyme" && VERSION < v"1.11"
+        @test grad(x -> primal_value(x) * x) == 2.0 broken = broken
+        @test grad(x -> innermost_value(x) * x) == 2.0 broken = broken
+    end
+end

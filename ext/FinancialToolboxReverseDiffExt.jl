@@ -5,6 +5,8 @@ using ReverseDiff: TrackedReal, SpecialInstruction, istracked, value, deriv, inc
 using FinancialToolbox
 using FinancialToolbox: value_and_partials
 
+FinancialToolbox.PrimalValues.primal_value(x::TrackedReal) = value(x)
+
 # blsprice, blkprice, blsimpv and blkimpv are recorded on the tape as one instruction each,
 # with their closed form partial derivatives, instead of the 10-30 scalar operations ReverseDiff would trace through
 # them (about 50 ns each on a compiled tape).

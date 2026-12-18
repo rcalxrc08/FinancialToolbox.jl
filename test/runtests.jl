@@ -22,6 +22,7 @@ const TEST_FILES = [
     "numbers/taylor_series.jl",
     "numbers/taylor_diff.jl",
     "numbers/symbolics.jl",
+    "numbers/primal_values.jl",
     # AD backends
     "ad/zygote.jl",
     "ad/broadcast_rules.jl",

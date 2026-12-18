@@ -4,6 +4,9 @@ using HyperDualNumbers
 using FinancialToolbox: blimpv, blprice_diff_impl, blprice_impl, blvega_impl
 import FinancialToolbox: blimpv_impl, normcdf, normpdf, internal_sqrt
 
+import FinancialToolbox.PrimalValues: primal_value
+primal_value(x::Hyper) = HyperDualNumbers.value(x)
+
 # normcdf through erfc, and sqrt, would promote Hyper{Float32} to Hyper{Float64} (Float64 constants in the derivative rules of
 # HyperDualNumbers). f(a + b ε₁ + c ε₂ + d ε₁ε₂) = f(a) + f'(a) (b ε₁ + c ε₂ + d ε₁ε₂) + f''(a) b c ε₁ε₂, with
 # normcdf' = normpdf and normcdf'' = -x normpdf.

@@ -6,6 +6,7 @@ Find the task, open the contract it points to, and load only the inputs listed t
 |:--|:--|
 | Branch-free `exp`, `log`, `sqrt`, `cbrt`, `erfc`, `erfcx` of Float32/Float64 (`BranchFreeMath`), their fits and rules | `src/00_branch_free_math/CONTEXT.md` |
 | Day counts: `yearfrac`, `daysact`, Excel dates | `src/01_dates/CONTEXT.md` |
+| The value of a number without its derivatives, shared with the downstream packages (`PrimalValues`, #81) | `src/07_primal_values/CONTEXT.md` |
 | Black and Black–Scholes prices, Greeks, `normcdf`, domain checks, the closed-form rules of `blprice_impl` | `src/02_pricing/CONTEXT.md` |
 | Barrier options (`blsdownout`, `blsupin`, …), new analytical options | `src/03_barriers/CONTEXT.md` |
 | Implied volatility: `blsimpv`/`blkimpv`, Let's Be Rational, complex and series solvers, its rules | `src/04_implied_volatility/CONTEXT.md` |

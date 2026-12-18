@@ -33,6 +33,15 @@ function blimpv_impl(::Type{<:Complex}, S0, K, T, price_d, FlagIsCall, xtol, n_i
     throw(DomainError(price_d, "Newton for the complex implied volatility did not converge in $max_iter iterations, the imaginary parts may be too large"))
 end
 
+# The first-order implied volatility of the forward-mode dual numbers (ForwardDiff, DualNumbers, Mooncake's NDual): σ is
+# solved on the values, and σ + (price - blprice(σ)) / vega carries the first derivatives (implicit function theorem).
+# Each extension declares its primal_value and points its blimpv_impl here (#81).
+function blimpv_first_order(S0, K, T, price, FlagIsCall, xtol, n_iter_max)
+    S0_v, K_v, T_v = primal_value(S0), primal_value(K), primal_value(T)
+    σ = blimpv(S0_v, K_v, T_v, primal_value(price), FlagIsCall, xtol, n_iter_max)
+    return σ + blprice_diff_impl(S0, K, T, σ, price, FlagIsCall) / blvega_impl(S0_v, K_v, T_v, σ)
+end
+
 # Dispatch on the common type of the inputs: blimpv_impl(::Type{<:AbstractFloat}, ...) solves with Let's Be Rational,
 # the other methods (complex numbers here, number types of the extensions) reduce to it.
 function blimpv(S0::num1, K::num2, T::num4, Price::num5, FlagIsCall, xtol::Real, n_iter_max::Integer) where {num1, num2, num4, num5}

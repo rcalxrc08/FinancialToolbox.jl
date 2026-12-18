@@ -80,6 +80,9 @@ module of their branch-free elementary functions (see [Performance](performance.
 FinancialToolbox.VECTORIZED_BROADCASTS
 FinancialToolbox.VECTORIZED_FLOAT64_SOLVER
 FinancialToolbox.BranchFreeMath
+FinancialToolbox.PrimalValues
+FinancialToolbox.PrimalValues.primal_value
+FinancialToolbox.PrimalValues.innermost_value
 ```
 
 ## Index
