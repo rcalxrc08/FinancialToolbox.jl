@@ -67,7 +67,7 @@ In the Black and Scholes model let ``f(S, K, r, T, \sigma, d)`` be the price of 
 f(S, K, r, T, \sigma(S, K, r, T, V, d), d) = V.
 ```
 
-Differentiating both sides with respect to a generic parameter ``	heta`` (the implicit function theorem,
+Differentiating both sides with respect to a generic parameter ``\theta`` (the implicit function theorem,
 [Dini's theorem](references.md#Implicit-function-theorem)) gives
 
 ```math
