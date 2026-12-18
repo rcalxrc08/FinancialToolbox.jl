@@ -1,6 +1,6 @@
 module FinancialToolboxEnzymeCoreExt
 
-using FinancialToolbox: use_branch_free, branch_free_broadcast, broadcast_values_and_tangents, accumulate_lane_cotangents!, n_inputs, has_derivative, blimpv, blimpv_branch_free, blimpv_sensitivities, blprice_impl_branch_free, blprice_and_deltas, blprice_and_sensitivities, BranchFreeMath
+using FinancialToolbox: use_branch_free, branch_free_broadcast, broadcast_values_and_tangents, accumulate_lane_cotangents!, n_inputs, has_derivative, blimpv, blimpv_branch_free, blimpv_sensitivities, blprice_impl_branch_free, blprice_and_deltas, blprice_and_sensitivities, BranchFreeMath, PrimalValues
 using EnzymeCore: Annotation, Const, Active, Duplicated, BatchDuplicated
 using EnzymeCore.EnzymeRules: EnzymeRules, FwdConfig, RevConfig, AugmentedReturn, needs_primal, needs_shadow, width, overwritten
 
@@ -43,6 +43,9 @@ end
 # The choice of the vectorized broadcast (a Bool of the values): the primal function, compiled as it is (Enzyme would
 # otherwise compile the check of the elements again, with the elementary functions below out of line, not vectorized)
 EnzymeRules.inactive(::typeof(use_branch_free), args...) = nothing
+# a value without its derivatives (PrimalValues, #81)
+EnzymeRules.inactive(::typeof(PrimalValues.primal_value), args...) = nothing
+EnzymeRules.inactive(::typeof(PrimalValues.innermost_value), args...) = nothing
 
 # The elementary functions of BranchFreeMath, with their exact derivatives (Enzyme would otherwise differentiate the
 # polynomial approximations and the bit manipulations)

@@ -2,7 +2,7 @@ module FinancialToolboxTaylorSeriesExt
 
 using TaylorSeries
 using FinancialToolbox
-using FinancialToolbox: blimpv, blimpv_series_newton
+using FinancialToolbox: blimpv, blimpv_series_newton, primal_value
 import FinancialToolbox: blimpv_impl, domain_value
 
 import SpecialFunctions: erfc
@@ -12,13 +12,11 @@ using FinancialToolbox: square, twoinvsqrtπ
 # package), erfc(a)' = g a', so its coefficients follow k c_k = Σ_{j=1}^{k} j a_j g_{k-j}. For TaylorN, coefficient k
 # is the homogeneous part of degree k and the same identity holds by Euler's theorem (apply Σᵢ xᵢ ∂ᵢ).
 const TaylorType = Union{Taylor1, TaylorN}
+FinancialToolbox.PrimalValues.primal_value(x::TaylorType) = constant_term(x)
 # The square of a TaylorN by its own power, 1.5 times faster than the product (see FinancialToolbox.square)
 FinancialToolbox.square(x::TaylorN) = x^2
 # Taylor1 with scalar coefficients (not series themselves), which has a dedicated loop below
 const ScalarTaylor1 = Taylor1{<:Union{Real, Complex}}
-constant_value(a::Taylor1) = a[0]
-constant_value(a::TaylorN) = a[0][1]
-constant_value(x) = x
 constant_coefficient(::Taylor1, v) = v
 # The coefficients of a TaylorN are built from its own polynomials, never from orders: a polynomial built from an order is
 # in the global default JetSpace, which since TaylorSeries 0.23 need not be the space of the input (#91).
@@ -115,7 +113,7 @@ function erfc(a::TaylorType)
     n = series_order(a)
     av = a.coeffs
     ja = [j * av[j+1] for j = 0:n] # j a_j
-    a0 = constant_value(a)
+    a0 = primal_value(a)
     c0 = constant_coefficient(a, erfc(a0))
     g0 = constant_coefficient(a, -(twoinvsqrtπ * exp(-square(a0))))
     c = Vector{typeof(c0)}(undef, n + 1)
@@ -131,7 +129,7 @@ function erfc(a::TaylorType)
 end
 
 # Domain checks on the constant terms, recursively for nested series (comparisons of series with zero are not supported)
-domain_value(x::TaylorType) = domain_value(constant_value(x))
+domain_value(x::TaylorType) = domain_value(primal_value(x))
 
 # σ0 as a series of the order of the series inputs: the scalar inputs are skipped at compile time (1.7 times faster
 # than adding the zeros of all the inputs, for a Taylor1 spot)
@@ -141,7 +139,7 @@ lift_to_series(σ, x::TaylorType) = σ + zero(x)
 # Implied volatility of Taylor series (Taylor1, TaylorN, nested): Newton on the whole series, started from
 # the implied volatility of the constant terms (see blimpv_series_newton)
 function blimpv_impl(::Type{<:TaylorType}, S0, K, T, price_d, FlagIsCall, xtol, n_iter_max)
-    σ0 = blimpv(constant_value(S0), constant_value(K), constant_value(T), constant_value(price_d), FlagIsCall, xtol, n_iter_max)
+    σ0 = blimpv(primal_value(S0), primal_value(K), primal_value(T), primal_value(price_d), FlagIsCall, xtol, n_iter_max)
     σ = lift_to_series(lift_to_series(lift_to_series(lift_to_series(σ0, S0), K), T), price_d)
     return blimpv_series_newton(σ, S0, K, T, price_d, FlagIsCall, series_order(σ))
 end
