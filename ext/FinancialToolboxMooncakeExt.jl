@@ -12,9 +12,10 @@ using Mooncake: @from_chainrules, @zero_adjoint, @is_primitive, DefaultCtx, CoDu
 # Domain checks and the sign of the option: no derivatives. Mooncake does not read the @non_differentiable of
 # ChainRulesCore, and differentiating through them made the gradient of blsdownout twice as slow (4.2 μs, 1.9 μs)
 @zero_adjoint DefaultCtx Tuple{typeof(FinancialToolbox.check_positive), Any, String}
-# a value without its derivatives (PrimalValues, #81)
-@zero_adjoint DefaultCtx Tuple{typeof(FinancialToolbox.PrimalValues.primal_value), Any}
-@zero_adjoint DefaultCtx Tuple{typeof(FinancialToolbox.PrimalValues.innermost_value), Any}
+# a value without its derivatives (PrimalValues, #81), in forward and reverse mode: @zero_adjoint declared the reverse
+# mode only, and Mooncake's forward mode then differentiated through the identity (VibratoMonteCarlo's FFT-density test)
+Mooncake.@zero_derivative Mooncake.MinimalCtx Tuple{typeof(FinancialToolbox.PrimalValues.primal_value), Any}
+Mooncake.@zero_derivative Mooncake.MinimalCtx Tuple{typeof(FinancialToolbox.PrimalValues.innermost_value), Any}
 @zero_adjoint DefaultCtx Tuple{typeof(FinancialToolbox.blcheck), Any, Any, Any}
 @zero_adjoint DefaultCtx Tuple{typeof(FinancialToolbox.blcheck), Any, Any, Any, Any}
 @zero_adjoint DefaultCtx Tuple{typeof(FinancialToolbox.call_put_sign), Bool}
