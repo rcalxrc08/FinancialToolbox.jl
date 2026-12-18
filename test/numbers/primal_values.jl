@@ -38,15 +38,17 @@ struct NoPrimalValue <: Real end
         @test innermost_value(t) === 2.5
     end
     @test_throws MethodError primal_value(NoPrimalValue())
-    # no derivative in reverse mode: d/dx (value(x) * x) = value(x)
-    @testset "reverse mode stops at the value: $name" for (name, grad) in (
+    # no derivative in reverse or forward mode: d/dx (value(x) * x) = value(x)
+    @testset "the derivative stops at the value: $name" for (name, grad) in (
         "Zygote" => f -> only(Zygote.gradient(f, 2.0)),
-        "Mooncake" => f -> Mooncake.value_and_gradient!!(Mooncake.prepare_gradient_cache(f, 2.0), f, 2.0)[2][2],
-        "Enzyme" => f -> only(only(Enzyme.autodiff(Enzyme.Reverse, Enzyme.Const(f), Enzyme.Active, Enzyme.Active(2.0)))),
+        "Mooncake reverse" => f -> Mooncake.value_and_gradient!!(Mooncake.prepare_gradient_cache(f, 2.0), f, 2.0)[2][2],
+        "Mooncake forward" => f -> Mooncake.value_and_gradient!!(Mooncake.prepare_derivative_cache(f, 2.0), f, 2.0)[2][2],
+        "Enzyme reverse" => f -> only(only(Enzyme.autodiff(Enzyme.Reverse, Enzyme.Const(f), Enzyme.Active, Enzyme.Active(2.0)))),
+        "Enzyme forward" => f -> only(Enzyme.autodiff(Enzyme.Forward, Enzyme.Const(f), Enzyme.Duplicated(2.0, 1.0))),
     )
         # Enzyme on Julia 1.10: the identity of a plain number is inlined before Enzyme applies the inactive rule, so it
         # differentiates through it (4.0, Enzyme 0.13.225); right from Julia 1.11 on
-        broken = name == "Enzyme" && VERSION < v"1.11"
+        broken = startswith(name, "Enzyme") && VERSION < v"1.11"
         @test grad(x -> primal_value(x) * x) == 2.0 broken = broken
         @test grad(x -> innermost_value(x) * x) == 2.0 broken = broken
     end
