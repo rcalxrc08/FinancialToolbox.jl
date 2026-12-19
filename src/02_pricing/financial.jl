@@ -12,8 +12,8 @@ ChainRulesCore.@non_differentiable call_put_sign(::Bool)
 # x^2 is 1.5 times faster than the product.
 square(x) = x * x
 cube(x) = square(x) * x
-# sqrt of the maturity. Plain sqrt; the extensions of DualNumbers and HyperDualNumbers add methods that keep the
-# element type, since their own sqrt promotes Float32 to Float64 (Float64 constants in their derivative rules).
+# sqrt of the maturity. Plain sqrt; the extension of DualNumbers adds a method that keeps the element type, since its
+# own sqrt promotes Float32 to Float64 (Float64 constants in its derivative rules). HyperDualNumbers keeps it since 4.2.
 internal_sqrt(x) = sqrt(x)
 """
     normcdf(x)
