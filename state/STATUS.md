@@ -5,6 +5,8 @@ the index an agent reads first._ Updated: 2026-12-22
 
 ## Current focus
 
+#98 (2026-12-22): the benchmarks of CI run on Julia 1 through PkgBenchmark (`benchmark/judge.jl`), without BenchmarkCI (D-013).
+
 0.8.10 (2026-12-22, LocalRegistry), #120: `innermost_value` under Enzyme (Julia 1.10 and 1.11) and `DifferentiationInterface.hessian` with Mooncake (D-016): the derivative went through
 the value without an error; fixed, no `@test_broken` left in `test/numbers/primal_values.jl`. VibratoMonteCarlo
 can drop its own copy. Not fixed for Enzyme inside a CUDA kernel (#121).
@@ -55,11 +57,11 @@ ForwardDiff and ReverseDiff unchanged. Checked on FinancialCalibrator's surfaces
 one-dimensional broadcasts only (grids and matrices stay scalar, 3× slower with the branch-free functions), `BitArray`
 flags copied to `Array{Bool}`, a SIMD check, `Vararg{Any, N}` in the `broadcasted` methods; on a 4-lane Xeon `blsimpv`
 there is at par in Float64 and 2× faster in Float32. The assessment of FinancialCalibrator is a comment on #97.
-BenchmarkCI runs on x64 and arm64 runners and keeps one comment on each pull request, edited on each push (D-013, same
+The benchmarks run on x64 and arm64 runners and keep one comment on each pull request, edited on each push (D-013, same
 branch): the arm64 column shows the broadcasts with 2 `Float64` lanes. First run (2026-12-10), smile of 1000 options
 against master: arm64 (Neoverse N2, 128-bit NEON) `blsimpv` 0.55 in Float32 but 1.61 in Float64, its Zygote and
 Mooncake gradients 1.54 and 1.31, so `Float64` needs a gate on narrow vectors before merging; x64 (AMD EPYC 9V45,
-AVX-512) 0.13 and 0.31, gradients 0.31-0.33. #98: move the benchmarks off BenchmarkCI (Julia ≥ 1.12, ARM). Measuring
+AVX-512) 0.13 and 0.31, gradients 0.31-0.33. Measuring
 before the gate (user's choice): `FinancialToolbox.VECTORIZED_BROADCASTS` switches the vectorized path off, the
 1000-option benchmarks have `"<input>, scalar path"` twins, a macOS arm64 runner joins, and the comment shows the
 vectorized over the scalar path per runner. Their first run (cf9a397): `Float64` `blsimpv` 0.62 on x64 (EPYC 7763,
@@ -110,7 +112,6 @@ every signature, `call_put_sign(::Bool)` checks it (D-011), merged d432f29, rele
 - GPU arrays in the vectorized broadcasts (D-012): one change in `use_branch_free` once `benchmark/gpu/branch_free.jl`
   shows a gain on CUDA and oneAPI (the branch-free functions compile where SpecialFunctions' `ccall`s do not, e.g.
   JLArrays/pocl).
-- #98 benchmarks without BenchmarkCI (Julia pinned to 1.11, a workaround on ARM; D-013).
 - #85 other options with analytical prices under Black–Scholes (references for FinancialMonteCarlo).
 - #84 Bachelier price and implied normal volatility.
 - #81 share the forward-mode implied volatility of the extensions (`primal_value`).

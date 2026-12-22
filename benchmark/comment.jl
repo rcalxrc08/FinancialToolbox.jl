@@ -8,7 +8,7 @@ using TOML, Printf
 
 const COMMENT_MARKER = "<!-- benchmark-comparison -->"
 # A change of the minimum time is marked beyond this fraction: times of a few ns on shared runners move by 5–10% between
-# runs, and BenchmarkCI's 5% flags some of them
+# runs, and the 5% of BenchmarkTools flags some of them
 const TIME_TOLERANCE = 0.15
 # Memory does not depend on the runner's load: any change beyond 1% is shown
 const MEMORY_TOLERANCE = 0.01

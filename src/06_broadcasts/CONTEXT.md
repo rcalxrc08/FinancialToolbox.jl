@@ -109,7 +109,7 @@ keep no bounds check),
 another broadcast, chained and fused, a grid, an argument of length 1, the values changed in place and an argument
 overwritten before the pullback), the rules of whole broadcasts against the scalar partials and their memory
 (`test/core/broadcasts.jl`), `test/ad/broadcast_rules.jl` (Zygote, Float32 and Float64, an invalid
-element, fused with a `BitVector` of flags), BenchmarkCI (the groups `blsimpv, smile of 1000 options` and `blsprice, strip of 1000 strikes`).
+element, fused with a `BitVector` of flags), the benchmark suite (the groups `blsimpv, smile of 1000 options` and `blsprice, strip of 1000 strikes`).
 
 ## Verify (Kaimon)
 

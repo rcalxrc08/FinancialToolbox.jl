@@ -1,7 +1,7 @@
-# The comparison of a commit with its baseline on one runner, from the results that BenchmarkCI.judge saves in
-# .benchmarkci/: for each benchmark of the commit, the minimum time and the memory of both, in a TOML file.
+# The comparison of a commit with its baseline on one runner, from the results that benchmark/judge.jl saves in
+# benchmark/results/: for each benchmark of the commit, the minimum time and the memory of both, in a TOML file.
 # benchmark/comment.jl turns the files of every runner into one table. On CI (.github/workflows/benchmark.yml), after
-# BenchmarkCI.judge, in the environment that has PkgBenchmark:
+# benchmark/judge.jl, in the environment that has PkgBenchmark:
 #     julia benchmark/comparison.jl <runner> <file.toml>
 using PkgBenchmark, BenchmarkTools, TOML
 
@@ -42,7 +42,7 @@ function cpu_name()
     return isempty(model) || model == "unknown" ? Sys.CPU_NAME : string(model, " (", Sys.CPU_NAME, ")")
 end
 
-function write_comparison(runner::AbstractString, file::AbstractString; directory::AbstractString = ".benchmarkci")
+function write_comparison(runner::AbstractString, file::AbstractString; directory::AbstractString = joinpath(@__DIR__, "results"))
     target = PkgBenchmark.readresults(joinpath(directory, "result-target.json"))
     baseline = PkgBenchmark.readresults(joinpath(directory, "result-baseline.json"))
     comparison = Dict{String, Any}("runner" => runner, "cpu" => cpu_name(), "threads" => Threads.nthreads(), "arch" => string(Sys.ARCH), "julia" => string(VERSION), "commit" => PkgBenchmark.commit(target), "baseline_commit" => PkgBenchmark.commit(baseline), "benchmarks" => comparison_entries(PkgBenchmark.benchmarkgroup(target), PkgBenchmark.benchmarkgroup(baseline)))

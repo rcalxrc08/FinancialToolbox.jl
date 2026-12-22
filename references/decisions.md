@@ -183,7 +183,7 @@ _Architecture decisions, oldest first. Append; a reversed decision gets a new en
 
 ## D-013 (2026-12-10) Benchmarks on x64 and arm64, one comment on the pull request
 
-- **Decision:** `benchmark.yml` runs BenchmarkCI on three runners, `ubuntu-latest` (x64), `ubuntu-24.04-arm` (arm64)
+- **Decision:** `benchmark.yml` runs the suite on three runners, `ubuntu-latest` (x64), `ubuntu-24.04-arm` (arm64)
   and `macos-latest` (Apple Silicon, from 2026-12-10), each comparing the commit with its baseline in one job. `benchmark/comparison.jl` writes each runner's minimum times
   and memory, and `benchmark/comment.jl` turns them into one table, a column per runner. A pull request from this
   repository gets one comment, edited on each push (found by its first line, `<!-- benchmark-comparison -->`). A pull
@@ -196,9 +196,9 @@ _Architecture decisions, oldest first. Append; a reversed decision gets a new en
   so BenchmarkCI's 5% flagged noise.
 - **Consequences:** ratios are only comparable within a run, since the runner's processor changes between runs (the
   comment names it). A benchmark new in the commit has no ratio, only its time. The comment job needs no package, only
-  Julia and `gh`. BenchmarkCI 0.1.9 saves the processor with the results through CpuId, whose x86 cpuid leaves throw on
-  ARM: on arm64 the workflow replaces `BenchmarkCI.cpu_info` with `Sys.CPU_NAME` (with the pin to Julia 1.11, a reason to
-  move off BenchmarkCI, #98). Its first run (2026-12-10) found `Float64` `blsimpv` 1.61× slower than master on arm64.
+  Julia and `gh`. From 2026-12-22 (#98) `benchmark/judge.jl` calls PkgBenchmark, which BenchmarkCI wrapped, on Julia 1:
+  BenchmarkCI 0.1.9 failed on Julia 1.12 and later, and on ARM without a redefinition of its `cpu_info`. The times before and
+  after it are of two versions of Julia. The first run (2026-12-10) found `Float64` `blsimpv` 1.61× slower than master on arm64.
   So the 1000-option benchmarks were doubled with `"<input>, scalar path"` (`FinancialToolbox.VECTORIZED_BROADCASTS[]`
   off during the samples), and the comment shows the vectorized path over the scalar one per runner, so that the gate of
   the vectorized path on narrow vectors is decided from measurements on each kind of processor.
