@@ -244,6 +244,23 @@ _Architecture decisions, oldest first. Append; a reversed decision gets a new en
   converts it with a rounding mode, through BigFloat at run time; the bound is `Φ1_minus_half * one(u)`, in both solvers.
 - **Status:** active
 
+## D-016 (2026-12-22) The value of a float stops the derivative through a call that is never inlined
+
+- **Decision:** where Enzyme or Mooncake differentiate plain floats (`PrimalValues.differentiates_floats`, a constant for
+  the compiler: `within_autodiff()` for Enzyme, an overlay for Mooncake), `innermost_value` of a float is
+  `detached_value`: `@noinline`, an xor with a zero read at run time, with the zero-derivative rule in each extension.
+  `primal_value` too under Enzyme, not under Mooncake, where its second order is that of nested dual numbers.
+- **Why:** a rule on an identity is lost once the identity is inlined, without an error: `innermost_value(x) * x` had the
+  derivative 4 instead of 2 at 2 with Enzyme on Julia 1.10 and 1.11 (known on 1.10 only, a `@test_broken`; CI does not run
+  1.11), and Mooncake's Hessians through it were wrong on every Julia. Found by VibratoMonteCarlo (#96, #97 there), whose
+  score weights are `exp(x - innermost_value(x))`. A `@noinline` identity and `Base.inferencebarrier` are not enough for
+  Enzyme.
+- **Consequences:** plain calls compile to the same code; a call that Enzyme differentiates costs about 5 ns more on Julia
+  1.13 (`references/performance.md`), where its first derivative was right already, the price of not depending on what the
+  compiler inlines; `innermost_value` of a `Complex` takes its parts one by one. Not
+  fixed inside a CUDA kernel, where `within_autodiff()` is false (`references/autodiff.md`); the GPU suite passes as on `master`.
+- **Status:** active
+
 
 ## Search visibility (2026-12-02)
 

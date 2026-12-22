@@ -7,7 +7,7 @@ arm64 runners) and the GPU table.
 
 | Load | Why |
 |:--|:--|
-| `benchmarks.jl` | the suite: scalar calls in Float64, Float32, Float16, DualNumbers; Zygote, Mooncake and ReverseDiff gradients of `blsprice`, `blsvega`, `blsimpv`, `blsdownout`; a smile of 1000 options (`blsimpv` broadcasts and gradients), a strip of 1000 strikes (`blsprice` broadcasts and gradients); for these two, each benchmark again as `"<input>, scalar path"`, with `FinancialToolbox.VECTORIZED_BROADCASTS[]` off during its samples |
+| `benchmarks.jl` | the suite: scalar calls in Float64, Float32, Float16, DualNumbers; Zygote, Mooncake and ReverseDiff gradients of `blsprice`, `blsvega`, `blsimpv`, `blsdownout`; a smile of 1000 options (`blsimpv` broadcasts and gradients), a strip of 1000 strikes (`blsprice` broadcasts and gradients); for these two, each benchmark again as `"<input>, scalar path"`, with `FinancialToolbox.VECTORIZED_BROADCASTS[]` off during its samples; 1000 score weights `exp(x - innermost_value(x))` (`PrimalValues` on floats, D-016) |
 | `environment.jl` | the environment the scripts activate |
 | `run.jl` | runs the suite with `tune.json` and prints the summary |
 | `tune.jl` | retunes `tune.json` |
@@ -25,6 +25,7 @@ arm64 runners) and the GPU table.
 - After adding or renaming a benchmark, rerun `tune.jl` on an idle machine and commit `tune.json`.
 - Zygote benchmarks: interpolated non-constant arguments, no `$(args)...` splat (`references/performance.md`).
 - A change to a hot path is timed before and after (old commit in a `git worktree`, fresh processes).
+- How to read the comment, and what it cannot show: `references/performance.md`, "Reading the benchmark comment".
 - The comment of a pull request (D-013) marks a time beyond 15% (🟢 faster, 🔴 slower) and memory beyond 1%; its
   ratios are only comparable within a run, since the runner's processor changes between runs. A pull request from a fork
   gets the tables in the summaries of the jobs, not a comment (read-only token).

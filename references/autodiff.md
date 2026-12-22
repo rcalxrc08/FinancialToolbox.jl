@@ -23,6 +23,16 @@ _What each backend needs and why._ (Layer 3 reference.)
 - Mooncake: `@from_chainrules` for the closed-form rules; the checks are `@zero_adjoint` (Mooncake does not read
   `@non_differentiable`).
 - Enzyme: `forward`/`augmented_primal`/`reverse` rules for `blimpv`; the checks are found inactive by Enzyme itself.
+- Enzyme and Mooncake on `PrimalValues` (D-016): both differentiate plain floats, where `innermost_value` is an identity that
+  is optimized away before their rule is looked for (Enzyme on Julia 1.10 and 1.11; Mooncake in forward over reverse, on
+  every Julia), and the derivative goes through without an error. `detached_value` stays a call and keeps its rule. Its
+  zero is a global `Ref`, read only in the code that Enzyme or Mooncake compile.
+- Not inside a CUDA kernel (measured 2026-12-22, Enzyme 0.13.227, CUDA.jl 6.6.0, Julia 1.13.4, `autodiff_deferred` forward and
+  reverse, `Float32` and `Float64`): `within_autodiff()` is false there, so the float still goes through the identity and the
+  derivative through `innermost_value` and `primal_value` is the one of `x`, without an error, as before D-016.
+  `detached_value` cannot be used there either, a kernel does not compile the global `Ref`; a `@noinline` identity with the
+  inactive rule does stop the derivative in a kernel. Only code that differentiates these functions with Enzyme inside a
+  kernel of its own is affected: the broadcasts of the package have their rules, and ForwardDiff's duals are not concerned.
 - Vectorized broadcasts (stage 06, D-012): tracked arrays, traced arrays, GPU arrays and nested duals never reach them
   (the scalar broadcast). ForwardDiff's duals of `Float32`/`Float64` of one tag and one chunk, as numbers and `Array`s
   (also fused into the call, `p .* x`), do (#100): `other_broadcast`, the hook of stage 06 for the broadcasts of other

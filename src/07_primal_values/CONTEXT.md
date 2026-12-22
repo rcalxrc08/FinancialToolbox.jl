@@ -18,13 +18,17 @@ VibratoMonteCarlo and FinancialCalibrator import it instead of keeping their own
   methods, every derivative type gets one in its extension, and any other `Real` fails with a `MethodError` rather than
   lose its derivatives silently.
 - `innermost_value` applies `primal_value` until the type stops changing: it compiles to nothing on a plain float.
+- Enzyme and Mooncake differentiate plain floats: in the code that they compile, `differentiates_floats` is true and a float
+  goes through `detached_value`, a call that is never inlined, with the zero-derivative rule (D-016). `primal_value` does so
+  under Enzyme only: under Mooncake it removes one level, as with nested dual numbers.
 - A new number type of an extension adds its `primal_value` method there, in the same commit as its other methods.
 
 ## Outputs
 
 `FinancialToolbox.PrimalValues.primal_value`, `FinancialToolbox.PrimalValues.innermost_value`. Checked by
 `test/numbers/primal_values.jl` (plain numbers, ForwardDiff nested and complex, DualNumbers, HyperDualNumbers,
-TaylorSeries, ReverseDiff, the `MethodError`).
+TaylorSeries, ReverseDiff, the `MethodError`, first derivatives with Zygote, Mooncake and Enzyme, Hessians with Mooncake
+and Enzyme).
 
 ## Verify (Kaimon)
 

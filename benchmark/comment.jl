@@ -51,11 +51,12 @@ is_scalar_path(id) = endswith(last(id), SCALAR_PATH)
 vectorized_id(id) = [id[1:(end-1)]; chopsuffix(last(id), SCALAR_PATH)]
 
 # The cell of a pair of benchmarks on one runner: the time of the vectorized path over that of the scalar path, both
-# times in brackets
+# times in brackets. Both paths are of this commit, so a faster one gets no 🟢, which read as a gain of the pull request
+# (#120); 🔴 marks a vectorized path that should not be taken.
 function path_cell(vectorized, scalar)
     (vectorized === nothing || scalar === nothing) && return "–"
     ratio = vectorized["time"] / scalar["time"]
-    return @sprintf("%s%.2f (%s, %s)", ratio_marker(ratio), ratio, format_time(vectorized["time"]), format_time(scalar["time"]))
+    return @sprintf("%s%.2f (%s, %s)", ratio > 1 ? ratio_marker(ratio) : "", ratio, format_time(vectorized["time"]), format_time(scalar["time"]))
 end
 
 function table(io::IO, comparisons, ids, cell)
@@ -94,8 +95,10 @@ function comment_markdown(io::IO, files; baseline_name::AbstractString = get(ENV
     end
     if !isempty(pairs)
         println(io)
-        println(io, "Vectorized path over the scalar path of the same broadcast (`FinancialToolbox.VECTORIZED_BROADCASTS[] = false`), ")
-        println(io, "in the same job: below 1 the vectorized path is faster. In brackets the two minimum times.")
+        println(io, "#### Vectorized against scalar path, both of this commit")
+        println(io)
+        println(io, "Not a comparison with ", baseline_name, ": the same broadcast with and without `FinancialToolbox.VECTORIZED_BROADCASTS[]`. ")
+        println(io, "Below 1 the vectorized path is faster. In brackets the two minimum times.")
         println(io)
         println(io, "| Benchmark | ", join((comparison["runner"] for comparison in comparisons), " | "), " |")
         println(io, "|:--", repeat("|--:", length(comparisons)), "|")

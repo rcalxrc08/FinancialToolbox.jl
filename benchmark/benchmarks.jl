@@ -2,6 +2,7 @@
 # loads the tuning parameters from tune.json. Locally: `julia benchmark/run.jl` runs it and prints a summary table,
 # `julia benchmark/tune.jl` retunes it and saves tune.json.
 using BenchmarkTools, FinancialToolbox, DualNumbers, Mooncake, ReverseDiff, Zygote
+using FinancialToolbox.PrimalValues: innermost_value
 
 const S0, K, r, T, σ, d = 100.0, 100.0, 0.01, 1.0, 0.2, 0.01
 
@@ -83,9 +84,24 @@ function strip_group()
     return group
 end
 
+# The score weights of VibratoMonteCarlo, exp(x - innermost_value(x)) (value 1, derivative 1), summed over 1000 floats: the
+# only benchmark of PrimalValues on floats (D-016). A plain float must cost nothing, and the gradients take the zero
+# derivative of innermost_value once per element.
+score_weights(x) = sum(y -> exp(y - innermost_value(y)) * y, x)
+function primal_value_group()
+    group = BenchmarkGroup()
+    x = collect(range(-1.0, 1.0, length = 1000))
+    mooncake_cache = Mooncake.prepare_gradient_cache(score_weights, x)
+    group["Float64"] = @benchmarkable score_weights($x)
+    group["Zygote gradient"] = @benchmarkable Zygote.gradient(score_weights, $x)
+    group["Mooncake gradient"] = @benchmarkable Mooncake.value_and_gradient!!($mooncake_cache, score_weights, $x)
+    return group
+end
+
 const SUITE = BenchmarkGroup()
 for (name, (f, x)) in BENCHMARKED_FUNCTIONS
     SUITE[name] = function_group(f, x)
 end
 SUITE["blsimpv, smile of 1000 options"] = smile_group()
 SUITE["blsprice, strip of 1000 strikes"] = strip_group()
+SUITE["innermost_value, 1000 score weights"] = primal_value_group()
