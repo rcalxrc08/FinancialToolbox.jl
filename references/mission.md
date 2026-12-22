@@ -28,7 +28,7 @@ every function generic in the number type, differentiable by every Julia AD back
 
 - The suite passes on 1.10 and 1 (CI) and the CUDA suite locally; `core/element_types.jl` keeps Float32 in, Float32
   out.
-- BenchmarkCI shows no regression on a PR.
+- The benchmark comment shows no regression on a PR.
 
 ## Non-goals
 

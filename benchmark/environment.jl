@@ -1,5 +1,5 @@
 # Environment for running the suite locally: the dependencies of benchmark/Project.toml and the package in this
-# repository, in a temporary environment (on CI BenchmarkCI does the same)
+# repository, in a temporary environment (also on CI, through judge.jl)
 using Pkg
 let env = mktempdir()
     cp(joinpath(@__DIR__, "Project.toml"), joinpath(env, "Project.toml"))

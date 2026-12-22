@@ -1,6 +1,6 @@
 # Benchmarks
 
-The BenchmarkCI suite (CI compares a pull request with master, a push with the previous commit, on x64, arm64 and macOS
+The benchmark suite (CI compares a pull request with master, a push with the previous commit, on x64, arm64 and macOS
 arm64 runners) and the GPU table.
 
 ## Inputs
@@ -11,8 +11,9 @@ arm64 runners) and the GPU table.
 | `environment.jl` | the environment the scripts activate |
 | `run.jl` | runs the suite with `tune.json` and prints the summary |
 | `tune.jl` | retunes `tune.json` |
+| `judge.jl` | the suite on the commit and on a baseline, with PkgBenchmark, into `benchmark/results/`: `julia benchmark/judge.jl <baseline>`, on CI and locally (changes committed first) |
 | `summary.jl` | the summary table |
-| `comparison.jl` | on CI, after `BenchmarkCI.judge`: the minimum time and memory of each benchmark of the commit and of its baseline, from `.benchmarkci/`, into a TOML file per runner |
+| `comparison.jl` | on CI, after `judge.jl`: the minimum time and memory of each benchmark of the commit and of its baseline, from `benchmark/results/`, into a TOML file per runner |
 | `comment.jl` | on CI: the TOML files of every runner as one markdown table (base Julia only), and the vectorized path over the scalar path for each pair `"<input>"`, `"<input>, scalar path"`; the comment of the pull request and the summary of each job (D-013) |
 | `gpu/run.jl` | the GPU vs CPU table of `docs/src/gpu.md` |
 | `simd/run.jl` | vectorized broadcasts on the CPU (stage 06) and `BranchFreeMath` (stage 00), its own environment, not in the suite: accuracy and timings of the branch-free functions against Base and SpecialFunctions, broadcasts with the branch-free and the scalar element functions, the width of each loop |

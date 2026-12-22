@@ -16,7 +16,7 @@ Continuously monitored single-barrier options without rebate, by the reflection 
   through the code); knock-ins by in-out parity.
 - Branch free: calls and puts differ by a 0/-1 weight from `call_put_sign`; the strike against the barrier through
   `barrier_max`/`barrier_min` (complex numbers compared by `domain_value`, without promoting the real argument).
-- The Zygote gradient of `blsdownout` in BenchmarkCI guards against branches (55 μs with an `if`, 2.8 μs without).
+- The Zygote gradient of `blsdownout` in the benchmark suite guards against branches (55 μs with an `if`, 2.8 μs without).
 
 ## Outputs
 

@@ -15,7 +15,7 @@ Find the task, open the contract it points to, and load only the inputs listed t
 | A number type or AD backend (ForwardDiff, Dual/HyperDual, Taylor, Symbolics, Mooncake, Enzyme, ReverseDiff) | `ext/CONTEXT.md` |
 | Adding or running tests, `DERIVATIVE_CASES`, the CUDA tests | `test/CONTEXT.md` |
 | Documentation pages, figures, the GPU calibration example | `docs/CONTEXT.md` |
-| BenchmarkCI suite, retuning, the GPU table | `benchmark/CONTEXT.md` |
+| Benchmark suite, retuning, the GPU table | `benchmark/CONTEXT.md` |
 | The logo | `etc/CONTEXT.md` |
 | Commands, CI, releases, sub-environments | `references/workflows.md` |
 | What is being worked on, known issues | `state/STATUS.md` |

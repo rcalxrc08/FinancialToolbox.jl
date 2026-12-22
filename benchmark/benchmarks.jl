@@ -1,4 +1,4 @@
-# Benchmark suite of FinancialToolbox: SUITE[function][input]. On CI it is run by BenchmarkCI (PkgBenchmark), which
+# Benchmark suite of FinancialToolbox: SUITE[function][input]. On CI it is run by PkgBenchmark (judge.jl), which
 # loads the tuning parameters from tune.json. Locally: `julia benchmark/run.jl` runs it and prints a summary table,
 # `julia benchmark/tune.jl` retunes it and saves tune.json.
 using BenchmarkTools, FinancialToolbox, DualNumbers, Mooncake, ReverseDiff, Zygote
