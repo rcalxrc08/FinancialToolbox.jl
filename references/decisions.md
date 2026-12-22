@@ -255,7 +255,10 @@ _Architecture decisions, oldest first. Append; a reversed decision gets a new en
   1.11), and Mooncake's Hessians through it were wrong on every Julia. Found by VibratoMonteCarlo (#96, #97 there), whose
   score weights are `exp(x - innermost_value(x))`. A `@noinline` identity and `Base.inferencebarrier` are not enough for
   Enzyme.
-- **Consequences:** plain calls compile to the same code; `innermost_value` of a `Complex` takes its parts one by one.
+- **Consequences:** plain calls compile to the same code; a call that Enzyme differentiates costs about 5 ns more on Julia
+  1.13 (`references/performance.md`), where its first derivative was right already, the price of not depending on what the
+  compiler inlines; `innermost_value` of a `Complex` takes its parts one by one. Not
+  fixed inside a CUDA kernel, where `within_autodiff()` is false (`references/autodiff.md`); the GPU suite passes as on `master`.
 - **Status:** active
 
 
