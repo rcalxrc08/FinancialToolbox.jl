@@ -15,8 +15,8 @@ using Mooncake: @from_chainrules, @zero_adjoint, @is_primitive, DefaultCtx, CoDu
 # a value without its derivatives (PrimalValues, #81), in forward and reverse mode: @zero_adjoint declared the reverse
 # mode only, and Mooncake's forward mode then differentiated through the identity (VibratoMonteCarlo's FFT-density test)
 Mooncake.@zero_derivative Mooncake.MinimalCtx Tuple{typeof(FinancialToolbox.PrimalValues.primal_value), Any}
-# innermost_value has its rule one level below, on detached_value. Hessians, forward over reverse, differentiate the reverse
-# rule: with a rule here, the identity of a float was already inlined there and the derivative went through, without an
+# innermost_value has its rule one level below, on detached_value. DifferentiationInterface's Hessians differentiate the
+# reverse rule (Mooncake's own, prepare_hessian_cache, do not): with a rule here, the identity of a float was already inlined there and the derivative went through, without an
 # error. A call that is never inlined keeps its rule at every order. Not so for primal_value, which removes one level
 # only: its second order is that of nested dual numbers.
 Mooncake.@mooncake_overlay FinancialToolbox.PrimalValues.differentiates_floats(::typeof(FinancialToolbox.PrimalValues.innermost_value)) = true

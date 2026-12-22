@@ -44,8 +44,8 @@ struct NoPrimalValue <: Real end
         @test grad(x -> primal_value(x) * x) == 2.0
         @test grad(x -> innermost_value(x) * x) == 2.0
     end
-    # Second order: the value stays a constant, as with nested dual numbers. Mooncake's Hessian was wrong without an error,
-    # Enzyme's on Julia 1.10 and 1.11 too.
+    # Second order: the value stays a constant, as with nested dual numbers. The Hessian of DifferentiationInterface with
+    # Mooncake, which differentiates its gradient, was wrong without an error, Enzyme's on Julia 1.10 and 1.11 too.
     @testset "the second derivative stops at the innermost value: $name" for (name, hess) in ("Mooncake" => (f, x) -> DifferentiationInterface.hessian(f, SecondOrder(AutoMooncakeForward(; config = Mooncake.Config(; enable_nfwd = false)), AutoMooncake(; config = nothing)), x), "Enzyme" => (f, x) -> reduce(hcat, Enzyme.gradient(Enzyme.set_runtime_activity(Enzyme.Forward), Enzyme.Const(y -> Enzyme.gradient(Enzyme.set_runtime_activity(Enzyme.Reverse), Enzyme.Const(f), y)[1]), x)))
         x = [2.0, 0.5]
         for f in (x -> innermost_value(x[1]) * x[1] * x[2]^2, x -> exp(x[1] * x[2] - innermost_value(x[1] * x[2])), x -> real(innermost_value(complex(x[1], x[2])) * complex(x[1], x[2]) * x[2]))

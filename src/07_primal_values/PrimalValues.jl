@@ -46,7 +46,7 @@ innermost_value(_, v) = innermost_value(v)
 
 # Whether plain floats are being differentiated by a back-end for which the identity above does not stop the derivative: a
 # constant for the compiler, false here, true only in the code that Enzyme (both functions) and Mooncake (innermost_value,
-# at second order) compile, through their extensions. The identity of a float is optimized away before their rule is looked
+# for when its gradient is differentiated) compile, through their extensions. The identity of a float is optimized away before their rule is looked
 # for, and the derivative goes through, without an error.
 differentiates_floats(::Any) = false
 # x itself, through an xor with a zero that the compiler cannot know: the call stays, with its rule in the extensions. A
