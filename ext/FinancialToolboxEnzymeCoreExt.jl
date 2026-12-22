@@ -1,7 +1,7 @@
 module FinancialToolboxEnzymeCoreExt
 
 using FinancialToolbox: use_branch_free, branch_free_broadcast, broadcast_values_and_tangents, accumulate_lane_cotangents!, n_inputs, has_derivative, blimpv, blimpv_branch_free, blimpv_sensitivities, blprice_impl_branch_free, blprice_and_deltas, blprice_and_sensitivities, BranchFreeMath, PrimalValues
-using EnzymeCore: Annotation, Const, Active, Duplicated, BatchDuplicated
+using EnzymeCore: Annotation, Const, Active, Duplicated, BatchDuplicated, within_autodiff
 using EnzymeCore.EnzymeRules: EnzymeRules, FwdConfig, RevConfig, AugmentedReturn, needs_primal, needs_shadow, width, overwritten
 
 const FloatArg = Annotation{<:Base.IEEEFloat}
@@ -46,8 +46,10 @@ EnzymeRules.inactive(::typeof(use_branch_free), args...) = nothing
 # a value without its derivatives (PrimalValues, #81)
 EnzymeRules.inactive(::typeof(PrimalValues.primal_value), args...) = nothing
 EnzymeRules.inactive(::typeof(PrimalValues.innermost_value), args...) = nothing
-# On Julia 1.10 the call of a plain number is inlined before Enzyme sees it, and these rules do not apply there
-# (inactive_noinl does not help either): Enzyme then differentiates through the identity (test/numbers/primal_values.jl).
+# On Julia 1.10 and 1.11 the call of a plain float is inlined before Enzyme sees it, and these rules do not apply
+# (inactive_noinl does not help either): in the code that Enzyme compiles a float goes through a call that stays.
+PrimalValues.differentiates_floats(::Union{typeof(PrimalValues.primal_value), typeof(PrimalValues.innermost_value)}) = within_autodiff()
+EnzymeRules.inactive(::typeof(PrimalValues.detached_value), args...) = nothing
 
 # The elementary functions of BranchFreeMath, with their exact derivatives (Enzyme would otherwise differentiate the
 # polynomial approximations and the bit manipulations)

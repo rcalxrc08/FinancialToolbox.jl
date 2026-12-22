@@ -1,9 +1,13 @@
 # Status
 
 _What is in flight. Layer 4: volatile, rewritten freely; GitHub issues are the source of truth for tasks, this file is
-the index an agent reads first._ Updated: 2026-12-11
+the index an agent reads first._ Updated: 2026-12-22
 
 ## Current focus
+
+`innermost_value` under Enzyme (Julia 1.10 and 1.11) and Mooncake's Hessians (2026-12-22, D-016): the derivative went through
+the value without an error; fixed, no `@test_broken` left in `test/numbers/primal_values.jl`. Once released,
+VibratoMonteCarlo can drop its own copy (`detached_value` in `src/01_methods/utils.jl`).
 
 0.8.7 (2026-12-12): #108 (PR #109), Enzyme over ForwardDiff through the vectorized broadcasts of dual numbers without
 runtime activity: the tuples of the arguments by generated code (`plain_arguments`, `materialized_all`,
