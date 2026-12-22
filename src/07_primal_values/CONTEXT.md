@@ -28,7 +28,7 @@ VibratoMonteCarlo and FinancialCalibrator import it instead of keeping their own
 `FinancialToolbox.PrimalValues.primal_value`, `FinancialToolbox.PrimalValues.innermost_value`. Checked by
 `test/numbers/primal_values.jl` (plain numbers, ForwardDiff nested and complex, DualNumbers, HyperDualNumbers,
 TaylorSeries, ReverseDiff, the `MethodError`, first derivatives with Zygote, Mooncake and Enzyme, Hessians with Mooncake
-and Enzyme).
+through DifferentiationInterface and with Enzyme).
 
 ## Verify (Kaimon)
 

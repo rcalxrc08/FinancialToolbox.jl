@@ -5,7 +5,7 @@ the index an agent reads first._ Updated: 2026-12-22
 
 ## Current focus
 
-0.8.10 (2026-12-22, LocalRegistry), #120: `innermost_value` under Enzyme (Julia 1.10 and 1.11) and Mooncake's Hessians (D-016): the derivative went through
+0.8.10 (2026-12-22, LocalRegistry), #120: `innermost_value` under Enzyme (Julia 1.10 and 1.11) and `DifferentiationInterface.hessian` with Mooncake (D-016): the derivative went through
 the value without an error; fixed, no `@test_broken` left in `test/numbers/primal_values.jl`. VibratoMonteCarlo
 can drop its own copy. Not fixed for Enzyme inside a CUDA kernel (#121).
 The benchmark comment showed 1.00 everywhere on PR #120: right (the suite compiles to the same code) but no benchmark reached

@@ -252,7 +252,9 @@ _Architecture decisions, oldest first. Append; a reversed decision gets a new en
   `primal_value` too under Enzyme, not under Mooncake, where its second order is that of nested dual numbers.
 - **Why:** a rule on an identity is lost once the identity is inlined, without an error: `innermost_value(x) * x` had the
   derivative 4 instead of 2 at 2 with Enzyme on Julia 1.10 and 1.11 (known on 1.10 only, a `@test_broken`; CI does not run
-  1.11), and Mooncake's Hessians through it were wrong on every Julia. Found by VibratoMonteCarlo (#96, #97 there), whose
+  1.11), and the Hessians of `DifferentiationInterface.hessian` with Mooncake were wrong on every Julia: it differentiates
+  Mooncake's gradient. Mooncake's own (`prepare_hessian_cache`) were right already (0.8.9, Julia 1.13.5; this entry blamed
+  Mooncake at first). Found by VibratoMonteCarlo (#96, #97 there), whose
   score weights are `exp(x - innermost_value(x))`. A `@noinline` identity and `Base.inferencebarrier` are not enough for
   Enzyme.
 - **Consequences:** plain calls compile to the same code; a call that Enzyme differentiates costs about 5 ns more on Julia
