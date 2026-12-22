@@ -263,6 +263,19 @@ _Architecture decisions, oldest first. Append; a reversed decision gets a new en
   fixed inside a CUDA kernel, where `within_autodiff()` is false (`references/autodiff.md`); the GPU suite passes as on `master`.
 - **Status:** active
 
+## D-017 (2026-12-22) The implied volatility of nested dual numbers takes the same level from every argument
+
+- **Decision:** `blimpv_first_order` solves on its arguments without the outermost level of the four together: an argument
+  whose type is already within that of the values keeps its derivatives (`value_in`).
+- **Why:** `primal_value` of each argument took the outer level from an argument that had no inner one. In the derivative in
+  σ of a derivative in S0 the price has both levels and S0 the outer one: the solver and vega then saw a constant S0,
+  and the mixed second derivative was wrong without an error (0.0183 for 0.0002; up to 300 times over the pairs of
+  inputs). First derivatives, and second derivatives in the same inputs (a Hessian, all the arguments duals of both
+  levels), were right. Found by FinancialCalibrator.jl#75, whose conditions are differentiated in the market and in the
+  parameters.
+- **Consequences:** known from the types: no cost for duals of one level.
+- **Status:** active
+
 
 ## Search visibility (2026-12-02)
 

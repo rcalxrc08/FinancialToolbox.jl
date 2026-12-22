@@ -22,6 +22,8 @@ implicit function theorem.
   extension.
 - `blimpv_impl` dispatches on `promote_type` of the inputs (a type, not a value): real floats run the domain checks and
   the solver, `Complex` runs Newton from the real solution (analytic continuation), extensions add their number types.
+- `blimpv_first_order` takes the outermost level of derivatives of the four arguments together off each of them, not one
+  level off each (`value_in`, D-017): nested dual numbers have arguments of different depths.
 - Solver constants stay `@irrational` (exact for `BigFloat`, no promotion for `Float32`).
 - Every branch on a value in Let's Be Rational is `@lbr_branch(cond, a, b)` and every iteration `householder_iterations`
   (plain `if`/`while` here, traced by the Reactant extension, D-010): no `if`, `&&`, `||` or `while` on a value in the
