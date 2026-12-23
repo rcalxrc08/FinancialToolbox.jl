@@ -5,6 +5,9 @@ the index an agent reads first._ Updated: 2026-12-22
 
 ## Current focus
 
+0.8.11 (2026-12-22, not released): the mixed second derivatives of `blsimpv` and `blkimpv` with ForwardDiff nested in
+ForwardDiff were wrong, without an error, where the arguments have different depths (D-017); found by FinancialCalibrator.jl#75.
+
 #98 (2026-12-22): the benchmarks of CI run on Julia 1 through PkgBenchmark (`benchmark/judge.jl`), without BenchmarkCI (D-013).
 
 0.8.10 (2026-12-22, LocalRegistry), #120: `innermost_value` under Enzyme (Julia 1.10 and 1.11) and `DifferentiationInterface.hessian` with Mooncake (D-016): the derivative went through

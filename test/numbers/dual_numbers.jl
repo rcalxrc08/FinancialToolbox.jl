@@ -58,3 +58,22 @@ end
         @test abs(vol.epsilon12 - σ_h.epsilon12) < toll
     end
 end
+
+# The implied volatility where the arguments are dual numbers of different depths: in the derivative in one input (inner) of
+# the derivative in another (outer), some have both levels and some the outer one only (D-017). Every pair of inputs, the
+# volatility behind the price included, in both orders, against central differences of the first derivatives.
+@testset "Mixed second derivatives of the implied volatility, ForwardDiff in ForwardDiff" begin
+    x0 = (100.0, 110.0, 0.01, 0.7, 0.02, 0.25)
+    shifted(x, i, t) = ntuple(k -> k == i ? x[k] + t : x[k], 6)
+    # not the volatility itself: the price is 1% above that of σ
+    black_scholes(S0, K, r, T, d, σ) = blsimpv(S0, K, r, T, 1.01 * blsprice(S0, K, r, T, σ, d), d)
+    black(F0, K, r, T, d, σ) = blkimpv(F0, K, r, T, 1.01 * blkprice(F0, K, r, T, σ))
+    for f in (black_scholes, black)
+        first_derivative(i, x) = ForwardDiff.derivative(t -> f(shifted(x, i, t)...), 0.0)
+        for inner = 1:6, outer = 1:6
+            h = 1e-5 * max(1, x0[outer])
+            reference = (first_derivative(inner, shifted(x0, outer, h)) - first_derivative(inner, shifted(x0, outer, -h))) / 2h
+            @test ForwardDiff.derivative(t -> first_derivative(inner, shifted(x0, outer, t)), 0.0) ≈ reference rtol = 1e-6 atol = 1e-8
+        end
+    end
+end
