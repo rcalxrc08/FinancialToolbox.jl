@@ -130,8 +130,5 @@ and gradients are then those of the scalar functions.
 
 A broader suite, covering `blsprice`, `blsvega` and `blsimpv` in `Float64` and `Float32`, with DualNumbers and with
 the gradients of Zygote and Mooncake, is in
-[`benchmark`](https://github.com/rcalxrc08/FinancialToolbox.jl/tree/master/benchmark) and runs on CI; locally:
-
-```sh
-julia benchmark/run.jl
-```
+[`benchmark`](https://github.com/rcalxrc08/FinancialToolbox.jl/tree/master/benchmark): every pull request compares it with
+`master`, on x64 and arm64 ([AirspeedVelocity.jl](https://github.com/MilesCranmer/AirspeedVelocity.jl)).

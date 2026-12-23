@@ -1,8 +1,9 @@
-# Benchmark suite of FinancialToolbox: SUITE[function][input]. On CI it is run by PkgBenchmark (judge.jl), which
-# loads the tuning parameters from tune.json. Locally: `julia benchmark/run.jl` runs it and prints a summary table,
-# `julia benchmark/tune.jl` retunes it and saves tune.json.
+# Benchmark suite of FinancialToolbox: SUITE[function][input], which AirspeedVelocity.jl compares with master on every pull
+# request, on x64 and arm64 (Benchmark.yml).
 using BenchmarkTools, FinancialToolbox, DualNumbers, Mooncake, ReverseDiff, Zygote
 using FinancialToolbox.PrimalValues: innermost_value
+# half a second per benchmark, set before the suite is built: each benchmark copies the parameters when it is created
+BenchmarkTools.DEFAULT_PARAMETERS.seconds = 0.5
 
 const S0, K, r, T, σ, d = 100.0, 100.0, 0.01, 1.0, 0.2, 0.01
 
@@ -37,7 +38,7 @@ function function_group(f, x)
 end
 
 # The scalar path of a vectorized broadcast: VECTORIZED_BROADCASTS off during the samples of the benchmarks named
-# "<input>, scalar path", which benchmark/comment.jl sets against "<input>" on each runner. Where the vectorized path
+# "<input>, scalar path", to compare with the row of "<input>" on the same runner. Where the vectorized path
 # is slower than the scalar one (2 Float64 lanes on arm64, D-012), it should not be taken.
 scalar_path!() = (FinancialToolbox.VECTORIZED_BROADCASTS[] = false; nothing)
 vectorized_path!() = (FinancialToolbox.VECTORIZED_BROADCASTS[] = true; nothing)

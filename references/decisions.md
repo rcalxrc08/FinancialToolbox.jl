@@ -202,7 +202,7 @@ _Architecture decisions, oldest first. Append; a reversed decision gets a new en
   So the 1000-option benchmarks were doubled with `"<input>, scalar path"` (`FinancialToolbox.VECTORIZED_BROADCASTS[]`
   off during the samples), and the comment shows the vectorized path over the scalar one per runner, so that the gate of
   the vectorized path on narrow vectors is decided from measurements on each kind of processor.
-- **Status:** active
+- **Status:** superseded by D-018 (AirspeedVelocity.jl); the `"<input>, scalar path"` benchmarks stay
 
 ## D-014 (2026-12-10) `Float64` implied volatilities take the scalar path on arm64
 
@@ -276,6 +276,18 @@ _Architecture decisions, oldest first. Append; a reversed decision gets a new en
 - **Consequences:** known from the types: no cost for duals of one level.
 - **Status:** active
 
+
+## D-018 (2026-12-24) The benchmarks run with AirspeedVelocity.jl
+
+- **Decision:** `benchmark/benchmarks.jl` defines `SUITE`, and AirspeedVelocity.jl's GitHub action compares it with the default branch on every
+  pull request, in one comment. The same layout and the same workflow file in every package of the author. The scripts whose numbers are in the
+  docs or in the references stay in `benchmark/`, run by hand.
+- **Why:** the packages had five runners of their own; the one here (D-013) was the longest, about 350 lines around PkgBenchmark for one comment with three runners. An established library replaces them (the author's choice, 2026-12-24).
+- **Consequences:** the comment shows x64, the summary of the arm64 job its own tables; no macOS runner (0.71-1.49 on unchanged code, often missing for lack of capacity). The table
+  of the vectorized over the scalar path is gone: its pairs are two rows of the same table. The suite tunes itself at each run (no `tune.json`). Each version is measured once, in one process, on a shared runner, so a ratio beyond 20% is measured again in
+  alternating processes before it is believed (rcalxrc08/FinancialFFT.jl#162). No timings on the pushes to the default branch.
+- **Alternatives:** a package of the author with alternating processes (one more repository); identical scripts copied in every package.
+- **Status:** active
 
 ## Search visibility (2026-12-02)
 

@@ -4,7 +4,7 @@ _Where the numbers live and how to measure._ (Layer 3 reference; `benchmark/` up
 
 | Numbers | Where | Conditions |
 |:--|:--|:--|
-| Scalar calls and gradients, a 1000-option smile | the benchmarks of each PR/push (`benchmark/benchmarks.jl`); on a PR one comment, edited on each push, with a column per runner (`benchmark/comparison.jl`, `benchmark/comment.jl`, D-013) | x64 and arm64 CI runners, each compared with the base commit in the same job; 🟢/🔴 beyond 15% in time, memory beyond 1% |
+| Scalar calls and gradients, a 1000-option smile | the benchmarks of each pull request (`benchmark/benchmarks.jl`); one comment from the x64 runner, edited on each push, and the summary of the arm64 job (AirspeedVelocity.jl, D-018) | each compared with master in the same job |
 | Performance page | `docs/src/performance.md` | measured at build time on the building machine |
 | GPU vs CPU | `docs/src/gpu.md` (static) | MX150, `benchmark/gpu/run.jl` |
 | Gradients of the vectorized broadcasts (stage 06, D-012) | `benchmark/simd/gradients.jl` (`--project=test`): Zygote, Enzyme and Mooncake on the broadcast as it is (the rules of whole broadcasts), element by element (Enzyme, Mooncake: what a fused broadcast gets) and on the scalar broadcast (master), alternated in one process; across processes this machine drifts by 10–20%, more than the differences | Xeon 2.3 GHz AVX-512, Julia 1.13.4, 1000 strikes, gradient of the sum (reverse) or derivative of the strip in S0 (forward), speedup over master (2026-12-09), Float32 / Float64: Zygote `blsprice` 3.21 / 1.80, `blsimpv` 3.36 / 1.49; Enzyme reverse 3.15 / 1.86, 2.93 / 1.24; Enzyme forward 2.83 / 1.71, 3.31 / 1.40; Mooncake reverse 4.90 / 2.69, 4.06 / 1.76; Mooncake forward 3.06 / 2.07, 3.07 / 1.40. Over element by element 1.3–3.3×. Per option, as it is: Zygote `blsprice` 28.0 / 61.4 ns, `blsimpv` 91.6 / 260.2 ns. ForwardDiff and ReverseDiff take the paths of master (ForwardDiff and the scalar `blsimpv` within ±3% of master in alternated processes) |
@@ -20,17 +20,13 @@ _Where the numbers live and how to measure._ (Layer 3 reference; `benchmark/` up
 
 ## Reading the benchmark comment
 
-- The first table and the list of all the benchmarks compare the commit with its base. Every ratio at 1.00 is the normal
-  result of a change that leaves the compiled code of the suite as it was: minimum times on the x64 and arm64 runners mostly
-  repeat within 2%, the gradients of arrays within 7% (#109, #117, #119, #120). It says nothing about code that no benchmark
-  reaches.
-- The table of the vectorized path compares two paths of the same commit, never the commit with its base: its ratios are
-  about the same on every pull request. `blsimpv` in `Float64` is 1.00 there on arm64 because both take the scalar path (D-014).
-- Times in ns or μs are comparable within one runner of one run only: the processor changes between runs.
-- The macOS arm64 runner is noisy (0.71-1.49 on unchanged code in #109, #117 and #119) and sometimes never starts, for lack of
-  capacity: its column is then missing from the comment.
-- A benchmark added by the pull request has no ratio (the base runs its own `benchmarks.jl`): compare it by hand, in
-  alternated fresh processes.
+- Median times of master and of the branch and their ratio, master over the branch: above 1 the branch is faster. Ratios near 1.00 are the normal
+  result of a change that leaves the compiled code of the suite as it was. They say nothing about code that no benchmark reaches.
+- A version is one process on a shared runner: the gradients of arrays moved within 7% on unchanged code (#109, #117, #119, #120), other suites by up to a
+  third (rcalxrc08/FinancialFFT.jl#162). A ratio beyond 20% is measured again in alternating processes before it is believed.
+- `"<input>"` and `"<input>, scalar path"` are the two paths of a broadcast (`FinancialToolbox.VECTORIZED_BROADCASTS[]`): compare the two rows of one
+  version. `blsimpv` in `Float64` takes the same time in both on arm64, which takes the scalar path (D-014).
+- Times are comparable within one job only: the processor changes between runs.
 
 ## How to measure
 
@@ -38,7 +34,6 @@ _Where the numbers live and how to measure._ (Layer 3 reference; `benchmark/` up
   adds its own run-time `_apply_iterate` (FluxML/Zygote.jl#1752: `gradient`/`pullback` are compiled for
   `f::Function`, microseconds of dynamic dispatch once the pullback is not inlined, 57 ns when specialized; it may also
   affect the Zygote rows of the benchmarks, not checked). Fixed in Zygote 0.7.19 (2026-11-22).
-- After adding or renaming a benchmark, rerun `benchmark/tune.jl` and commit `tune.json`.
 - A broadcast is fast only if it vectorizes: check `code_llvm` for `<8 x float>` (the widest vector type: `<2 x …>` alone is incidental pairing), or
   `JULIA_LLVM_ARGS="-pass-remarks=loop-vectorize"`. A `throw` in the loop (`blcheck`), a
   callee over the inlining threshold (`normcdf` around a pure-Julia `erfc`, `Base.evalpoly` of 25 coefficients) or a `Ref` read inside the broadcasted
