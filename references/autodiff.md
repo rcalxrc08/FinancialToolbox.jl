@@ -27,7 +27,7 @@ _What each backend needs and why._ (Layer 3 reference.)
   is optimized away before their rule is looked for (Enzyme on Julia 1.10 and 1.11; Mooncake on every Julia when its
   gradient is differentiated, as `DifferentiationInterface.hessian` does, not in its own `prepare_hessian_cache`), and the derivative goes through without an error. `detached_value` stays a call and keeps its rule. Its
   zero is a global `Ref`, read only in the code that Enzyme or Mooncake compile.
-- Not inside a CUDA kernel (measured 2026-12-22, Enzyme 0.13.227, CUDA.jl 6.6.0, Julia 1.13.4, `autodiff_deferred` forward and
+- Not inside a CUDA kernel (EnzymeAD/Enzyme.jl#4359, pinned with `@test_broken` in `test/cuda/ad_suite.jl`; measured 2026-12-22, Enzyme 0.13.227, CUDA.jl 6.6.0, Julia 1.13.4, `autodiff_deferred` forward and
   reverse, `Float32` and `Float64`): `within_autodiff()` is false there, so the float still goes through the identity and the
   derivative through `innermost_value` and `primal_value` is the one of `x`, without an error, as before D-016.
   `detached_value` cannot be used there either, a kernel does not compile the global `Ref`; a `@noinline` identity with the

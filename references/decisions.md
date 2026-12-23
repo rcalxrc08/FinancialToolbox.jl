@@ -260,7 +260,7 @@ _Architecture decisions, oldest first. Append; a reversed decision gets a new en
 - **Consequences:** plain calls compile to the same code; a call that Enzyme differentiates costs about 5 ns more on Julia
   1.13 (`references/performance.md`), where its first derivative was right already, the price of not depending on what the
   compiler inlines; `innermost_value` of a `Complex` takes its parts one by one. Not
-  fixed inside a CUDA kernel, where `within_autodiff()` is false (`references/autodiff.md`); the GPU suite passes as on `master`.
+  fixed inside a CUDA kernel, where `within_autodiff()` is false (#121, EnzymeAD/Enzyme.jl#4359, `references/autodiff.md`); the GPU suite passes as on `master`.
 - **Status:** active
 
 
