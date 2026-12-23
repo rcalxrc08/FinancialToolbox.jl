@@ -1,12 +1,13 @@
 # Status
 
 _What is in flight. Layer 4: volatile, rewritten freely; GitHub issues are the source of truth for tasks, this file is
-the index an agent reads first._ Updated: 2026-12-22
+the index an agent reads first._ Updated: 2026-12-23
 
 ## Current focus
 
-0.8.11 (2026-12-22, not released): the mixed second derivatives of `blsimpv` and `blkimpv` with ForwardDiff nested in
+0.8.11 (2026-12-23, LocalRegistry), PR #125: the mixed second derivatives of `blsimpv` and `blkimpv` with ForwardDiff nested in
 ForwardDiff were wrong, without an error, where the arguments have different depths (D-017); found by FinancialCalibrator.jl#75.
+GPU suite 106 passed, 12 broken, as on 0.8.10 (#121 waits for EnzymeAD/Enzyme.jl#4359).
 
 #98 (2026-12-22): the benchmarks of CI run on Julia 1 through PkgBenchmark (`benchmark/judge.jl`), without BenchmarkCI (D-013).
 
