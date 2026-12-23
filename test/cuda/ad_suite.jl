@@ -1,6 +1,7 @@
 # Automatic differentiation on CUDA, as in a calibration: the derivative of a loss over device data with respect to a
 # shared parameter, and the gradient with respect to a device vector of prices. References are computed on the CPU.
 using FinancialToolbox, CUDA, Test, ForwardDiff, DualNumbers, Zygote, Mooncake, Enzyme, TaylorDiff
+using FinancialToolbox.PrimalValues: primal_value, innermost_value
 
 function calibration_data(Tp, n)
     S0, r, T, d, σ = Tp(100), Tp(0.02), Tp(1.2), Tp(0.01), Tp(0.2)
@@ -29,6 +30,13 @@ function enzyme_impv_kernel!(out, S0, K, r, T, P, d)
     if i <= length(K)
         out[i] = Enzyme.autodiff_deferred(Enzyme.Reverse, Const(blsimpv), Active, Const(S0), Const(K[i]), Const(r), Const(T), Active(P[i]), Const(d))[1][5]
     end
+    return nothing
+end
+
+# both modes of Enzyme on a function of one number, inside a kernel
+function enzyme_derivative_kernel!(out, f, x)
+    out[1] = Enzyme.autodiff_deferred(Enzyme.Forward, Const(f), Duplicated, Duplicated(x, one(x)))[1]
+    out[2] = Enzyme.autodiff_deferred(Enzyme.Reverse, Const(f), Active, Active(x))[1][1]
     return nothing
 end
 
@@ -123,6 +131,14 @@ function test_gpu_ad(element_types)
                     Array(out) ≈ ref_P
                 catch
                     false
+                end
+                # a value without its derivatives (#121): within_autodiff() is false in a kernel, so the derivative goes through
+                # the value (EnzymeAD/Enzyme.jl#4359, Enzyme 0.13.228): recheck with new Enzyme releases
+                x = Tp(3)
+                for (f, derivative) in ((x -> innermost_value(x) * x, x), (x -> primal_value(x) * x, x), (x -> exp(x - innermost_value(x)) * x, 1 + x))
+                    derivatives = CUDA.zeros(Tp, 2)
+                    @cuda enzyme_derivative_kernel!(derivatives, f, x)
+                    @test_broken Array(derivatives) ≈ [derivative, derivative]
                 end
             end
         end
