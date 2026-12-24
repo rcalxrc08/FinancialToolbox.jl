@@ -89,7 +89,7 @@ unchanged.
 - `VECTORIZED_BROADCASTS` (a `Ref{Bool}`, `true` by default, not exported) switches the vectorized path off: every
   broadcast takes the scalar functions and their partials, as an invalid element does. It is read once per broadcast, in
   `use_branch_free`, after the checks of the types. The benchmarks `"<input>, scalar path"` set it off during their
-  samples, so that each CI runner times both paths (D-013).
+  samples, so that each CI runner times both paths (D-018).
 - `VECTORIZED_FLOAT64_SOLVER` (a `Ref{Bool}`, `Sys.ARCH !== :aarch64` by default, not exported): off, a broadcast of
   `blsimpv` or `blkimpv` whose inputs promote to `Float64` (`float64_solver`, from the types; not the flag, `xtol` or
   `n_iter_max`) takes the scalar path. Measured on the CI runners first (D-014): with 2 `Float64` lanes the vectorized

@@ -1,15 +1,16 @@
 # Status
 
 _What is in flight. Layer 4: volatile, rewritten freely; GitHub issues are the source of truth for tasks, this file is
-the index an agent reads first._ Updated: 2026-12-23
+the index an agent reads first._ Updated: 2026-12-24
 
 ## Current focus
+
+Benchmarks on AirspeedVelocity.jl (2026-12-24, D-018, instead of D-013): a comment on every pull request compares the suite with master on x64, the arm64
+tables are in the summary of its job; the same workflow in every package of the author.
 
 0.8.11 (2026-12-23, LocalRegistry), PR #125: the mixed second derivatives of `blsimpv` and `blkimpv` with ForwardDiff nested in
 ForwardDiff were wrong, without an error, where the arguments have different depths (D-017); found by FinancialCalibrator.jl#75.
 GPU suite 106 passed, 12 broken, as on 0.8.10 (#121 waits for EnzymeAD/Enzyme.jl#4359).
-
-#98 (2026-12-22): the benchmarks of CI run on Julia 1 through PkgBenchmark (`benchmark/judge.jl`), without BenchmarkCI (D-013).
 
 0.8.10 (2026-12-22, LocalRegistry), #120: `innermost_value` under Enzyme (Julia 1.10 and 1.11) and `DifferentiationInterface.hessian` with Mooncake (D-016): the derivative went through
 the value without an error; fixed, no `@test_broken` left in `test/numbers/primal_values.jl`. VibratoMonteCarlo

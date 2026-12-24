@@ -1,0 +1,50 @@
+name: Benchmark
+# AirspeedVelocity.jl (https://github.com/MilesCranmer/AirspeedVelocity.jl) runs the suite of benchmark/benchmarks.jl, SUITE, on
+# a pull request and on master, and keeps one comment with the times and the memory. By hand it compares this branch with any
+# branch, tag or commit, in the summary of the job: gh workflow run Benchmark.yml --ref <branch> -f base=v1.2.3
+# The ratio in the tables is the base over this branch: above one, this branch is faster.
+# Each version runs in one process on a shared runner: a ratio within 20% of one says nothing, and a larger one is measured again
+# in alternating processes before it is believed (benchmark/CONTEXT.md). The same file in every package of the author, but for the arm64
+# runner here: 128-bit vectors, so 2 Float64 lanes against 4 on x64, which sets the gain of the vectorized broadcasts (D-012, D-014).
+# Its tables are in the summary of its job: the action keeps one comment per version of Julia.
+on:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      base:
+        description: 'Branch, tag or commit to compare with'
+        required: true
+        default: master
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+  pull-requests: write # the comment
+jobs:
+  benchmark:
+    name: Benchmark ${{ matrix.arch }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: x64, os: ubuntu-latest }
+          - { arch: arm64, os: ubuntu-24.04-arm }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 120
+    steps:
+      - uses: julia-actions/setup-julia@v3
+        with:
+          version: '1'
+      - name: Add the registries, some versions are in LocalRegistry before General
+        run: julia -e '
+            import Pkg; Pkg.Registry.add(Pkg.RegistrySpec(url = "https://github.com/rcalxrc08/LocalRegistry.git"));
+            Pkg.Registry.add("General")'
+      - uses: MilesCranmer/AirspeedVelocity.jl@action-v1
+        with:
+          julia-version: '1'
+          tune: 'true'
+          # both versions run the suite of this branch, so that a new benchmark is compared too
+          bench-on: ${{ github.event.pull_request.head.sha || github.sha }}
+          rev: ${{ github.event_name == 'workflow_dispatch' && format('{0},{1}', inputs.base, github.sha) || '' }}
+          job-summary: ${{ github.event_name == 'workflow_dispatch' || matrix.arch == 'arm64' }}
