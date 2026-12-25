@@ -17,7 +17,7 @@ julia --project -e 'import Pkg; Pkg.test()'      # test/runtests.jl: every file 
 julia --project=test -e 'include("test/core/element_types.jl")'   # a single test file
 julia --project=test/cuda -e 'import Pkg; Pkg.instantiate(); include("test/cuda/runtests.jl")'  # needs an NVIDIA GPU
 julia --project=test/reactant -e 'import Pkg; Pkg.instantiate(); include("test/reactant/runtests.jl")'  # Reactant (XLA), minutes to precompile; REACTANT_BACKEND=cuda on Linux
-gh workflow run Benchmark.yml --ref <branch> -f base=v0.8.11   # the suite against any version (benchmark/CONTEXT.md)
+gh workflow run Benchmark.yml --ref <branch> -f base=v0.8.12   # the suite against any version (benchmark/CONTEXT.md)
 julia --project=benchmark/gpu -e 'import Pkg; Pkg.instantiate(); include("benchmark/gpu/run.jl")'  # GPU vs CPU table of docs/src/gpu.md
 julia --project=docs docs/make.jl                # Documenter site, into docs/build
 julia -e 'using JuliaFormatter; format(".")'     # .JuliaFormatter.toml

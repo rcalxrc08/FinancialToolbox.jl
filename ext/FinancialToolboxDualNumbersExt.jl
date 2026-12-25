@@ -13,6 +13,7 @@ function internal_sqrt(x::Dual)
 end
 
 PrimalValues.primal_value(x::Dual) = DualNumbers.value(x)
-blimpv_impl(::Type{<:Dual}, args...) = blimpv_first_order(args...)
+# named arguments, not args...: with a splat Julia 1.10 infers Any for nested dual numbers (FinancialCalibrator.jl#100)
+blimpv_impl(::Type{<:Dual}, S0, K, T, price, FlagIsCall, xtol, n_iter_max) = blimpv_first_order(S0, K, T, price, FlagIsCall, xtol, n_iter_max)
 
 end
