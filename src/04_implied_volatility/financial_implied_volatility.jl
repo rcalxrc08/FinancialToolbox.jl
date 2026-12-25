@@ -35,7 +35,7 @@ end
 
 # The first-order implied volatility of the forward-mode dual numbers (ForwardDiff, DualNumbers, Mooncake's NDual): σ is
 # solved on the values, and σ + (price - blprice(σ)) / vega carries the first derivatives (implicit function theorem).
-# Each extension declares its primal_value and points its blimpv_impl and blimpv_of_values here (#81).
+# Each extension declares its primal_value and points its blimpv_impl here (#81), and blimpv_of_values if they can be nested.
 # "The values": the arguments without the outermost level of derivatives of the four together. An argument that does not
 # have that level keeps the levels it has, nested in it: in the derivative in σ (inner) of a derivative in S0 (outer) the
 # price has both and S0 the outer one only. primal_value of each argument took a level from S0 too, and vega lost its
@@ -46,8 +46,8 @@ function blimpv_first_order(S0, K, T, price, FlagIsCall, xtol, n_iter_max)
     σ = blimpv_of_values(V, S0_v, K_v, T_v, value_in(V, price), FlagIsCall, xtol, n_iter_max)
     return σ + blprice_diff_impl(S0, K, T, σ, price, FlagIsCall) / blvega_impl(S0_v, K_v, T_v, σ)
 end
-# The implied volatility of the values, of common type V: blimpv, which has the rules of the AD backends. The extensions send their dual numbers (nested
-# ones) straight to blimpv_first_order: through blimpv Julia 1.10 resolves the next level at run time only, which a GPU kernel cannot do
+# The implied volatility of the values, of common type V: blimpv, which has the rules of the AD backends. The extension for ForwardDiff
+# sends its dual numbers (nested ones) straight to blimpv_first_order: through blimpv Julia 1.10 resolves the next level at run time only, which a GPU kernel cannot do
 # (FinancialCalibrator.jl#100).
 blimpv_of_values(::Type, S0, K, T, price, FlagIsCall, xtol, n_iter_max) = blimpv(S0, K, T, price, FlagIsCall, xtol, n_iter_max)
 # x if its type is within V, else without its outermost level (known from the types)
