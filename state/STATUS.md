@@ -1,9 +1,13 @@
 # Status
 
 _What is in flight. Layer 4: volatile, rewritten freely; GitHub issues are the source of truth for tasks, this file is
-the index an agent reads first._ Updated: 2026-12-24
+the index an agent reads first._ Updated: 2026-12-25
 
 ## Current focus
+
+0.8.12 (2026-12-25, LocalRegistry), rcalxrc08/FinancialCalibrator.jl#100: `blsimpv` of nested dual numbers was inferred as `Any` on Julia 1.10, from the splat of the
+`blimpv_impl` methods of the extensions and the recursion through `blimpv`. The GPU stopped, the CPU allocated. Arguments named, and nested dual numbers
+go straight to `blimpv_first_order` (`blimpv_of_values`). The sensitivities of FinancialCalibrator on the GPU pass on Julia 1.10 with it.
 
 Benchmarks on AirspeedVelocity.jl (2026-12-24, D-018, instead of D-013): a comment on every pull request compares the suite with master on x64, the arm64
 tables are in the summary of its job; the same workflow in every package of the author.

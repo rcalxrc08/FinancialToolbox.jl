@@ -77,3 +77,18 @@ end
         end
     end
 end
+
+# The type of the implied volatility is known in the second and the third derivative, nested in the price only and in every input: Julia 1.10 gave
+# Any, which a GPU kernel cannot hold (FinancialCalibrator.jl#100).
+@testset "Inferred nested derivatives of the implied volatility, ForwardDiff" begin
+    price = blsprice(100.0, 110.0, 0.01, 0.7, 0.25, 0.02)
+    in_the_price(p) = blsimpv(100.0, 110.0, 0.01, 0.7, p, 0.02)
+    in_every_input(t) = blsimpv(100.0 * t, 110.0 * t, 0.01 * t, 0.7 * t, price * t, 0.02 * t)
+    black(p) = blkimpv(100.0, 110.0, 0.01, 0.7, p)
+    second(f, x) = ForwardDiff.derivative(t -> ForwardDiff.derivative(f, t), x)
+    third(f, x) = ForwardDiff.derivative(t -> second(f, t), x)
+    for (f, x) in ((in_the_price, price), (in_every_input, 1.0), (black, price))
+        @test (@inferred second(f, x)) isa Float64
+        @test (@inferred third(f, x)) isa Float64
+    end
+end

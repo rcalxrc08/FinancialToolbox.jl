@@ -75,7 +75,9 @@ end
 @static if isdefined(Mooncake, :Nfwd) && isdefined(Mooncake.Nfwd, :NDual)
     const NDual = Mooncake.Nfwd.NDual
     FinancialToolbox.PrimalValues.primal_value(x::NDual) = x.value
-    FinancialToolbox.blimpv_impl(::Type{<:NDual}, args...) = FinancialToolbox.blimpv_first_order(args...)
+    # named arguments, not args...: with a splat Julia 1.10 infers Any for nested dual numbers (FinancialCalibrator.jl#100)
+    FinancialToolbox.blimpv_impl(::Type{<:NDual}, S0, K, T, price, FlagIsCall, xtol, n_iter_max) = FinancialToolbox.blimpv_first_order(S0, K, T, price, FlagIsCall, xtol, n_iter_max)
+    FinancialToolbox.blimpv_of_values(::Type{<:NDual}, S0, K, T, price, FlagIsCall, xtol, n_iter_max) = FinancialToolbox.blimpv_first_order(S0, K, T, price, FlagIsCall, xtol, n_iter_max)
 end
 
 end

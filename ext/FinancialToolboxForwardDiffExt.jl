@@ -3,10 +3,12 @@ module FinancialToolboxForwardDiffExt
 using ForwardDiff
 using ForwardDiff: Dual, value, partials
 using FinancialToolbox: PrimalValues, blimpv_first_order, use_branch_free, value_and_partials_branch_free, n_inputs, BranchFreeNumber, plain_argument
-import FinancialToolbox: blimpv_impl, other_broadcast
+import FinancialToolbox: blimpv_impl, blimpv_of_values, other_broadcast
 
 PrimalValues.primal_value(x::Dual) = value(x)
-blimpv_impl(::Type{<:ForwardDiff.Dual}, args...) = blimpv_first_order(args...)
+# named arguments, not args...: with a splat Julia 1.10 infers Any for nested dual numbers (FinancialCalibrator.jl#100)
+blimpv_impl(::Type{<:ForwardDiff.Dual}, S0, K, T, price, FlagIsCall, xtol, n_iter_max) = blimpv_first_order(S0, K, T, price, FlagIsCall, xtol, n_iter_max)
+blimpv_of_values(::Type{<:ForwardDiff.Dual}, S0, K, T, price, FlagIsCall, xtol, n_iter_max) = blimpv_first_order(S0, K, T, price, FlagIsCall, xtol, n_iter_max)
 
 # Vectorized broadcasts of dual numbers (#100): a one-dimensional broadcast of blsprice, blkprice, blsimpv or blkimpv
 # over numbers and Arrays of Float32/Float64 duals of one tag and one chunk, plain numbers and arrays mixed in, computes
