@@ -151,6 +151,7 @@ blsimpv(Float32.((S0, K, r, T, price, d))...), blsimpv(big.((S0, K, r, T, price,
 FinancialToolbox.jl is the base of the other packages of rcalxrc08:
 [FinancialMonteCarlo.jl](https://github.com/rcalxrc08/FinancialMonteCarlo.jl) and
 [FinancialFFT.jl](https://github.com/rcalxrc08/FinancialFFT.jl) check their prices against it,
+[FinancialClosedForms.jl](https://github.com/rcalxrc08/FinancialClosedForms.jl) prices smiles with its formulas,
 [FinancialCalibrator.jl](https://github.com/rcalxrc08/FinancialCalibrator.jl) calibrates on its implied volatilities,
 and [VibratoMonteCarlo.jl](https://github.com/rcalxrc08/VibratoMonteCarlo.jl) on its Greeks. More projects at
 [rcalxrc08.github.io](https://rcalxrc08.github.io/).

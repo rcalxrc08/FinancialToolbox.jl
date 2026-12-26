@@ -72,6 +72,7 @@ measured on the latest version of the package.
 ## How to Install
 To install the package simply type on the Julia REPL the following:
 ```Julia
+using Pkg
 Pkg.add("FinancialToolbox")
 ```
 ## How to Test
