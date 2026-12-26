@@ -51,7 +51,7 @@ Zygote uses the rules of the package for the broadcasts of `blsprice`, `blkprice
 kernel computes the values and every partial derivative in closed form, and only the gradients that are needed are
 reduced. Without them Zygote would rerun the broadcast once per argument.
 
-Two limitations come from the AD packages, not from this one:
+Three limitations come from the AD packages, not from this one:
 - `ForwardDiff.gradient` does not support GPU arrays ([ForwardDiff.jl#759](https://github.com/JuliaDiff/ForwardDiff.jl/issues/759)).
   When every output depends on its own input only, as the implied volatility of each option on its own price, the
   derivative of each element is a single dual number:
@@ -250,9 +250,9 @@ What differs from the concrete numbers (Reactant 0.2.309):
   well determined it agrees with the one of the concrete numbers to about `1e-12` in Float64 and `1e-3` in Float32;
   Float32 on CUDA can give `NaN` for `σ√T` around 20.
 - XLA on the CPU flushes subnormal numbers to zero: a Float32 price below `floatmin(Float32)` gives `σ = 0`.
-- On Windows the XLA CPU compiler cannot link the barrier prices and the implied volatility
-  ([EnzymeAD/Reactant.jl#3848](https://github.com/EnzymeAD/Reactant.jl/issues/3848)); Linux, CPU and CUDA, compile
-  them.
+- On Windows the XLA CPU compiler of this version cannot link the barrier prices and the implied volatility; the fix is
+  merged upstream ([EnzymeAD/Reactant.jl#3848](https://github.com/EnzymeAD/Reactant.jl/issues/3848)). Linux, CPU and
+  CUDA, compiles them.
 - Enzyme's forward mode does not differentiate the compiled implied volatility yet (reverse mode does,
   [EnzymeAD/Reactant.jl#3853](https://github.com/EnzymeAD/Reactant.jl/issues/3853)).
 - Speed of the implied volatility: the solver's branches are XLA conditionals, slower per quote than the concrete
