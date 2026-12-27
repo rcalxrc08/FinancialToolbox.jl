@@ -29,69 +29,10 @@
 Main.DocumentationFigures.hero_stats()  # hide
 ```
 
-## What it does
-
-```@raw html
-<p class="fc-section-lede">Plain scalar functions without allocations: <em>generic in the number type, so the same call prices, differentiates, runs in any precision and broadcasts on a GPU</em>.</p>
-<div class="fc-grid fc-features">
-<article class="fc-card"><div class="fc-icon"><svg viewBox="0 0 32 32"><path d="M3 24 C9 24 10 8 16 8 S23 20 29 12"/><circle cx="16" cy="8" r="2.4"/></svg></div>
-<h3>Pricing</h3><p><code>blsprice</code>, <code>blkprice</code> and <code>blsbin</code>: European and binary options in the Black–Scholes and Black models; <code>blsdownout</code>, <code>blsdownin</code>, <code>blsupout</code>, <code>blsupin</code>: barrier options.</p><p class="fc-why">The Matlab syntax, so existing code ports line by line.</p></article>
-<article class="fc-card"><div class="fc-icon"><svg viewBox="0 0 32 32"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="12.5" y="4" width="7" height="7" rx="1.5"/><rect x="21" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="12.5" width="7" height="7" rx="1.5"/><rect x="12.5" y="12.5" width="7" height="7" rx="1.5" class="hl"/><rect x="21" y="12.5" width="7" height="7" rx="1.5"/><path d="M16 21v7"/></svg></div>
-<h3>Greeks</h3><p><code>blsdelta</code>, <code>blsgamma</code>, <code>blstheta</code>, <code>blsvega</code>, <code>blsrho</code>, <code>blslambda</code>, <code>blspsi</code>, <code>blsvanna</code>.</p><p class="fc-why">Closed forms, cheaper and exact compared with differentiating the price.</p></article>
-<article class="fc-card"><div class="fc-icon"><svg viewBox="0 0 32 32"><ellipse cx="16" cy="16" rx="12" ry="6"/><ellipse cx="16" cy="16" rx="7" ry="3.2"/><circle cx="16" cy="16" r="1.6" class="hl"/></svg></div>
-<h3>Implied volatility</h3><p><code>blsimpv</code> and <code>blkimpv</code> on the 2024 version of Jäckel's <i>Let's Be Rational</i>: at most two Householder steps.</p><p class="fc-why">Machine precision at any moneyness, where Newton diverges.</p></article>
-<article class="fc-card"><div class="fc-icon"><svg viewBox="0 0 32 32"><path d="M4 9h24M4 16h24M4 23h24"/><circle cx="10" cy="9" r="2.4"/><circle cx="20" cy="16" r="2.4"/><circle cx="14" cy="23" r="2.4"/></svg></div>
-<h3>Any number type</h3><p><code>Float32</code> computed in single precision, <code>BigFloat</code> in full precision, complex numbers by analytic continuation.</p><p class="fc-why">One code path from GPU kernels to arbitrary-precision references.</p></article>
-<article class="fc-card"><div class="fc-icon"><svg viewBox="0 0 32 32"><path d="M4 26 16 6l12 20z"/><path d="M10 26 16 16l6 10"/></svg></div>
-<h3>Every AD backend</h3><p>ForwardDiff, ReverseDiff, Zygote, Mooncake, Enzyme, TaylorSeries, TaylorDiff, DualNumbers, HyperDualNumbers; Symbolics too.</p><p class="fc-why">Rules for <code>blsimpv</code> by the implicit function theorem, not through its iterations.</p></article>
-<article class="fc-card"><div class="fc-icon"><svg viewBox="0 0 32 32"><rect x="7" y="7" width="18" height="18" rx="3"/><rect x="12" y="12" width="8" height="8" rx="1"/><path d="M11 3v4M16 3v4M21 3v4M11 25v4M16 25v4M21 25v4M3 11h4M3 16h4M3 21h4M25 11h4M25 16h4M25 21h4"/></svg></div>
-<h3>GPU broadcasts and XLA</h3><p>Every function broadcasts over <code>CuArray</code>s in a single kernel, differentiated by Zygote, Mooncake, ForwardDiff and DualNumbers, and compiles with Reactant (XLA, CPU and CUDA), differentiated by Enzyme.</p><p class="fc-why">Calibrations over thousands of quotes without leaving the device.</p></article>
-<article class="fc-card"><div class="fc-icon"><svg viewBox="0 0 32 32"><path d="M16 4v8M16 20v8M4 16h8M20 16h8"/><circle cx="16" cy="16" r="4"/></svg></div>
-<h3>Calibration</h3><p>A worked calibration on the GPU, with the sensitivities of the parameters to the quoted prices.</p><p class="fc-why">The pattern FinancialCalibrator.jl builds on.</p></article>
-<article class="fc-card"><div class="fc-icon"><svg viewBox="0 0 32 32"><rect x="5" y="7" width="22" height="20" rx="3"/><path d="M5 13h22M11 4v6M21 4v6"/><circle cx="16" cy="20" r="2"/></svg></div>
-<h3>Dates</h3><p><code>yearfrac</code>, <code>daysact</code> and Excel date numbers.</p><p class="fc-why">The day counts a pricing library needs, in the same package.</p></article>
-</div>
-```
-
-## How it fits together
-
-```@raw html
-<p class="fc-section-lede">The pricing functions go one way, the implied volatility the other; both are differentiable, so the Greeks of either come from any AD backend.</p>
-<div class="fc-arch">
-<ol class="fc-flow" style="--fc-steps: 6">
-<li><span class="fc-node-k">01</span><b>Inputs</b><span>spot, strike, rate, maturity, volatility, dividend</span></li>
-<li class="fc-core"><span class="fc-node-k">02</span><b>Black–Scholes formula</b><span><code>blsprice</code>, <code>blkprice</code>, <code>blsbin</code>, barriers</span></li>
-<li><span class="fc-node-k">03</span><b>Price and Greeks</b><span><code>blsdelta</code>, <code>blsvega</code>, …</span></li>
-<li><span class="fc-node-k">04</span><b>Market price</b><span>a quote, a model price</span></li>
-<li class="fc-core"><span class="fc-node-k">05</span><b>Implied volatility</b><span><code>blsimpv</code>, <code>blkimpv</code><br>Let's Be Rational</span></li>
-<li class="fc-out"><span class="fc-node-k">06</span><b>Derivatives</b><span>AD; ∂σ/∂price = 1 / vega</span></li>
-</ol>
-<div class="fc-backflow"><span>∂σ/∂p</span> = <span>1 / vega(σ)</span> <em>← the rule of blsimpv: the implicit function theorem at the solution, not the iterations of the solver</em></div>
-</div>
-```
-
-## Results
-
-```@raw html
-<p class="fc-section-lede">Computed with the package when this site is built.</p>
-<div class="fc-tabs">
-<input type="radio" name="fc-results" id="fc-results-1" checked><label for="fc-results-1">Greeks</label>
-<input type="radio" name="fc-results" id="fc-results-2"><label for="fc-results-2">Accuracy</label>
-<input type="radio" name="fc-results" id="fc-results-3"><label for="fc-results-3">Why not Newton</label>
-<input type="radio" name="fc-results" id="fc-results-4"><label for="fc-results-4">Derivatives</label>
-<div class="fc-tab-panels">
-<figure class="fc-tab-panel"><img src="assets/figures/greeks-dark.svg" alt="Price and Greeks as functions of the spot"><img src="assets/figures/greeks-light.svg" alt="Price and Greeks as functions of the spot"><figcaption><b>Price and Greeks.</b> A call and a put as functions of the spot, K = 100, T = 1, σ = 20%.</figcaption></figure>
-<figure class="fc-tab-panel"><img src="assets/figures/accuracy-dark.svg" alt="Error of blsimpv in Float64 against BigFloat"><img src="assets/figures/accuracy-light.svg" alt="Error of blsimpv in Float64 against BigFloat"><figcaption><b>Accuracy.</b> The implied volatility of Float64 prices against BigFloat, in units of eps(Float64), across moneyness and volatility.</figcaption></figure>
-<figure class="fc-tab-panel"><img src="assets/figures/fractal-dark.svg" alt="Basins of Newton's method for the implied volatility"><img src="assets/figures/fractal-light.svg" alt="Basins of Newton's method for the implied volatility"><figcaption><b>Why not Newton.</b> The basins of Newton's method on the implied volatility: fractal, where Let's Be Rational converges from everywhere.</figcaption></figure>
-<figure class="fc-tab-panel"><img src="assets/figures/impv_derivatives-dark.svg" alt="Derivatives of the implied volatility"><img src="assets/figures/impv_derivatives-light.svg" alt="Derivatives of the implied volatility"><figcaption><b>Derivatives of the implied volatility.</b> From the rules of blsimpv, see <a href="ad/">Automatic differentiation</a>.</figcaption></figure>
-</div>
-</div>
-```
-
 ## Quick start
 
 ```@raw html
-<p class="fc-section-lede">Five steps, every output computed when this site was built.</p>
+<p class="fc-section-lede">Every output is computed when this site is built.</p>
 ```
 
 ```@raw html
@@ -137,12 +78,67 @@ blsprice(S0, K, r, T, σ, d, false), blsdelta(S0, K, r, T, σ, d, false), blsveg
 blsimpv(Float32.((S0, K, r, T, price, d))...), blsimpv(big.((S0, K, r, T, price, d))...)
 ```
 
+## The mathematics in short
+
+With the forward ``F = S e^{(r - d) T}``, the price of a European call is the discounted expectation of ``(S_T - K)^+`` under a lognormal law,
+
+```math
+C = e^{-rT} \left(F\, N(d_1) - K\, N(d_2)\right), \qquad
+d_1 = \frac{\ln(F / K)}{\sigma \sqrt T} + \frac{\sigma \sqrt T}{2}, \quad d_2 = d_1 - \sigma \sqrt T .
+```
+
+The identity ``F \varphi(d_1) = K \varphi(d_2)`` cancels the derivatives of ``d_1`` and ``d_2``, so each Greek is one line. The implied volatility is the inverse in ``\sigma``. It exists for every price between the intrinsic value and the discounted
+forward, and its derivatives come from the equation that defines it, not from the solver:
+
+```math
+\frac{\partial \sigma}{\partial V} = \frac{1}{\mathcal V}, \qquad \frac{\partial \sigma}{\partial \theta} = -\frac{\partial_\theta C}{\mathcal V}, \qquad \mathcal V = S e^{-dT} \varphi(d_1) \sqrt T .
+```
+
+[The Black–Scholes formula](black_scholes.md) and [Implied volatility: the inverse](implied_volatility_theory.md) have the proofs, the solver and the derivatives of higher order.
+
+## Results
+
 ```@raw html
-<div class="fc-next">
-<a href="pricing/"><b>Pricing and Greeks</b><span>The formulas, the Black model and binaries.</span></a>
-<a href="implied_volatility/"><b>Implied volatility</b><span>Let's Be Rational, accuracy, complex numbers.</span></a>
-<a href="gpu/"><b>GPU and calibration</b><span>Broadcasts, their derivatives, a calibration.</span></a>
-<a href="api/"><b>API reference</b><span>Every exported function.</span></a>
+<p class="fc-section-lede">Computed with the package when this site is built.</p>
+<div class="fc-tabs">
+<input type="radio" name="fc-results" id="fc-results-1" checked><label for="fc-results-1">Greeks</label>
+<input type="radio" name="fc-results" id="fc-results-2"><label for="fc-results-2">Accuracy</label>
+<input type="radio" name="fc-results" id="fc-results-3"><label for="fc-results-3">Why not Newton</label>
+<input type="radio" name="fc-results" id="fc-results-4"><label for="fc-results-4">Derivatives</label>
+<div class="fc-tab-panels">
+<figure class="fc-tab-panel"><img src="assets/figures/greeks-dark.svg" alt="Price and Greeks as functions of the spot"><img src="assets/figures/greeks-light.svg" alt="Price and Greeks as functions of the spot"><figcaption><b>Price and Greeks.</b> A call and a put as functions of the spot, K = 100, T = 1, σ = 20%.</figcaption></figure>
+<figure class="fc-tab-panel"><img src="assets/figures/accuracy-dark.svg" alt="Error of blsimpv in Float64 against BigFloat"><img src="assets/figures/accuracy-light.svg" alt="Error of blsimpv in Float64 against BigFloat"><figcaption><b>Accuracy.</b> The implied volatility of Float64 prices against BigFloat, in units of eps(Float64), across moneyness and volatility.</figcaption></figure>
+<figure class="fc-tab-panel"><img src="assets/figures/fractal-dark.svg" alt="Basins of Newton's method for the implied volatility"><img src="assets/figures/fractal-light.svg" alt="Basins of Newton's method for the implied volatility"><figcaption><b>Why not Newton.</b> The basins of Newton's method on the implied volatility: fractal, where Let's Be Rational converges from everywhere.</figcaption></figure>
+<figure class="fc-tab-panel"><img src="assets/figures/impv_derivatives-dark.svg" alt="Derivatives of the implied volatility"><img src="assets/figures/impv_derivatives-light.svg" alt="Derivatives of the implied volatility"><figcaption><b>Derivatives of the implied volatility.</b> From the rules of blsimpv, see <a href="ad/">Automatic differentiation</a>.</figcaption></figure>
+</div>
+</div>
+```
+
+## What it does
+
+- **Pricing**: [`blsprice`](@ref), [`blkprice`](@ref) and [`blsbin`](@ref), European and binary options in the Black–Scholes and Black models; [`blsdownout`](@ref), [`blsdownin`](@ref), [`blsupout`](@ref) and [`blsupin`](@ref), barrier
+  options. The syntax is that of Matlab, so existing code ports line by line.
+- **Greeks** in closed form: delta, gamma, vega, rho, theta, psi, lambda, vanna.
+- **Implied volatility**: [`blsimpv`](@ref) and [`blkimpv`](@ref) on Jäckel's *Let's Be Rational*, to machine precision at any moneyness, in at most two steps.
+- **Any number type**: `Float32` in single precision, `BigFloat` in full precision, complex numbers by analytic continuation.
+- **Any AD backend**: ForwardDiff, ReverseDiff, Zygote, Mooncake, Enzyme, TaylorSeries, TaylorDiff, DualNumbers, HyperDualNumbers, and Symbolics.
+- **On the GPU**: every function broadcasts over `CuArray`s in one kernel, and compiles with Reactant (XLA).
+- **Dates**: `yearfrac`, `daysact` and the date numbers of Excel.
+
+## How it fits together
+
+```@raw html
+<p class="fc-section-lede">The pricing functions go one way, the implied volatility the other; both are differentiable, so the Greeks of either come from any AD backend.</p>
+<div class="fc-arch">
+<ol class="fc-flow" style="--fc-steps: 6">
+<li><span class="fc-node-k">01</span><b>Inputs</b><span>spot, strike, rate, maturity, volatility, dividend</span></li>
+<li class="fc-core"><span class="fc-node-k">02</span><b>Black–Scholes formula</b><span><code>blsprice</code>, <code>blkprice</code>, <code>blsbin</code>, barriers</span></li>
+<li><span class="fc-node-k">03</span><b>Price and Greeks</b><span><code>blsdelta</code>, <code>blsvega</code>, …</span></li>
+<li><span class="fc-node-k">04</span><b>Market price</b><span>a quote, a model price</span></li>
+<li class="fc-core"><span class="fc-node-k">05</span><b>Implied volatility</b><span><code>blsimpv</code>, <code>blkimpv</code><br>Let's Be Rational</span></li>
+<li class="fc-out"><span class="fc-node-k">06</span><b>Derivatives</b><span>AD; ∂σ/∂price = 1 / vega</span></li>
+</ol>
+<div class="fc-backflow"><span>∂σ/∂p</span> = <span>1 / vega(σ)</span> <em>← the rule of blsimpv: the implicit function theorem at the solution, not the iterations of the solver</em></div>
 </div>
 ```
 
@@ -155,3 +151,12 @@ FinancialToolbox.jl is the base of the other packages of rcalxrc08:
 [FinancialCalibrator.jl](https://github.com/rcalxrc08/FinancialCalibrator.jl) calibrates on its implied volatilities,
 and [VibratoMonteCarlo.jl](https://github.com/rcalxrc08/VibratoMonteCarlo.jl) on its Greeks. More projects at
 [rcalxrc08.github.io](https://rcalxrc08.github.io/).
+
+```@raw html
+<div class="fc-next">
+<a href="pricing/"><b>Pricing and Greeks</b><span>The formulas, the Black model and binaries.</span></a>
+<a href="implied_volatility/"><b>Implied volatility</b><span>Let's Be Rational, accuracy, complex numbers.</span></a>
+<a href="black_scholes/"><b>The theory</b><span>The formula, its inverse, and the derivatives of both.</span></a>
+<a href="api/"><b>API reference</b><span>Every exported function.</span></a>
+</div>
+```

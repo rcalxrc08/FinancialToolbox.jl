@@ -2,22 +2,18 @@
 
 _The site, its shared design and the examples run at build time._ (Layer 3 reference.)
 
-- Documenter, in the style of the other rcalxrc08 packages; the design is shared (identical copies, edit together):
-  `docs/src/assets/style.css` (Dark Quant), `dark.js`, `figures.css`, `site.css` (page headers with kicker, lede and
-  section links, numbered sections, cards) and `home.css` (landing page: hero, stat tiles, feature cards, flow, tabbed
-  results, quick start steps). Markdown tables need `|:--|` columns.
+- Documenter; the pages are Guides, Theory and Reference.
+- The design is shared by the docs of all the rcalxrc08 packages (identical copies of `src/assets/{style,site,home,figures}.css`, `dark.js`, `page.js`: edit them together). Its rules (2026-12-28): text at about 75 characters a
+  line, code, tables, figures and formulas across the column (lines of code up to about 90 characters, or they scroll); one colour for links, inline code without colour; no numbers, chips or strips of links by hand (`page.js` lists the
+  sections of a page on the right of a wide screen); table headers as they are written, never in capitals; statements as `!!! theorem "…"` or `!!! definition "…"`, a long proof or table as `!!! details "…"`; the home page is what it
+  is, how to start, the mathematics in short, then the rest.
 - `docs/figures.jl` computes the figures at build time, a light and a dark SVG each; the hero is `hero_figure`, the
   zoom of the Newton basins of the complex implied volatility. The home page's stat tiles are timed at build time by
-  `hero_stats()` (called from a hidden `@example` block). The sidebar groups Guides and Reference.
+  `hero_stats()` (called from a hidden `@example` block).
 - The performance table is measured at build time; the GPU page (`gpu.md`) has a static table measured on an MX150,
   since CI has no GPU.
-- The calibration example of `gpu.md` runs at build time on the CPU (the same code runs on CUDA inside a function): an
-  SVI-type smile (nonlinear in its parameters) fitted on implied volatilities by Gauss-Newton with `Zygote.jacobian`,
-  on prices with deterministic 1% noise so that the residuals do not vanish and the Hessian differs from `JᵀJ`. The
-  sensitivities to the quoted prices chain two implicit function theorems: `∂θ*/∂v = H⁻¹Jᵀ` (`H` from
-  `ForwardDiff.hessian`) and `∂v/∂m = 1/vega` (the AD rules of `blsimpv`). They are checked against bumping a price,
-  re-implying and recalibrating, and against the pseudo-inverse; keep the noise, without it the check cannot tell the
-  two apart.
+- The theory is on two pages, with proofs that fold: `black_scholes.md` (the price, the identity of the Greeks, their relations, the normalized price) and `implied_volatility_theory.md` (existence, the solver, the derivatives of any order,
+  the complex plane). The guides say how to use the functions and link there. The calibration that `gpu.md` had was dropped (2026-12-28): it is the subject of FinancialCalibrator.jl.
 - In top-level loops of `@example` blocks update globals in place (`θ .-= …`, Documenter's soft scope).
 - `references.md` holds the bibliography; cite from the text with links to its sections.
 - `barriers.md` (Guide 02) has the barrier figure (`barrier_figure`: prices and ForwardDiff deltas against the spot)

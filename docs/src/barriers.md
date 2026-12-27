@@ -1,21 +1,14 @@
 ```@raw html
 <div class="fc-page-head">
-<p class="fc-kicker"><span>Guide 02</span> Knock-outs and knock-ins in closed form</p>
+<p class="fc-kicker"><span>Guide</span> Knock-outs and knock-ins in closed form</p>
 ```
 
 # Barrier options
 
-
 ```@raw html
-<div class="fc-meta"><span>Black–Scholes</span><span>continuous monitoring</span><span>reflection principle</span><span class="is-live">computed at build time</span></div>
-<nav class="fc-toc">
-<a href="#Prices"><b>01</b>Prices</a>
-<a href="#Reflection-principle"><b>02</b>Reflection principle</a>
-<a href="#Sensitivities"><b>03</b>Sensitivities</a>
-<a href="#Monte-Carlo-check"><b>04</b>Monte Carlo check</a>
-</nav>
 </div>
 ```
+
 ## Prices
 
 A barrier option is a European option that is knocked out (out) or activated (in) the first time the underlying
@@ -53,16 +46,35 @@ a knock-out is large: the option loses all its value over a small move of the sp
 
 ## Reflection principle
 
-The prices are not new formulas, they are combinations of [`blsprice`](@ref) and [`blsbin`](@ref). Let ``\tilde V`` be
-the European price of the payoff restricted to the side of the barrier where the option is alive. By the reflection
-principle, the knock-out is
+The prices are not new formulas, they are combinations of [`blsprice`](@ref) and [`blsbin`](@ref).
 
-```math
-V_{out}(S) = \tilde V(S) - \left(\frac{H}{S}\right)^{p} \tilde V\!\left(\frac{H^2}{S}\right), \qquad
-p = \frac{2 (r - d)}{\sigma^2} - 1,
-```
+!!! theorem "Reflection principle"
+    Let ``\tilde V(S)`` be the price of the European option that pays the same only where ``S_T`` ends on the side of the barrier where the option is alive. The knock-out is worth
 
-and the knock-in is the European option minus the knock-out. With ``A(z)`` the price of ``(S_T - K) 1_{S_T > z}``, a
+    ```math
+    V_{out}(S) = \tilde V(S) - \left(\frac{H}{S}\right)^{p} \tilde V\!\left(\frac{H^2}{S}\right), \qquad
+    p = \frac{2 (r - d)}{\sigma^2} - 1 .
+    ```
+
+!!! details "Proof"
+    The knock-out solves the equation of Black and Scholes on its side of the barrier, vanishes at ``S = H``, and pays the option at ``T``. The right side does the same:
+
+    *It vanishes at the barrier:* at ``S = H`` the two terms are equal.
+
+    *It has the right payoff:* at ``T``, when ``S`` is on the side where the option is alive, ``H^2 / S`` is on the other one, where ``\tilde V = 0``.
+
+    *It solves the equation.* In ``y = \ln(S / H)`` the equation is ``\partial_\tau V = \tfrac12 \sigma^2\, \partial_y^2 V + \mu\, \partial_y V - r V``, with ``\mu = r - d - \tfrac12 \sigma^2`` and ``\tau`` the time to maturity. Let ``u(y)`` solve it and
+    ``w(y) = e^{-p y}\, u(-y)``. Then ``\partial_y w = e^{-p y} (-p\, u - u')`` and ``\partial_y^2 w = e^{-p y} (p^2 u + 2 p\, u' + u'')``, with ``u`` and its derivatives at ``-y``, and
+
+    ```math
+    \tfrac12 \sigma^2\, \partial_y^2 w + \mu\, \partial_y w = e^{-p y} \left[\tfrac12 \sigma^2 u'' + (\sigma^2 p - \mu)\, u' + \left(\tfrac12 \sigma^2 p^2 - \mu p\right) u\right].
+    ```
+
+    For ``p = 2 \mu / \sigma^2``, which is ``2 (r - d) / \sigma^2 - 1``, the last coefficient is zero and the one of ``u'`` is ``\mu``: ``w`` solves the same equation. In the spot, ``w`` is ``(H / S)^p\, \tilde V(H^2 / S)``.
+
+    The solution of the problem is unique among the functions that grow at most as a power of ``S``.
+
+The knock-in is the European option minus the knock-out. With ``A(z)`` the price of ``(S_T - K) 1_{S_T > z}``, a
 call struck at ``z`` plus a binary paying ``z - K``, and ``B(z)`` the price of ``(K - S_T) 1_{S_T < z}``, a put struck
 at ``z`` plus a binary paying ``K - z``:
 

@@ -5,18 +5,10 @@
 
 # References
 
-
 ```@raw html
-<nav class="fc-toc">
-<a href="#Option-pricing"><b>01</b>Option pricing</a>
-<a href="#Implied-volatility"><b>02</b>Implied volatility</a>
-<a href="#Implicit-function-theorem"><b>03</b>Implicit function theorem</a>
-<a href="#Automatic-differentiation"><b>04</b>Automatic differentiation</a>
-<a href="#Calibration"><b>05</b>Calibration</a>
-<a href="#Dates"><b>06</b>Dates</a>
-</nav>
 </div>
 ```
+
 ## Option pricing
 
 - F. Black and M. Scholes, *The Pricing of Options and Corporate Liabilities*, Journal of Political Economy 81(3),
@@ -46,8 +38,7 @@
 - W. Rudin, *Principles of Mathematical Analysis*, 3rd edition, McGraw-Hill, 1976, Theorem 9.28.
 
 It gives the derivatives of the implied volatility without differentiating the solver
-([Automatic differentiation](ad.md#Derivatives-of-the-implied-volatility)), and the sensitivities of calibrated
-parameters to the market quotes ([GPU and calibration](gpu.md#Sensitivity-of-the-calibrated-parameters-to-the-quotes)).
+([The inverse](implied_volatility_theory.md#First-derivatives)).
 
 - M. Blondel, Q. Berthet, M. Cuturi, R. Frostig, S. Hoyer, F. Llinares-López, F. Pedregosa and J.-P. Vert,
   *Efficient and Modular Implicit Differentiation*, Advances in Neural Information Processing Systems 35, 2022. The
@@ -61,17 +52,12 @@ parameters to the market quotes ([GPU and calibration](gpu.md#Sensitivity-of-the
 - L. Capriotti, *Fast Greeks by Algorithmic Differentiation*, Journal of Computational Finance 14(3), 3–35, 2011.
 - W. Squire and G. Trapp, *Using Complex Variables to Estimate Derivatives of Real Functions*, SIAM Review 40(1),
   110–112, 1998. The complex step, which needs the analytic continuation of the implied volatility
-  ([Implied volatility](implied_volatility.md#Complex-numbers)).
+  ([The inverse](implied_volatility_theory.md#In-the-complex-plane)).
 - J. R. R. A. Martins, P. Sturdza and J. J. Alonso, *The Complex-Step Derivative Approximation*, ACM Transactions on
   Mathematical Software 29(3), 245–262, 2003.
-
-## Calibration
-
-- J. Nocedal and S. J. Wright, *Numerical Optimization*, 2nd edition, Springer, 2006, Chapter 10: nonlinear least
-  squares and the Gauss–Newton method ([GPU and calibration](gpu.md#A-calibration)).
 
 ## Dates
 
 - MathWorks, Financial Toolbox documentation of
   [`yearfrac`](https://www.mathworks.com/help/finance/yearfrac.html): the day count conventions selected by `basis`
-  ([Dates](dates.md)).
+  ([Dates](api.md#Dates)).

@@ -5,6 +5,8 @@ the index an agent reads first._ Updated: 2026-12-25
 
 ## Current focus
 
+Documentation (2026-12-28): the design shared by the packages, a Theory group (`black_scholes.md`, `implied_volatility_theory.md`), the calibration of `gpu.md` dropped (FinancialCalibrator.jl has it), Dates in the API page.
+
 0.8.12 (2026-12-25, LocalRegistry), rcalxrc08/FinancialCalibrator.jl#100: `blsimpv` of nested dual numbers was inferred as `Any` on Julia 1.10, from the splat of the
 `blimpv_impl` methods of the extensions and the recursion through `blimpv`. The GPU stopped, the CPU allocated. Arguments named, and nested dual numbers
 go straight to `blimpv_first_order` (`blimpv_of_values`). The sensitivities of FinancialCalibrator on the GPU pass on Julia 1.10 with it.
