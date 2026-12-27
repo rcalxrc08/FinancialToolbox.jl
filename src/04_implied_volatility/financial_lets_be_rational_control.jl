@@ -11,10 +11,10 @@ using SpecialFunctions: SpecialFunctions, erf, erfc, erfinv
 @inline erfcx(x) = SpecialFunctions.erfcx(x)
 
 # Every branch on a value goes through lbr_if and every iteration through householder_iterations: a plain `if` and
-# `while` here, for every number type with values; the Reactant extension traces them (its numbers have no value while
-# Reactant traces the program). @lbr_branch(cond, a, b) is `cond ? a : b`: a and b become closures, inlined (a call per
-# branch costs 20% in Float32 kernels on CUDA). A name assigned inside a branch must not exist outside it (the closure
-# would box it).
+# `while` here, for every number type with values, selects and unrolled steps in the branch-free solver, which the
+# numbers traced by Reactant take (they have no value while Reactant traces the program). @lbr_branch(cond, a, b) is
+# `cond ? a : b`: a and b become closures, inlined (a call per branch costs 20% in Float32 kernels on CUDA). A name
+# assigned inside a branch must not exist outside it (the closure would box it).
 @inline lbr_if(cond::Bool, a, b) = cond ? a() : b()
 macro lbr_branch(cond, a, b)
     return esc(:($lbr_if($cond, @inline(() -> $a), @inline(() -> $b))))

@@ -97,7 +97,8 @@ _Architecture decisions, oldest first. Append; a reversed decision gets a new en
   (EnzymeAD/Reactant.jl#3848). The conditionals cost speed (CPU 1.8x slower than the concrete numbers per quote at
   10⁴; MX150 GPU 0.3 ms per quote); selects for both (2026-11-29, measured) are 6-16x faster on that GPU but
   1.4-4.8x slower on the CPU, rejected: choosing per backend at trace time is fragile.
-- **Status:** active
+- **Status:** the traced part is superseded by D-019 (the branch-free solver of D-012 for traced numbers);
+  `@lbr_branch` and `householder_iterations` stay, since D-012 compiles the same source with selects
 
 ## D-011 (2026-11-29) The call/put flag is untyped, `call_put_sign(::Bool)` checks it
 
@@ -287,6 +288,30 @@ _Architecture decisions, oldest first. Append; a reversed decision gets a new en
   of the vectorized over the scalar path is gone: its pairs are two rows of the same table. The suite tunes itself at each run (no `tune.json`). Each version is measured once, in one process, on a shared runner, so a ratio beyond 20% is measured again in
   alternating processes before it is believed (rcalxrc08/FinancialFFT.jl#162). No timings on the pushes to the default branch.
 - **Alternatives:** a package of the author with alternating processes (one more repository); identical scripts copied in every package.
+- **Status:** active
+
+## D-019 (2026-12-27) Numbers traced by Reactant take the branch-free Let's Be Rational
+
+- **Decision:** `blimpv_impl(::Type{<:TracedRNumber})` calls `LetsBeRationalBranchFree.blimpv`, the solver of the
+  vectorized broadcasts (D-012), whose selects are now traced too, with `erfc` and `erfcx` from the polynomial of
+  `BranchFreeMath` (plain products, no `fma` correction). σ and `1/vega` are behind optimization barriers. The traced
+  `lbr_if` (`@trace if`) and `householder_iterations` of D-010 are gone.
+- **Why:** a branch on a traced value is a conditional per quote, which XLA does not vectorize: a loss through `blsimpv`
+  compiled to 216 conditionals, now to none. D-010 had rejected selects as slower on the CPU, but over the reference
+  solver, where every branch has its own Householder steps; the branch-free one shares one step between them (D-012,
+  ten days later). Without the barriers XLA cut the gradient of FinancialCalibrator's mixture loss into 430
+  kernels instead of 320 (169 instead of 62 with every maturity in one broadcast), and it was slower than with the
+  conditionals. Times on a shared 4-core Linux machine (Reactant 0.2.325), as an indication only: `blsimpv` on 100, 10³, 10⁴ and 10⁵ quotes in Float64 205 → 89 μs, 1.55 → 0.24 ms, 15.4 → 2.4 ms and
+  149 → 19.5 ms (concrete numbers 19 μs, 0.2, 2 and 19 ms); in Float32 176 → 60 μs, 1.13 → 0.17 ms, 10.7 → 1.5 ms and
+  107 → 12 ms (concrete 8 μs, 0.06, 0.7 and 6.4 ms); compilation 10-17 s → 1-3 s. Accuracy against the concrete solver
+  on the grid of `test/reactant`: 1.2e-15 (Float64) and 9.3e-7 (Float32).
+- **Consequences:** the accuracy no longer depends on XLA's `erfcx` (EnzymeAD/Reactant.jl#3850), only on its `erfc` in
+  the price of the correction. Enzyme's forward mode works (EnzymeAD/Reactant.jl#3853 needed `@trace if`). Outside the
+  bounds of the price the results are those of before (0 or `NaN`), and traced `Float16` still does not compile.
+  Concrete numbers are not touched: the LLVM code of `blsimpv` and `blsprice` is the same with and without the change, Reactant loaded or not.
+  On the CPU a call costs about 30 μs for one quote and 90 μs for 100 (concrete 1 and 19 μs): for small surfaces the
+  concrete numbers stay faster.
+  Not measured on a GPU, where D-010 found selects 6-16x faster.
 - **Status:** active
 
 ## Search visibility (2026-12-02)

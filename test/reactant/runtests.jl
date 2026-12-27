@@ -1,5 +1,6 @@
 # Prices, Greeks and their gradients compiled by Reactant (XLA), against plain Julia. Not run on CI (Reactant takes
-# minutes to precompile); run it locally after a change to src/02_pricing, src/03_barriers or the Reactant extension:
+# minutes to precompile); run it locally after a change to src/00_branch_free_math, src/02_pricing, src/03_barriers,
+# src/04_implied_volatility or the Reactant extension:
 #     julia --project=test/reactant -e 'import Pkg; Pkg.instantiate(); include("test/reactant/runtests.jl")'
 # The XLA backend comes from the environment variable REACTANT_BACKEND ("cpu" by default, "cuda" on Linux with a GPU).
 using Test, Reactant, Enzyme, FinancialToolbox
@@ -39,6 +40,10 @@ traced_implied_vol(K, T, price, call) = implied_vol.(K, T, price, call)
 sum_of_implied_vols(price, K, T) = sum(implied_vol.(K, T, price))
 sum_of_implied_vols_strike(K, price, T) = sum(implied_vol.(K, T, price))
 sum_of_implied_vols_flag(price, K, T, flag) = sum(blsimpv.(S0, K, r, T, price, d, flag))
+# The distance of a parametric volatility surface from 0.2, through prices and implied volatilities, as a calibration
+surface(θ, K, T) = θ[1:1] .+ θ[2:2] .* log.(K ./ S0) .+ θ[3:3] .* abs2.(log.(K ./ S0)) .+ θ[4:4] .* sqrt.(T) .+ θ[5:5] .* T
+fit_error(θ, K, T) = sum(abs2, implied_vol.(K, T, call_price.(K, T, surface(θ, K, T))) .- 0.2)
+fit_error_gradient(θ, K, T) = Enzyme.gradient(Reverse, fit_error, θ, Const(K), Const(T))[1]
 # Strikes, maturities and volatilities across the branches of Let's Be Rational (deep in and out of the money, short
 # and long maturities), as vectors: the points the solver of the concrete numbers accepts (a price strictly between its
 # bounds, not rounded to one of them)
@@ -107,15 +112,13 @@ end
         tangent = Reactant.to_rarray(ones(n))
         @test only(@jit(Enzyme.autodiff(Forward, sum_of_prices, Duplicated(σr, tangent), Const(Kr), Const(Tr)))) ≈ sum(vega.(K, T, σ)) rtol = 1e-12
     end
-    # Let's Be Rational: its branches are conditionals of the program, its Householder iterations a fixed number of
-    # steps that keep a converged value. XLA's erfc and erfcx are less accurate than SpecialFunctions' (up to ~500 ulp
-    # in the tail, EnzymeAD/Reactant.jl#3850), so the implied volatility agrees with the one of the concrete numbers to
-    # ~1e-12 where it is well determined: there the price changes by at least 1/100 of itself when σ doubles,
-    # price / (σ·vega) < 100. Elsewhere (a time value lost in the rounding of the price) any σ in a wide range gives the
-    # same price: the volatility found must reprice the option as well as the one of the concrete numbers does.
+    # Let's Be Rational, the branch-free one of the vectorized broadcasts (D-019), with erfc and erfcx from
+    # BranchFreeMath. It agrees with the one of the concrete numbers where the implied volatility is well determined:
+    # there the price changes by at least 1/100 of itself when σ doubles, price / (σ·vega) < 100. Elsewhere (a time value
+    # lost in the rounding of the price) any σ in a wide range gives the same price: the volatility found must reprice
+    # the option as well as the one of the concrete numbers does.
     # XLA on the CPU flushes subnormal numbers to zero (Float32 prices below floatmin(Float32) give σ = 0), CUDA gives
-    # NaN for them; in Float32 erfcx overflows to NaN above 9.42 (EnzymeAD/Reactant.jl#3850), reached on CUDA for
-    # σ√T ≈ 20. The Float32 special functions of XLA are less accurate on CUDA than on the CPU: tolerance 1e-3.
+    # NaN for them. The larger tolerances of CUDA and the range σ√T < 10 come from the solver with XLA's erfc (before D-019).
     @testset "blsimpv $T_float $(call ? "call" : "put")" for T_float in (Float64, Float32), call in (true, false)
         Kg, tg, σg, pg = implied_vol_grid(T_float, call)
         S, rate, div = T_float(S0), T_float(r), T_float(d)
@@ -133,7 +136,7 @@ end
         in_range = (pg .>= floatmin(T_float)) .& (T_float == Float64 ? trues(length(pg)) : σg .* sqrt.(tg) .< 10)
         @test all(isfinite, out[in_range])
         well_determined = (pg ./ (σg .* blsvega.(S, Kg, rate, tg, σg, div)) .< 100) .& in_range
-        tolerance = T_float == Float64 ? 1e-11 : 1e-3
+        tolerance = BACKEND == "cpu" ? 100 * eps(T_float) : T_float == Float64 ? 1e-11 : 1e-3
         @test maximum(abs.(out[well_determined] .- expected[well_determined]) ./ expected[well_determined]) < tolerance
         # where σ is not well determined the price barely depends on it (where it is, a difference of σ of 1e-13 can
         # move a deep out-of-the-money price by 1e-9)
@@ -162,6 +165,24 @@ end
             @test maximum(abs.(out[well_determined] .- expected[well_determined]) ./ expected[well_determined]) < 1e-11
         end
     end
+    # A traced branch is a conditional of the compiled program, evaluated quote by quote: XLA vectorizes none of it. The
+    # solver has none (D-019), neither in the value nor in the gradient of a loss in several parameters.
+    @testset "blsimpv compiles without conditionals" begin
+        θ = Reactant.to_rarray([0.3, -0.05, 0.1, 0.02, -0.01])
+        if Sys.iswindows() # EnzymeAD/Reactant.jl#3848, as above
+            @test_skip "the solver does not link"
+        else
+            for f in (fit_error, fit_error_gradient)
+                program = repr(@code_xla f(θ, Kr, Tr))
+                @test occursin(" divide(", program)
+                @test !occursin(" conditional(", program)
+            end
+            gradient = Array(@jit(fit_error_gradient(θ, Kr, Tr)))
+            h = 1e-6
+            shifted(i, h) = fit_error([θ_j + (j == i) * h for (j, θ_j) in enumerate(Array(θ))], K, T)
+            @test gradient ≈ [(shifted(i, h) - shifted(i, -h)) / (2h) for i = 1:5] rtol = 1e-6
+        end
+    end
     # The derivatives of blsimpv come from the implicit function theorem (the extension), not from differentiating the
     # solver: dσ/dprice = 1/vega, dσ/dK = -(∂price/∂K)/vega
     @testset "blsimpv Enzyme" begin
@@ -188,12 +209,11 @@ end
             dσ_dotm = Array(@jit(Enzyme.gradient(Reverse, sum_of_implied_vols_flag, Reactant.to_rarray(otm), Const(Kr), Const(Tr), Const(Reactant.to_rarray(flags))))[1])
             well_otm = otm ./ (σ .* vega.(K, T, σ)) .< 100
             @test count(well_otm) > n ÷ 2
-            # 2e-11 on the deep out-of-the-money puts (XLA's erfc, EnzymeAD/Reactant.jl#3850)
+            # the tolerance is for the deep out-of-the-money puts (the price through XLA's erfc, EnzymeAD/Reactant.jl#3850)
             @test dσ_dotm[well_otm] ≈ inv.(vega.(K, T, σ))[well_otm] rtol = 1e-10
-            # Enzyme forward mode on the traced solver: MethodError in Enzyme's activity analysis, active_reg_inner(::TypeVar, …)
-            # for any @trace if in a broadcast (EnzymeAD/Reactant.jl#3853, Reactant 0.2.309, Enzyme 0.13.220); reverse mode works
+            # forward mode
             tangent = Reactant.to_rarray(Float64.(well_determined))
-            @test_broken only(@jit(Enzyme.autodiff(Forward, sum_of_implied_vols, Duplicated(pr, tangent), Const(Kr), Const(Tr)))) ≈ sum(inv.(vega.(K, T, σ))[well_determined]) rtol = 1e-12
+            @test only(@jit(Enzyme.autodiff(Forward, sum_of_implied_vols, Duplicated(pr, tangent), Const(Kr), Const(Tr)))) ≈ sum(inv.(vega.(K, T, σ))[well_determined]) rtol = 1e-12
         end
     end
 end
