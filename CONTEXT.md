@@ -16,6 +16,7 @@ Find the task, open the contract it points to, and load only the inputs listed t
 | Adding or running tests, `DERIVATIVE_CASES`, the CUDA tests | `test/CONTEXT.md` |
 | Documentation pages, figures, the GPU calibration example | `docs/CONTEXT.md` |
 | Benchmark suite, retuning, the GPU table | `benchmark/CONTEXT.md` |
+| A function without a derivative: the list for ChainRules, Enzyme and Mooncake (`CONSTANTS`) | `src/08_constants/CONTEXT.md` |
 | The logo | `etc/CONTEXT.md` |
 | Commands, CI, releases, sub-environments | `references/workflows.md` |
 | What is being worked on, known issues | `state/STATUS.md` |
@@ -29,4 +30,5 @@ The stages communicate through Julia functions: 00 is a self-contained module of
 price and Greek to `blprice_impl(F, K, T, σ, FlagIsCall)`; 03 builds barriers from `blsprice`/`blsbin`; 04 inverts
 `blprice_impl`; 05 returns values and closed-form partials of 02 and 04 for the broadcast rules and ReverseDiff; 06 sends
 broadcasts of Float32/Float64 to the branch-free versions of 02 and 04 (`blprice_impl_branch_free`,
-`blimpv_branch_free`), built on 00.
+`blimpv_branch_free`), built on 00; 08 lists the functions without a derivative, from which the extensions of Enzyme and
+Mooncake define their rules.

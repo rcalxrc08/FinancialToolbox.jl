@@ -14,12 +14,12 @@
     return blprice_impl_branch_free(S0 * cv2, K, T, σ, FlagIsCall) / cv
 end
 @inline blkprice_branch_free(F0, K, r, T, σ, FlagIsCall = true) = blprice_impl_branch_free(F0, K, T, σ, FlagIsCall) / BranchFreeMath.exp(r * T)
-@inline function blsimpv_branch_free(S0, K, r, T, Price, d, FlagIsCall = true, xtol::Real = default_xtol(100 * eps(Float64), S0, K, r, T, Price, d), n_iter_max::Integer = 4)
+@inline function blsimpv_branch_free(S0, K, r, T, Price, d, FlagIsCall = true, xtol::Real = default_xtol(blsimpv, S0, K, r, T, Price, d), n_iter_max::Integer = 4)
     cv = BranchFreeMath.exp(r * T)
     cv2 = BranchFreeMath.exp(-d * T)
     return blimpv_branch_free(S0 * cv * cv2, K, T, Price * cv, FlagIsCall, xtol, n_iter_max)
 end
-@inline function blkimpv_branch_free(F0, K, r, T, Price, FlagIsCall = true, xtol::Real = default_xtol(1e-14, F0, K, r, T, Price), n_iter_max::Integer = 4)
+@inline function blkimpv_branch_free(F0, K, r, T, Price, FlagIsCall = true, xtol::Real = default_xtol(blkimpv, F0, K, r, T, Price), n_iter_max::Integer = 4)
     return blimpv_branch_free(F0, K, T, Price * BranchFreeMath.exp(r * T), FlagIsCall, xtol, n_iter_max)
 end
 
@@ -212,12 +212,12 @@ end
     Price = B * inv_cv
     return Price, ∂F * inv_cv, ∂K * inv_cv, -T * Price, muladd(∂T, inv_cv, -r * Price), ∂σ * inv_cv
 end
-@inline function blsimpv_value_and_partials_branch_free(S0, K, r, T, Price, d, FlagIsCall = true, xtol::Real = default_xtol(100 * eps(Float64), S0, K, r, T, Price, d), n_iter_max::Integer = 4)
+@inline function blsimpv_value_and_partials_branch_free(S0, K, r, T, Price, d, FlagIsCall = true, xtol::Real = default_xtol(blsimpv, S0, K, r, T, Price, d), n_iter_max::Integer = 4)
     cv = BranchFreeMath.exp(r * T)
     σ = blimpv_branch_free(S0 * cv * BranchFreeMath.exp(-d * T), K, T, Price * cv, FlagIsCall, xtol, n_iter_max)
     return (σ, blsimpv_partials_branch_free(σ, S0, K, r, T, Price, d, FlagIsCall)...)
 end
-@inline function blkimpv_value_and_partials_branch_free(F0, K, r, T, Price, FlagIsCall = true, xtol::Real = default_xtol(1e-14, F0, K, r, T, Price), n_iter_max::Integer = 4)
+@inline function blkimpv_value_and_partials_branch_free(F0, K, r, T, Price, FlagIsCall = true, xtol::Real = default_xtol(blkimpv, F0, K, r, T, Price), n_iter_max::Integer = 4)
     σ = blimpv_branch_free(F0, K, T, Price * BranchFreeMath.exp(r * T), FlagIsCall, xtol, n_iter_max)
     return (σ, blkimpv_partials_branch_free(σ, F0, K, r, T, Price, FlagIsCall)...)
 end

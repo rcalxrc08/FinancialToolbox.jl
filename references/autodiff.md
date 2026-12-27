@@ -20,8 +20,11 @@ _What each backend needs and why._ (Layer 3 reference.)
 - ReverseDiff records `blsprice`, `blkprice`, `blsimpv` and `blkimpv` as single tape instructions written by hand (with
   `value_and_partials`): `ReverseDiff.@grad` keeps the pullback of the point where a compiled tape was recorded, so its
   gradients elsewhere are wrong.
-- Mooncake: `@from_chainrules` for the closed-form rules; the checks are `@zero_adjoint` (Mooncake does not read
-  `@non_differentiable`).
+- Functions without a derivative (D-020): ChainRules, Enzyme and Mooncake do not read each other's marks, so
+  `CONSTANTS` (`src/08_constants/constants.jl`) names them once. `@non_differentiable` stays next to each function, the
+  extensions define `EnzymeRules.inactive` and `Mooncake.@zero_derivative` (both modes) in a loop over the list, and
+  `NOT_CHAINRULES`, `NOT_ENZYME`, `NOT_MOONCAKE` hold what a back-end leaves out, with the reason.
+- Mooncake: `@from_chainrules` for the closed-form rules.
 - Enzyme: `forward`/`augmented_primal`/`reverse` rules for `blimpv`; the checks are found inactive by Enzyme itself.
 - Enzyme and Mooncake on `PrimalValues` (D-016): both differentiate plain floats, where `innermost_value` is an identity that
   is optimized away before their rule is looked for (Enzyme on Julia 1.10 and 1.11; Mooncake on every Julia when its
@@ -75,7 +78,7 @@ _What each backend needs and why._ (Layer 3 reference.)
   the rules of the scalar ones (`blprice_impl_branch_free` the closed-form partials,
   `blimpv_branch_free` the implicit function theorem; Enzyme rules shared by a `Union` of the two `blimpv`s, Mooncake
   `@from_chainrules`), the `BranchFreeMath` functions their exact derivatives (ChainRules in the module, Enzyme and
-  Mooncake rules in the extensions), and `use_branch_free` (a Bool) is non-differentiable (Enzyme: `inactive`). Never
+  Mooncake rules in the extensions), and `use_branch_free` (a Bool) is in `CONSTANTS`. Never
   differentiate through the selects themselves: an AD engine differentiates both sides of a select, and the unselected
   side may be NaN (`log` of a negative number), which makes the gradient NaN.
   Such a rule runs one element at a time, without SIMD (Enzyme never inlines a function with a rule), so the rules of

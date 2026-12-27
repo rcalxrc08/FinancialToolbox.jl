@@ -153,3 +153,9 @@ function yearfrac(Date1::Date, Date2::Date, basis::Integer)
     basis == 6 && return days_30e_360(Date1, Date2) / 360
     return days_act_365_jpn(Date1, Date2) / 365
 end
+
+# Constants for differentiation (src/08_constants/constants.jl, #130): dates and conventions have no derivative. Zygote
+# differentiated the day count inside a gradient: 1.0 μs with basis 1, 2.5 μs with basis 0, where blsprice alone takes 0.1 μs.
+ChainRulesCore.@non_differentiable fromExcelNumberToDate(::Any)
+ChainRulesCore.@non_differentiable daysact(::Any, ::Any)
+ChainRulesCore.@non_differentiable yearfrac(::Any, ::Any, ::Any)

@@ -19,6 +19,8 @@ include("04_implied_volatility/financial_lets_be_rational_branch_free.jl")
 include("05_value_and_partials/financial_value_and_partials.jl")
 # vectorized broadcasts of the prices and implied volatilities of Float32 and Float64 on the CPU (#95, D-012)
 include("06_broadcasts/financial_broadcasts.jl")
+# the functions without a derivative, for the rules of the extensions of Enzyme and Mooncake (#130, D-020)
+include("08_constants/constants.jl")
 export normcdf,
     normpdf,
     blsprice,
