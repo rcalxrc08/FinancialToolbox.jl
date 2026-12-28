@@ -368,8 +368,8 @@ html:root .content .documenter-example-output:has(.fc-grid) {
 
 /* ---------- Figures ---------- */
 
-/* a paragraph that only holds the two variants of a figure, or the plot of an example, is a figure card */
-html:root .content p:has(> img[alt="Example block output"]),
+/* a paragraph that only holds the two variants of a figure is a figure card, and so is the plot of an example */
+html:root .content > img[alt="Example block output"],
 html:root .content p:has(> img[src$="-dark.svg"]) {
   margin: 1.4rem 0 1.8rem;
   padding: clamp(12px, 2vw, 20px);
@@ -378,7 +378,12 @@ html:root .content p:has(> img[src$="-dark.svg"]) {
   border-radius: 16px;
 }
 
-html:root .content p:has(> img[alt="Example block output"]) img,
+html:root .content > img[alt="Example block output"] {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+}
+
 html:root .content p:has(> img[src$="-dark.svg"]) img {
   margin: 0 auto;
 }
