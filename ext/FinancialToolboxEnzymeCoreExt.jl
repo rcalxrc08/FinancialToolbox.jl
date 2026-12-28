@@ -1,6 +1,6 @@
 module FinancialToolboxEnzymeCoreExt
 
-using FinancialToolbox: use_branch_free, branch_free_broadcast, broadcast_values_and_tangents, accumulate_lane_cotangents!, n_inputs, has_derivative, blimpv, blimpv_branch_free, blimpv_sensitivities, blprice_impl_branch_free, blprice_and_deltas, blprice_and_sensitivities, BranchFreeMath, PrimalValues
+using FinancialToolbox: CONSTANTS, NOT_ENZYME, branch_free_broadcast, broadcast_values_and_tangents, accumulate_lane_cotangents!, n_inputs, has_derivative, blimpv, blimpv_branch_free, blimpv_sensitivities, blprice_impl_branch_free, blprice_and_deltas, blprice_and_sensitivities, BranchFreeMath, PrimalValues
 using EnzymeCore: Annotation, Const, Active, Duplicated, BatchDuplicated, within_autodiff
 using EnzymeCore.EnzymeRules: EnzymeRules, FwdConfig, RevConfig, AugmentedReturn, needs_primal, needs_shadow, width, overwritten
 
@@ -40,16 +40,16 @@ function EnzymeRules.reverse(::RevConfig, func::Const{<:Blimpv}, dret::Union{Act
     return (adjoint(S0, der_S0), adjoint(K, der_K), adjoint(T, der_T), adjoint(Price, der_price), nothing, adjoint(xtol, zero(xtol.val)), nothing)
 end
 
-# The choice of the vectorized broadcast (a Bool of the values): the primal function, compiled as it is (Enzyme would
-# otherwise compile the check of the elements again, with the elementary functions below out of line, not vectorized)
-EnzymeRules.inactive(::typeof(use_branch_free), args...) = nothing
-# a value without its derivatives (PrimalValues, #81)
-EnzymeRules.inactive(::typeof(PrimalValues.primal_value), args...) = nothing
-EnzymeRules.inactive(::typeof(PrimalValues.innermost_value), args...) = nothing
-# On Julia 1.10 and 1.11 the call of a plain float is inlined before Enzyme sees it, and these rules do not apply
-# (inactive_noinl does not help either): in the code that Enzyme compiles a float goes through a call that stays.
+# The constants for differentiation of the package (src/08_constants/constants.jl, #130), which Enzyme takes as they are: it
+# does not read the @non_differentiable of ChainRules. use_branch_free is compiled as a primal function: Enzyme would
+# otherwise compile the check of the elements again, with the elementary functions below out of line, not vectorized.
+for f in setdiff(CONSTANTS, NOT_ENZYME)
+    @eval EnzymeRules.inactive(::$(typeof(f)), args...) = nothing
+end
+# On Julia 1.10 and 1.11 the call of primal_value or innermost_value on a plain float is inlined before Enzyme sees it, and
+# the rules above do not apply (inactive_noinl does not help either): in the code that Enzyme compiles a float goes through
+# detached_value, a call that stays.
 PrimalValues.differentiates_floats(::Union{typeof(PrimalValues.primal_value), typeof(PrimalValues.innermost_value)}) = within_autodiff()
-EnzymeRules.inactive(::typeof(PrimalValues.detached_value), args...) = nothing
 
 # The elementary functions of BranchFreeMath, with their exact derivatives (Enzyme would otherwise differentiate the
 # polynomial approximations and the bit manipulations)

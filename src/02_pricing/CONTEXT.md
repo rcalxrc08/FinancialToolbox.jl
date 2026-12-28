@@ -10,7 +10,7 @@
 `blprice_and_sensitivities_branch_free` for the rules of whole broadcasts of stage 06), the public pricers and Greeks, `blcheck`, `check_positive`, `domain_value`, `call_put_sign`, `square`, `cube`, `internal_sqrt` |
 | `references/pricing.md` | the reduction to `blprice_impl`, the domain checks, the helpers |
 | `references/conventions.md` | number types, no branches, `muladd`, `square`/`cube` |
-| `references/autodiff.md` | why the checks are non-differentiable and `@zero_adjoint` |
+| `references/autodiff.md` | why the checks are constants for differentiation |
 
 ## Process
 
@@ -21,8 +21,8 @@
   messages are constant strings (GPU kernels).
 - The flag is untyped in every signature; `call_put_sign(::Bool)` is its type check and every function with a flag goes
   through it (D-011, #93).
-- `check_positive`, `blcheck` and `call_put_sign` stay non-differentiable for ChainRules and `@zero_adjoint` for
-  Mooncake.
+- `check_positive`, `blcheck` and `call_put_sign` stay `@non_differentiable` here and in the list `CONSTANTS`
+  (`src/08_constants/`, D-020), from which the other back-ends take their rules.
 - A new exported function: docstring with all its arguments, a row in `DERIVATIVE_CASES` (`test/setup.jl`), a line in
   `references/public_api.md`, a test in `test/core/element_types.jl`.
 

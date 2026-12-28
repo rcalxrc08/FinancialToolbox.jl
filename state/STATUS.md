@@ -9,6 +9,9 @@ the index an agent reads first._ Updated: 2026-12-25
 `blimpv_impl` methods of the extensions and the recursion through `blimpv`. The GPU stopped, the CPU allocated. Arguments named, and nested dual numbers
 go straight to `blimpv_first_order` (`blimpv_of_values`). The sensitivities of FinancialCalibrator on the GPU pass on Julia 1.10 with it.
 
+#130 (2026-12-27, branch `claude/constants-list`): one list of the functions without a derivative for ChainRules, Enzyme and Mooncake
+(`src/08_constants/`, D-020). The day counts are constants too: a `yearfrac` inside a Zygote gradient costs nothing more.
+
 Benchmarks on AirspeedVelocity.jl (2026-12-24, D-018, instead of D-013): a comment on every pull request compares the suite with master on x64, the arm64
 tables are in the summary of its job; the same workflow in every package of the author.
 

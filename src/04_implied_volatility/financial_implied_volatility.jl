@@ -1,14 +1,18 @@
 function blimpv_impl(::Type{<:AbstractFloat}, S0, K, T, price_d, FlagIsCall, xtol, n_iter_max)
-    ChainRulesCore.ignore_derivatives() do
-        blcheck(S0, K, T)
-        check_positive(xtol, "x tolerance must be positive")
-        check_positive(n_iter_max, "maximum number of iterations must be positive")
-        check_positive(price_d, "Price must be positive")
-        # through domain_value, as the other checks: skipped for a traced flag (Reactant)
-        check_positive(ifelse(FlagIsCall, S0, K) - price_d, "Price must be below the spot price (call) or the strike price (put)")
-    end
+    check_implied_volatility(S0, K, T, price_d, FlagIsCall, xtol, n_iter_max)
     return blimpv_lets_be_rational(S0, K, T, price_d, FlagIsCall, xtol, n_iter_max)
 end
+# The domain checks of the implied volatility, a constant for differentiation (src/08_constants/constants.jl)
+function check_implied_volatility(S0, K, T, price_d, FlagIsCall, xtol, n_iter_max)
+    blcheck(S0, K, T)
+    check_positive(xtol, "x tolerance must be positive")
+    check_positive(n_iter_max, "maximum number of iterations must be positive")
+    check_positive(price_d, "Price must be positive")
+    # through domain_value, as the other checks: skipped for a traced flag (Reactant)
+    check_positive(ifelse(FlagIsCall, S0, K) - price_d, "Price must be below the spot price (call) or the strike price (put)")
+    return
+end
+ChainRulesCore.@non_differentiable check_implied_volatility(::Any, ::Any, ::Any, ::Any, ::Any, ::Any, ::Any)
 
 # Complex inputs: blprice(σ) = price has many complex roots σ. This returns the analytic continuation of the
 # real implied volatility (the root used by the complex step approximation): Newton in the complex plane,
@@ -60,14 +64,19 @@ function blimpv(S0::num1, K::num2, T::num4, Price::num5, FlagIsCall, xtol::Real,
     return blimpv_impl(promote_type(num1, num2, num4, num5), S0, K, T, Price, FlagIsCall, xtol, n_iter_max)
 end
 
-# Default relative tolerance of the Newton iteration for complex inputs: `float64_default` when the inputs are in
-# Float64 or wider (BigFloat, ...), 8 ulps for Float32 and Float16 inputs, which cannot resolve steps of 1e-14.
+# Default relative tolerance of the Newton iteration for complex inputs: that of the function (blsimpv or blkimpv) when the
+# inputs are in Float64 or wider (BigFloat, ...), 8 ulps for Float32 and Float16 inputs, which cannot resolve steps of
+# 1e-14. From the function and the types of the inputs only: no argument has a derivative (src/08_constants/constants.jl).
 base_float_type(::Type{T}) where {T <: AbstractFloat} = T
 base_float_type(::Type{Complex{T}}) where {T} = base_float_type(T)
 base_float_type(::Type) = Float64
-default_xtol_for(::Type{T}, float64_default) where {T <: Union{Float16, Float32}} = 8 * eps(T)
-default_xtol_for(::Type, float64_default) = float64_default
-default_xtol(float64_default, args...) = default_xtol_for(promote_type(map(x -> base_float_type(typeof(x)), args)...), float64_default)
+default_xtol_for(::Type{T}, f) where {T <: Union{Float16, Float32}} = 8 * eps(T)
+default_xtol_for(::Type, f) = float64_xtol(f)
+default_xtol(f::F, args...) where {F} = default_xtol_for(promote_type(map(x -> base_float_type(typeof(x)), args)...), f)
+function blsimpv end
+function blkimpv end
+float64_xtol(::typeof(blsimpv)) = 100 * eps(Float64)
+float64_xtol(::typeof(blkimpv)) = 1e-14
 ChainRulesCore.@non_differentiable default_xtol(::Any...)
 
 """
@@ -107,7 +116,7 @@ julia> blsimpv(10.0, 10.0, 0.01, 2.0, price, 0.01)
 
 See also [`blkimpv`](@ref), [`blsprice`](@ref).
 """
-function blsimpv(S0, K, r, T, Price, d, FlagIsCall = true, xtol::Real = default_xtol(100 * eps(Float64), S0, K, r, T, Price, d), n_iter_max::Integer = 4)
+function blsimpv(S0, K, r, T, Price, d, FlagIsCall = true, xtol::Real = default_xtol(blsimpv, S0, K, r, T, Price, d), n_iter_max::Integer = 4)
     cv = exp(r * T)
     cv2 = exp(-d * T)
     adj_S0 = S0 * cv * cv2
@@ -145,7 +154,7 @@ julia> blkimpv(10.0, 10.0, 0.01, 2.0, price)
 
 See also [`blsimpv`](@ref), [`blkprice`](@ref).
 """
-function blkimpv(F0, K, r, T, Price, FlagIsCall = true, xtol::Real = default_xtol(1e-14, F0, K, r, T, Price), n_iter_max::Integer = 4)
+function blkimpv(F0, K, r, T, Price, FlagIsCall = true, xtol::Real = default_xtol(blkimpv, F0, K, r, T, Price), n_iter_max::Integer = 4)
     adj_price = Price * exp(r * T)
     σ = blimpv(F0, K, T, adj_price, FlagIsCall, xtol, n_iter_max)
     return σ

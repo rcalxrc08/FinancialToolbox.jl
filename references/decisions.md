@@ -294,3 +294,22 @@ _Architecture decisions, oldest first. Append; a reversed decision gets a new en
 The docs set `canonical` to https://rcalxrc08.github.io/FinancialToolbox.jl/, so the versioned and unversioned copies of a page count as one for search
 engines, and `CITATION.cff` gives GitHub and Zenodo the citation metadata; the GitHub description, homepage and topics
 were set at the same time.
+
+## D-020 (2026-12-27, #130) One list of the functions without a derivative
+
+- **Decision:** `CONSTANTS` in `src/08_constants/constants.jl` (included last) names every function without a derivative
+  with respect to any argument, for any number type. The extensions of Enzyme and Mooncake define their rules in a loop
+  over it. What a back-end leaves out is in `NOT_CHAINRULES`, `NOT_ENZYME` and `NOT_MOONCAKE`, with the reason. The
+  `@non_differentiable` of ChainRules stays next to each function, and `test/ad/constants.jl` compares the marks, the list
+  and the rules. The same as FinancialFFT.jl (D-027 there).
+- **Why:** ChainRules, Enzyme and Mooncake do not read each other's marks, and nothing said which differences were meant.
+- **New constants:** `yearfrac`, `daysact` and `fromExcelNumberToDate`, which Zygote differentiated: the gradient of a
+  price whose maturity is a `yearfrac` took 1.0 μs (basis 1) or 2.5 μs (basis 0), now 0.12 μs, as with a number.
+  `check_implied_volatility`, in place of an `ignore_derivatives` block. `default_xtol` for Enzyme and Mooncake, at par;
+  it takes the function (`blsimpv` or `blkimpv`) instead of its tolerance, a number that it returned.
+- **Not for Enzyme:** the checks and `call_put_sign`. It finds them constant by itself, and a rule keeps a call of each:
+  `blsdownout` 556 → 823 ns in reverse mode, 434 → 533 ns in forward mode (Julia 1.13.4). Nor the day counts, at par.
+- **Mooncake:** the rules of the checks are now for both modes and any arguments (`@zero_derivative`, `Vararg`).
+- **Rejected:** the weights of the barrier options (`call_put_sign` minus one, halved) as constants: no gain with any back-end.
+  `domain_value` is not a constant: it returns dual numbers with their derivatives.
+- **Status:** active

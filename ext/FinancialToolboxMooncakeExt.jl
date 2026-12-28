@@ -1,42 +1,37 @@
 module FinancialToolboxMooncakeExt
 
 using FinancialToolbox
-using FinancialToolbox: blimpv, blprice_diff_impl, blvega_impl, BranchFreeMath
+using FinancialToolbox: CONSTANTS, NOT_MOONCAKE, blimpv, blprice_diff_impl, blvega_impl, BranchFreeMath
 using Mooncake
 using FinancialToolbox: branch_free_broadcast, accumulate_cotangents!, broadcast_values_and_tangents, n_inputs, has_derivative
-using Mooncake: @from_chainrules, @zero_adjoint, @is_primitive, DefaultCtx, CoDual, Dual, NoRData, NoTangent, primal, tangent, fdata, zero_tangent, zero_rdata
+using Mooncake: @from_chainrules, @is_primitive, DefaultCtx, CoDual, Dual, NoRData, NoTangent, primal, tangent, fdata, zero_tangent, zero_rdata
 
 # frule!! and rrule!! are derived from the ChainRulesCore rules of blimpv
 @from_chainrules DefaultCtx Tuple{typeof(FinancialToolbox.blimpv), Base.IEEEFloat, Base.IEEEFloat, Base.IEEEFloat, Base.IEEEFloat, Bool, Base.IEEEFloat, Int}
 
-# Domain checks and the sign of the option: no derivatives. Mooncake does not read the @non_differentiable of
-# ChainRulesCore, and differentiating through them made the gradient of blsdownout twice as slow (4.2 μs, 1.9 μs)
-@zero_adjoint DefaultCtx Tuple{typeof(FinancialToolbox.check_positive), Any, String}
-# a value without its derivatives (PrimalValues, #81), in forward and reverse mode: @zero_adjoint declared the reverse
-# mode only, and Mooncake's forward mode then differentiated through the identity (VibratoMonteCarlo's FFT-density test)
-Mooncake.@zero_derivative Mooncake.MinimalCtx Tuple{typeof(FinancialToolbox.PrimalValues.primal_value), Any}
+# The constants for differentiation of the package (src/08_constants/constants.jl, #130), in forward and reverse mode:
+# Mooncake does not read the @non_differentiable of ChainRulesCore, and differentiating through the checks made the gradient
+# of blsdownout twice as slow (4.2 μs, 1.9 μs). @zero_derivative, not @zero_adjoint, which declares the reverse mode only:
+# Mooncake's forward mode then differentiated through the identity of primal_value (VibratoMonteCarlo's FFT-density test)
+for f in setdiff(CONSTANTS, NOT_MOONCAKE)
+    @eval Mooncake.@zero_derivative Mooncake.MinimalCtx Tuple{$(typeof(f)), Vararg}
+end
 # innermost_value has its rule one level below, on detached_value. DifferentiationInterface's Hessians differentiate the
 # reverse rule (Mooncake's own, prepare_hessian_cache, do not): with a rule here, the identity of a float was already inlined there and the derivative went through, without an
 # error. A call that is never inlined keeps its rule at every order. Not so for primal_value, which removes one level
 # only: its second order is that of nested dual numbers.
 Mooncake.@mooncake_overlay FinancialToolbox.PrimalValues.differentiates_floats(::typeof(FinancialToolbox.PrimalValues.innermost_value)) = true
-Mooncake.@zero_derivative Mooncake.MinimalCtx Tuple{typeof(FinancialToolbox.PrimalValues.detached_value), Base.IEEEFloat}
-@zero_adjoint DefaultCtx Tuple{typeof(FinancialToolbox.blcheck), Any, Any, Any}
-@zero_adjoint DefaultCtx Tuple{typeof(FinancialToolbox.blcheck), Any, Any, Any, Any}
-@zero_adjoint DefaultCtx Tuple{typeof(FinancialToolbox.call_put_sign), Bool}
 
-# Same for the Black formula, whose derivatives are known in closed form
+# The Black formula, whose derivatives are known in closed form
 @from_chainrules DefaultCtx Tuple{typeof(FinancialToolbox.blprice_impl), Base.IEEEFloat, Base.IEEEFloat, Base.IEEEFloat, Base.IEEEFloat, Bool}
 
 # The vectorized broadcasts (D-012): the branch-free versions of blimpv and of the Black formula have the rules of the
-# scalar ones, the elementary functions of BranchFreeMath their exact derivatives, and the choice of the branch-free
-# element function is a Bool of the values
+# scalar ones, the elementary functions of BranchFreeMath their exact derivatives
 @from_chainrules DefaultCtx Tuple{typeof(FinancialToolbox.blimpv_branch_free), Base.IEEEFloat, Base.IEEEFloat, Base.IEEEFloat, Base.IEEEFloat, Bool, Base.IEEEFloat, Int}
 @from_chainrules DefaultCtx Tuple{typeof(FinancialToolbox.blprice_impl_branch_free), Base.IEEEFloat, Base.IEEEFloat, Base.IEEEFloat, Base.IEEEFloat, Bool}
 for f in (BranchFreeMath.exp, BranchFreeMath.log, BranchFreeMath.sqrt, BranchFreeMath.cbrt, BranchFreeMath.erfc, BranchFreeMath.erfcx)
     @eval @from_chainrules DefaultCtx Tuple{typeof($f), Union{Float32, Float64}}
 end
-@zero_adjoint DefaultCtx Tuple{typeof(FinancialToolbox.use_branch_free), Any, Any, Any}
 # A whole vectorized broadcast (stage 06): native rules, instead of a rule per element without SIMD. The reverse rule
 # writes the cotangents of the array arguments into Mooncake's own (fdata), in the single pass of the pullback, and
 # returns those of the numbers; the ChainRules rrule returned new arrays that Mooncake then added (#99: 2.01× the memory

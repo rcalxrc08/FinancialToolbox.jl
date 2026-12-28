@@ -66,8 +66,8 @@ end
 # that are not differentiated (constants of a closure) are never computed.
 broadcast_value_and_partials(::typeof(blsprice), S0, K, r, T, σ, d, FlagIsCall = true) = flatten_value_and_partials(value_and_partials(blsprice, S0, K, r, T, σ, d, FlagIsCall))
 broadcast_value_and_partials(::typeof(blkprice), F0, K, r, T, σ, FlagIsCall = true) = flatten_value_and_partials(value_and_partials(blkprice, F0, K, r, T, σ, FlagIsCall))
-broadcast_value_and_partials(::typeof(blsimpv), S0, K, r, T, Price, d, FlagIsCall = true, xtol::Real = default_xtol(100 * eps(Float64), S0, K, r, T, Price, d), n_iter_max::Integer = 4) = flatten_value_and_partials(value_and_partials(blsimpv, S0, K, r, T, Price, d, (FlagIsCall, xtol, n_iter_max)))
-broadcast_value_and_partials(::typeof(blkimpv), F0, K, r, T, Price, FlagIsCall = true, xtol::Real = default_xtol(1e-14, F0, K, r, T, Price), n_iter_max::Integer = 4) = flatten_value_and_partials(value_and_partials(blkimpv, F0, K, r, T, Price, (FlagIsCall, xtol, n_iter_max)))
+broadcast_value_and_partials(::typeof(blsimpv), S0, K, r, T, Price, d, FlagIsCall = true, xtol::Real = default_xtol(blsimpv, S0, K, r, T, Price, d), n_iter_max::Integer = 4) = flatten_value_and_partials(value_and_partials(blsimpv, S0, K, r, T, Price, d, (FlagIsCall, xtol, n_iter_max)))
+broadcast_value_and_partials(::typeof(blkimpv), F0, K, r, T, Price, FlagIsCall = true, xtol::Real = default_xtol(blkimpv, F0, K, r, T, Price), n_iter_max::Integer = 4) = flatten_value_and_partials(value_and_partials(blkimpv, F0, K, r, T, Price, (FlagIsCall, xtol, n_iter_max)))
 flatten_value_and_partials((value, partials)) = (value, partials...)
 # partials_at_value with the arguments of a broadcast (the parameters after the inputs, with their defaults)
 broadcast_partials(::typeof(blsprice), Price, S0, K, r, T, σ, d, FlagIsCall = true) = partials_at_value(blsprice, Price, S0, K, r, T, σ, d, FlagIsCall)

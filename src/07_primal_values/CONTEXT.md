@@ -21,6 +21,8 @@ VibratoMonteCarlo and FinancialCalibrator import it instead of keeping their own
 - Enzyme and Mooncake differentiate plain floats: in the code that they compile, `differentiates_floats` is true and a float
   goes through `detached_value`, a call that is never inlined, with the zero-derivative rule (D-016). `primal_value` does so
   under Enzyme only: under Mooncake it removes one level, as with nested dual numbers.
+- The three functions are in the list `CONSTANTS` (`src/08_constants/`, D-020), from which the extensions define those rules;
+  `innermost_value` is an exception for Mooncake, whose rule is on `detached_value`.
 - A new number type of an extension adds its `primal_value` method there, in the same commit as its other methods.
 
 ## Outputs

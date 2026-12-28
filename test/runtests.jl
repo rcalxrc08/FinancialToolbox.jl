@@ -29,6 +29,7 @@ const TEST_FILES = [
     "ad/reversediff.jl",
     "ad/mooncake.jl",
     "ad/enzyme.jl",
+    "ad/constants.jl",
     # GPU code path on JLArrays, package quality
     "gpu/jlarrays.jl",
     "aqua.jl",

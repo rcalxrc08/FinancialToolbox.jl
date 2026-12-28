@@ -27,6 +27,7 @@ How the suite is organized, how to run a part of it, what CI runs.
 | `ad/reversediff.jl` | compiled tapes away from the recording point |
 | `ad/mooncake.jl` | Mooncake, vectorized broadcasts included (an argument of length 1, the values changed in place and an argument overwritten before the pullback) |
 | `ad/enzyme.jl` | Enzyme, through the `enzyme_gradient` function barrier, vectorized broadcasts included (an argument of length 1, the values changed in place and an argument overwritten before the pullback: the tape) |
+| `ad/constants.jl` | the list of the functions without a derivative (`CONSTANTS`) against the `@non_differentiable` marks and the rules of Enzyme and Mooncake (#130, D-020) |
 | `gpu/jlarrays.jl` | `gpu/gpu_suite.jl` on JLArrays (GPU code path without a GPU, on CI) |
 | `gpu/gpu_suite.jl` | the GPU suite shared with CUDA |
 | `cuda/runtests.jl` | the GPU suite on CUDA, locally only |
