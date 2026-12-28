@@ -1,9 +1,13 @@
 # Status
 
 _What is in flight. Layer 4: volatile, rewritten freely; GitHub issues are the source of truth for tasks, this file is
-the index an agent reads first._ Updated: 2026-12-27
+the index an agent reads first._ Updated: 2026-12-28
 
 ## Current focus
+
+0.8.13 (2026-12-28, LocalRegistry and General): #130, #133 and PR #129 below.
+
+PR #129 (2026-12-28, D-019): `blsimpv` and `blkimpv` of numbers traced by Reactant take the branch-free solver. `test/reactant` on CUDA 107 of 107.
 
 0.8.12 (2026-12-25, LocalRegistry), rcalxrc08/FinancialCalibrator.jl#100: `blsimpv` of nested dual numbers was inferred as `Any` on Julia 1.10, from the splat of the
 `blimpv_impl` methods of the extensions and the recursion through `blimpv`. The GPU stopped, the CPU allocated. Arguments named, and nested dual numbers

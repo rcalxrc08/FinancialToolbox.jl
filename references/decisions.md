@@ -311,7 +311,7 @@ _Architecture decisions, oldest first. Append; a reversed decision gets a new en
   Concrete numbers are not touched: the LLVM code of `blsimpv` and `blsprice` is the same with and without the change, Reactant loaded or not.
   On the CPU a call costs about 30 μs for one quote and 90 μs for 100 (concrete 1 and 19 μs): for small surfaces the
   concrete numbers stay faster.
-  Not measured on a GPU, where D-010 found selects 6-16x faster.
+  On an MX150 (2026-12-28, two processes per version): `blsimpv` on 100 quotes 22.4 → 3.0 ms, on 10⁴ quotes 2676 → 41 ms, the gradients the same; compilation 91-224 s → 29-46 s.
 - **Status:** active
 
 ## Search visibility (2026-12-02)
