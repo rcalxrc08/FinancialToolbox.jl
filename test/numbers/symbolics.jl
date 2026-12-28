@@ -21,14 +21,14 @@ substitute_value(ex, vals) = Symbolics.unwrap_const(Symbolics.unwrap(substitute(
     x = Any[S0, K, r, T, price, d]
     for (i, v) in ((1, S0_s), (2, K_s), (3, r_s), (4, T_s))
         y = copy(x)
-        y[i] = hyper(y[i], 1.0, 1.0, 0.0)
+        y[i] = Hyper(y[i], 1.0, 1.0, 0.0)
         vol_h = blsimpv(y...)
         der1 = Symbolics.derivative(vol_s, v; simplify = false)
         @test abs(substitute_value(der1, vals) - vol_h.epsilon1) < toll
         @test abs(substitute_value(Symbolics.derivative(der1, v; simplify = false), vals) - vol_h.epsilon12) < toll
     end
     # mixed derivative in T and r
-    vol_h = blsimpv(S0, K, hyper(r, 0.0, 1.0, 0.0), hyper(T, 1.0, 0.0, 0.0), price, d)
+    vol_h = blsimpv(S0, K, Hyper(r, 0.0, 1.0, 0.0), Hyper(T, 1.0, 0.0, 0.0), price, d)
     mixed = Symbolics.derivative(Symbolics.derivative(vol_s, T_s; simplify = false), r_s; simplify = false)
     @test abs(substitute_value(mixed, vals) - vol_h.epsilon12) < toll
 
