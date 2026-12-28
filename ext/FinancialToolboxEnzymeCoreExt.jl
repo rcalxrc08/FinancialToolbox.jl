@@ -2,7 +2,7 @@ module FinancialToolboxEnzymeCoreExt
 
 using FinancialToolbox: CONSTANTS, NOT_ENZYME, branch_free_broadcast, broadcast_values_and_tangents, accumulate_lane_cotangents!, n_inputs, has_derivative, blimpv, blimpv_branch_free, blimpv_sensitivities, blprice_impl_branch_free, blprice_and_deltas, blprice_and_sensitivities, BranchFreeMath, PrimalValues
 using EnzymeCore: Annotation, Const, Active, Duplicated, BatchDuplicated, within_autodiff
-using EnzymeCore.EnzymeRules: EnzymeRules, FwdConfig, RevConfig, AugmentedReturn, needs_primal, needs_shadow, width, overwritten
+using EnzymeCore.EnzymeRules: EnzymeRules, FwdConfig, RevConfig, RevConfigWidth, AugmentedReturn, needs_primal, needs_shadow, width, overwritten, runtime_activity
 
 const FloatArg = Annotation{<:Base.IEEEFloat}
 # blimpv and its branch-free version (vectorized broadcasts): the same arguments, the same rules, value included (the
@@ -123,10 +123,13 @@ EnzymeRules.reverse(config::RevConfig, ::Const{<:RuledFunction}, ::Type{<:Const}
 
 # A whole vectorized broadcast (stage 06): the values, then the (co)tangents times the partials, computed again in one
 # pass over the elements, for every lane of a batch; no partial is stored (#99)
-lane(x::Const, ::Val, _) = false
 lane(x, ::Val{1}, _) = x.dval
 lane(x, ::Val, b) = x.dval[b]
 differentiated(x, i, f) = i <= n_inputs(f) && !(x isa Const) && has_derivative(x.val)
+# With set_runtime_activity an array whose activity is known only at run time comes as Duplicated. Where it is constant its
+# shadow is the array itself: not a tangent, and not to be written (that would change the values of the caller). An isbits
+# argument has no identity: a tangent may equal its value.
+constant_lane(config, x, W, b) = runtime_activity(config) && !(x isa Active) && !isbits(x.val) && lane(x, W, b) === x.val
 # Enzyme compiles a rule and the functions it calls with its own pipeline, where the single passes do not vectorize
 # (forward mode 7× slower, reverse mode 2×, on a smile of 1000 options): they are called through a dynamic dispatch,
 # compiled by Julia, and their result is typed again
@@ -137,8 +140,10 @@ function EnzymeRules.forward(config::FwdConfig, ::Const{typeof(branch_free_broad
     needs_shadow(config) || return needs_primal(config) ? branch_free_broadcast(f.val, argument_values...) : nothing
     W = Val(width(config))
     inputs = ntuple(i -> args[i], Val(n_inputs(f.val)))
-    lanes = ntuple(b -> map((x, i) -> differentiated(x, i, f.val) ? lane(x, W, b) : false, inputs, ntuple(identity, Val(length(inputs)))), W)
-    values, shadows = natively(broadcast_values_and_tangents, f.val, lanes, argument_values)
+    lanes = ntuple(b -> map((x, i) -> differentiated(x, i, f.val) && !constant_lane(config, x, W, b) ? lane(x, W, b) : false, inputs, ntuple(identity, Val(length(inputs)))), W)
+    # typed: with runtime activity the types of the lanes are not known here
+    V = Base.promote_op(branch_free_broadcast, typeof(f.val), map(typeof, argument_values)...)
+    values, shadows = natively(broadcast_values_and_tangents, f.val, lanes, argument_values)::Tuple{V, NTuple{width(config), V}}
     shadow = width(config) == 1 ? only(shadows) : shadows
     needs_primal(config) || return shadow
     return width(config) == 1 ? Duplicated(values, shadow) : BatchDuplicated(values, shadow)
@@ -156,6 +161,12 @@ function EnzymeRules.augmented_primal(config::RevConfig, ::Const{typeof(branch_f
     return AugmentedReturn(needs_primal(config) ? values : nothing, shadow, tape)
 end
 
+# The adjoint of a number, one per lane of a batch, from the sums of the lanes: typed, since the types of the sums are not known
+# with runtime activity
+adjoint_of(::Annotation, config, sums, i) = nothing
+adjoint_of(::Active{T}, ::RevConfigWidth{1}, sums, i) where {T} = convert(T, only(sums)[i])::T
+adjoint_of(::Active{T}, ::RevConfigWidth{W}, sums, i) where {T, W} = ntuple(b -> convert(T, sums[b][i])::T, Val(W))
+
 function EnzymeRules.reverse(config::RevConfig, ::Const{typeof(branch_free_broadcast)}, ::Type{<:Annotation}, tape, f::Const, args::Annotation...)
     tape === nothing && return (nothing, map(_ -> nothing, args)...)
     values, argument_values, shadow = tape
@@ -167,15 +178,10 @@ function EnzymeRules.reverse(config::RevConfig, ::Const{typeof(branch_free_broad
     # All the lanes in one pass, the partials computed once per element (one pass per lane, each computing them again
     # and called through its own dynamic dispatch, took a reverse Jacobian of a smile of 11 options 2.1× the time, #101)
     dxss = ntuple(Val(W)) do b
-        return map((x, i) -> differentiated(x, i, f.val) && !(x isa Active) ? (W == 1 ? x.dval : x.dval[b]) : nothing, inputs, indices)
+        return map((x, i) -> differentiated(x, i, f.val) && !(x isa Active) && !constant_lane(config, x, Val(W), b) ? lane(x, Val(W), b) : nothing, inputs, indices)
     end
     sums = natively(accumulate_lane_cotangents!, dxss, Val(true), f.val, dys, values, argument_values)
-    adjoints = map(indices) do i
-        x = inputs[i]
-        x isa Active && differentiated(x, i, f.val) || return nothing
-        adjoint = map(s -> convert(typeof(x.val), s[i]), sums)
-        return W == 1 ? only(adjoint) : adjoint
-    end
+    adjoints = map((x, i) -> adjoint_of(x, config, sums, i), inputs, indices)
     foreach(dy -> fill!(dy, zero(eltype(dy))), dys)
     return (nothing, adjoints..., ntuple(_ -> nothing, Val(length(args) - length(inputs)))...)
 end

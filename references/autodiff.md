@@ -64,7 +64,9 @@ _What each backend needs and why._ (Layer 3 reference.)
   a `BitArray` of flags as an `Array` of `Bool`; the `broadcasted` methods are `@inline`, or
   Enzyme on Julia 1.10 asks for runtime activity on the new tuple of constant and active arrays), with its own rules (ChainRules `rrule`/`frule`, Mooncake native `rrule!!`/`frule!!` over a `Vararg` that write
   into Mooncake's fdata, Enzyme `forward`/`augmented_primal`/`reverse` with batches, all the lanes of a batch in one pass,
-  #101). These rules store no partial (#99): the
+  #101). With `set_runtime_activity` an array that is constant at run time only comes to these rules as `Duplicated` with itself as
+  its shadow: `constant_lane` takes it as a constant (#133; read as a tangent it gave wrong derivatives without an error, and the
+  reverse pass wrote into it). These rules store no partial (#99): the
   forward pass keeps the values, the pullback computes the partials at the values again (an implied volatility's from
   σ, without a solve), times the cotangent, in one pass that writes the cotangents of the arrays and sums those of the
   numbers; forward mode writes the values and the tangents in one pass for one lane, in two for Enzyme's batches (the
