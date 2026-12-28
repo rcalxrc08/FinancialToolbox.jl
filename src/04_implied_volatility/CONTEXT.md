@@ -11,7 +11,7 @@ implicit function theorem.
 | `financial_lets_be_rational_control.jl` | the branches (`lbr_if`, `@lbr_branch`) and iterations (`householder_iterations`) of the scalar solver, the SpecialFunctions it uses |
 | `financial_lets_be_rational.jl` | the solver (Jäckel 2024): `blimpv_lets_be_rational` (promotion, Float16 in Float32), `@irrational` constants, the named coefficients of its rational functions |
 | `financial_lets_be_rational_coefficients.jl` | the coefficients of the asymptotic expansion |
-| `financial_lets_be_rational_branch_free.jl` | `LetsBeRationalBranchFree`: the same source compiled again with selects, `BranchFreeMath` and every function `@inline`, plus the solver with one Householder step shared by every branch (`lets_be_rational_shared_step`) for the vectorized broadcasts (D-012) |
+| `financial_lets_be_rational_branch_free.jl` | `LetsBeRationalBranchFree`: the same source compiled again with selects, `BranchFreeMath` and every function `@inline`, plus the solver with one Householder step shared by every branch (`lets_be_rational_shared_step`) for the vectorized broadcasts (D-012) and for the numbers traced by Reactant (D-019) |
 | `references/implied_volatility.md` | dispatch, the promotion rules, the derivatives, Float16 |
 | `references/autodiff.md` | the rules of every backend reuse `blimpv_sensitivities` |
 | `references/conventions.md` | `@irrational` constants, no Float64 |
@@ -29,7 +29,7 @@ implicit function theorem.
   (rcalxrc08/FinancialCalibrator.jl#100). Any other type of the values goes through `blimpv`, which has the rules of the AD backends.
 - Solver constants stay `@irrational` (exact for `BigFloat`, no promotion for `Float32`).
 - Every branch on a value in Let's Be Rational is `@lbr_branch(cond, a, b)` and every iteration `householder_iterations`
-  (plain `if`/`while` here, traced by the Reactant extension, D-010): no `if`, `&&`, `||` or `while` on a value in the
+  (plain `if`/`while` here, selects and unrolled steps in the branch-free solver, D-010, D-012): no `if`, `&&`, `||` or `while` on a value in the
   solver. Names assigned inside a branch must not exist outside it (closures box them); helpers called in branches stay
   `@inline` (a non-inlined closure costs 20% on CUDA in Float32). Check with the timing script of D-010 against `master`.
 - The source of `financial_lets_be_rational.jl` is compiled twice: here, and in `LetsBeRationalBranchFree`
@@ -39,7 +39,8 @@ implicit function theorem.
   SpecialFunctions' `erf`, `erfc` and `erfinv`, and `erfcx` from `BranchFreeMath` for `Float32`/`Float64`, which compiles
   in any GPU kernel, D-015, #94), and
   its helpers must stay correct when both sides of every branch are evaluated (no throw, NaN is fine). A change to the
-  solver changes both: run `test/core/broadcasts.jl` too.
+  solver changes both: run `test/core/broadcasts.jl` too, and `test/reactant/runtests.jl` (local only), whose traced numbers
+  take the branch-free one (D-019).
 - `lets_be_rational_shared_step` mirrors the branches of `lets_be_rational`: a change to an initial guess or an
   objective goes into both. It evaluates each piece once with selected inputs (one map, one interpolation, one inverse
   normal cdf, two erfcx and one log per step) and multiplies by reciprocals instead of dividing by constants.

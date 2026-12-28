@@ -1,15 +1,25 @@
 # Status
 
 _What is in flight. Layer 4: volatile, rewritten freely; GitHub issues are the source of truth for tasks, this file is
-the index an agent reads first._ Updated: 2026-12-25
+the index an agent reads first._ Updated: 2026-12-28
 
 ## Current focus
 
 Documentation (2026-12-28): the design shared by the packages, a Theory group (`black_scholes.md`, `implied_volatility_theory.md`), the calibration of `gpu.md` dropped (FinancialCalibrator.jl has it), Dates in the API page.
 
+0.8.13 (2026-12-28, LocalRegistry and General): #130, #133 and PR #129 below.
+
+PR #129 (2026-12-28, D-019): `blsimpv` and `blkimpv` of numbers traced by Reactant take the branch-free solver. `test/reactant` on CUDA 107 of 107.
+
 0.8.12 (2026-12-25, LocalRegistry), rcalxrc08/FinancialCalibrator.jl#100: `blsimpv` of nested dual numbers was inferred as `Any` on Julia 1.10, from the splat of the
 `blimpv_impl` methods of the extensions and the recursion through `blimpv`. The GPU stopped, the CPU allocated. Arguments named, and nested dual numbers
 go straight to `blimpv_first_order` (`blimpv_of_values`). The sensitivities of FinancialCalibrator on the GPU pass on Julia 1.10 with it.
+
+#130 (2026-12-27, branch `claude/constants-list`): one list of the functions without a derivative for ChainRules, Enzyme and Mooncake
+(`src/08_constants/`, D-020). The day counts are constants too: a `yearfrac` inside a Zygote gradient costs nothing more.
+
+#133 (2026-12-28): with Enzyme's `set_runtime_activity` the rules of the vectorized broadcasts took a constant array for its own tangent: wrong forward
+derivatives without an error, and the strikes of the caller changed by the reverse pass. The rules check for it (`constant_lane`).
 
 Benchmarks on AirspeedVelocity.jl (2026-12-24, D-018, instead of D-013): a comment on every pull request compares the suite with master on x64, the arm64
 tables are in the summary of its job; the same workflow in every package of the author.
@@ -105,14 +115,14 @@ every signature, `call_put_sign(::Bool)` checks it (D-011), merged d432f29, rele
 |:--|:--|:--|:--|
 | Vectorized broadcasts (D-012): stages 00 and 06, branch-free Let's Be Rational | `claude/compassionate-pascal-nj2lwh` | #94, #95, #96 | review (remaining tasks listed in the PR); check the benchmark comment after the `Float64` gate on arm64 (D-014) and #99 (memory of the rules of whole broadcasts); then run `benchmark/gpu/branch_free.jl` on CUDA and oneAPI to decide on GPU arrays |
 | Traced call/put flag (D-011) | `master` (d432f29), 0.8.3 | #93 | done; FinancialMonteCarlo #91 and FinancialCalibrator's closed forms under Reactant next |
-| `blsimpv` under Reactant: Let's Be Rational through `@lbr_branch`/`householder_iterations`, traced by the extension; derivatives by the implicit function theorem (D-010) | `master` (9696a80), released 0.8.2 | #92 (closed) | done; Enzyme forward mode on the traced solver waits on EnzymeAD/Reactant.jl#3853 |
+| `blsimpv` under Reactant through the branch-free solver (D-019) | `claude/inspiring-maxwell-yqy39z` | none | review; run `test/reactant` with `REACTANT_BACKEND=cuda` and the timing script of the pull request on a GPU, then update the times in `docs/src/gpu.md` |
+| `blsimpv` under Reactant: Let's Be Rational through `@lbr_branch`/`householder_iterations`, traced by the extension; derivatives by the implicit function theorem (D-010) | `master` (9696a80), released 0.8.2 | #92 (closed) | done; the traced solver replaced by D-019 |
 
 ## Known issues
 
 | Issue | Symptom | Workaround |
 |:--|:--|:--|
-| EnzymeAD/Reactant.jl#3850 (Reactant 0.2.309) | `erfcx` = `exp(x²)·erfc(x)`: `NaN` above 26.65 (Float64), 9.42 (Float32); `erfc` up to ~500 ulp in the tail | traced `blsimpv` agrees with the concrete one to ~1e-12 (Float64), 1e-3 (Float32) where σ is well determined; documented in `docs/src/gpu.md` |
-| EnzymeAD/Reactant.jl#3853 (Reactant 0.2.309, Enzyme 0.13.220) | Enzyme forward mode on a broadcast with `@trace if` (the traced `blsimpv`): `MethodError: active_reg_inner(::TypeVar, …)`; reverse mode works | `@test_broken` in `test/reactant/runtests.jl` |
+| EnzymeAD/Reactant.jl#3850 (Reactant 0.2.309) | XLA's `erfc` up to ~500 ulp in the tail | in the traced prices and Greeks; the traced `blsimpv` has its own `erfc` and `erfcx` since D-019; documented in `docs/src/gpu.md` |
 | EnzymeAD/Enzyme.jl#3962 | Enzyme custom rules miss CUDA device overrides: `blsimpv` not differentiable with Enzyme in kernels | `@test_broken` in `test/cuda/ad_suite.jl` |
 | EnzymeAD/Enzyme.jl#4154 (CUDA.jl 6.6.0, Enzyme 0.13.221) | Enzyme in a CUDA kernel of any function that can throw (`blsprice`): `InvalidIRError`, call to `gpu_report_exception`; CUDA.jl 6.5.1 passes | `@test_broken` from CUDA.jl 6.6 in `test/cuda/ad_suite.jl` |
 | EnzymeAD/Reactant.jl#3848 (Reactant 0.2.309) | barrier prices fail to link, `Symbols not found: [ ___chkstk_ms ]` | `@test_broken` on Windows in `test/reactant/runtests.jl`; Linux CPU and CUDA pass |

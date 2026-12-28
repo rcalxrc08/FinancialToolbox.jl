@@ -14,6 +14,8 @@ Matlab-style day counts.
 
 - Day counts in integer arithmetic, one division at the end.
 - One small function per 30/360 convention: they differ only by the adjustment of the days.
+- The three functions are `@non_differentiable` and in `CONSTANTS` (`src/08_constants/`, D-020): a day count inside a
+  gradient costs nothing more than its value.
 - Equal dates return 0 before any convention (30/360 PSA would not).
 
 ## Outputs

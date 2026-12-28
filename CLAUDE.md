@@ -22,7 +22,7 @@ Startup: read `state/STATUS.md`, then route the task through `CONTEXT.md`. Runti
 for this project (`kaimon.toml` pins the Julia); each contract's Verify table lists the checks to run after a change.
 
 Map: `src/FinancialToolbox.jl` includes the stages in order, `00_branch_free_math` → `01_dates` → `02_pricing` →
-`03_barriers` → `04_implied_volatility` → `05_value_and_partials` → `06_broadcasts`; `ext/` one extension per AD backend or number type; `test/` the suite
+`03_barriers` → `04_implied_volatility` → `05_value_and_partials` → `06_broadcasts` → `08_constants`; `ext/` one extension per AD backend or number type; `test/` the suite
 (`test/cuda/` local GPU tests, `test/reactant/` local Reactant tests); `docs/` the Documenter site; `benchmark/` the benchmark suite and the GPU table.
 
 Rules for every change (details in `references/conventions.md`):
@@ -33,6 +33,8 @@ Rules for every change (details in `references/conventions.md`):
   `call_put_sign` weights or `max`/`min`, not `ifelse` on a scalar flag; selects in GPU kernels; domain checks through
   `check_positive`/`blcheck`, non-differentiable, with constant messages. The call/put flag is untyped in every
   signature, `call_put_sign(::Bool)` is its type check (D-011): no `FlagIsCall::Bool` outside it and the AD rules.
+- A function without a derivative is marked `@non_differentiable` and named in `CONSTANTS` (`src/08_constants/`, D-020),
+  never an `ignore_derivatives` block nor a rule written by hand in an extension.
 - Code reachable from GPU kernels does not allocate nor index element by element (check `@allocated` on Julia 1.10).
 - `@muladd`/`muladd` for every `a * b + c`, never negating an `Irrational` inside it; `square`/`cube`, never `x^2`/`x^3`.
 - Reuse the author's packages and established libraries; every exported function documents all its arguments.

@@ -20,8 +20,11 @@ _What each backend needs and why._ (Layer 3 reference.)
 - ReverseDiff records `blsprice`, `blkprice`, `blsimpv` and `blkimpv` as single tape instructions written by hand (with
   `value_and_partials`): `ReverseDiff.@grad` keeps the pullback of the point where a compiled tape was recorded, so its
   gradients elsewhere are wrong.
-- Mooncake: `@from_chainrules` for the closed-form rules; the checks are `@zero_adjoint` (Mooncake does not read
-  `@non_differentiable`).
+- Functions without a derivative (D-020): ChainRules, Enzyme and Mooncake do not read each other's marks, so
+  `CONSTANTS` (`src/08_constants/constants.jl`) names them once. `@non_differentiable` stays next to each function, the
+  extensions define `EnzymeRules.inactive` and `Mooncake.@zero_derivative` (both modes) in a loop over the list, and
+  `NOT_CHAINRULES`, `NOT_ENZYME`, `NOT_MOONCAKE` hold what a back-end leaves out, with the reason.
+- Mooncake: `@from_chainrules` for the closed-form rules.
 - Enzyme: `forward`/`augmented_primal`/`reverse` rules for `blimpv`; the checks are found inactive by Enzyme itself.
 - Enzyme and Mooncake on `PrimalValues` (D-016): both differentiate plain floats, where `innermost_value` is an identity that
   is optimized away before their rule is looked for (Enzyme on Julia 1.10 and 1.11; Mooncake on every Julia when its
@@ -61,7 +64,9 @@ _What each backend needs and why._ (Layer 3 reference.)
   a `BitArray` of flags as an `Array` of `Bool`; the `broadcasted` methods are `@inline`, or
   Enzyme on Julia 1.10 asks for runtime activity on the new tuple of constant and active arrays), with its own rules (ChainRules `rrule`/`frule`, Mooncake native `rrule!!`/`frule!!` over a `Vararg` that write
   into Mooncake's fdata, Enzyme `forward`/`augmented_primal`/`reverse` with batches, all the lanes of a batch in one pass,
-  #101). These rules store no partial (#99): the
+  #101). With `set_runtime_activity` an array that is constant at run time only comes to these rules as `Duplicated` with itself as
+  its shadow: `constant_lane` takes it as a constant (#133; read as a tangent it gave wrong derivatives without an error, and the
+  reverse pass wrote into it). These rules store no partial (#99): the
   forward pass keeps the values, the pullback computes the partials at the values again (an implied volatility's from
   σ, without a solve), times the cotangent, in one pass that writes the cotangents of the arrays and sums those of the
   numbers; forward mode writes the values and the tangents in one pass for one lane, in two for Enzyme's batches (the
@@ -75,7 +80,7 @@ _What each backend needs and why._ (Layer 3 reference.)
   the rules of the scalar ones (`blprice_impl_branch_free` the closed-form partials,
   `blimpv_branch_free` the implicit function theorem; Enzyme rules shared by a `Union` of the two `blimpv`s, Mooncake
   `@from_chainrules`), the `BranchFreeMath` functions their exact derivatives (ChainRules in the module, Enzyme and
-  Mooncake rules in the extensions), and `use_branch_free` (a Bool) is non-differentiable (Enzyme: `inactive`). Never
+  Mooncake rules in the extensions), and `use_branch_free` (a Bool) is in `CONSTANTS`. Never
   differentiate through the selects themselves: an AD engine differentiates both sides of a select, and the unselected
   side may be NaN (`log` of a negative number), which makes the gradient NaN.
   Such a rule runs one element at a time, without SIMD (Enzyme never inlines a function with a rule), so the rules of
@@ -89,11 +94,12 @@ _What each backend needs and why._ (Layer 3 reference.)
 - Symbolics: `domain_value(::Num)` is `nothing` (no check); `blimpv` is a registered symbolic function with its
   derivative; derivatives are not simplified in tests (slow).
 - Reactant (XLA): `domain_value(::TracedRNumber)` is `nothing`, as for Symbolics: the checks would branch on traced
-  values. Enzyme differentiates the compiled prices (reverse and forward). `blsimpv` compiles with Let's Be Rational
-  traced (D-010); its derivatives by the implicit function theorem: the solver runs on inputs whose derivatives are
-  ignored (`Reactant.Ops.ignore_derivatives`) and the result is `σ + (r - r̄)/vega`, `r = price - blprice(σ)` (value σ,
-  derivative `dr/vega`). Differentiating the traced solver instead took more than 25 minutes and 7 GB to compile; this
-  compiles in ~30 s. Forward mode fails in Enzyme's activity analysis (`active_reg_inner(::TypeVar)`), reverse works.
+  values. Enzyme differentiates the compiled prices (reverse and forward). `blsimpv` compiles with the
+  branch-free Let's Be Rational of the vectorized broadcasts (D-019); its derivatives by the implicit function theorem:
+  the solver runs on inputs whose derivatives are ignored (`Reactant.Ops.ignore_derivatives`) and the result is
+  `σ + (r - r̄)/vega`, `r = price - blprice(σ)` (value σ, derivative `dr/vega`), in reverse and forward mode. σ and
+  `1/vega` are behind `Reactant.Ops.optimization_barrier`, so that XLA does not cut the solver and the reverse pass into
+  many small kernels. Differentiating a traced solver instead took more than 25 minutes and 7 GB to compile (D-010).
   A traced call/put flag (one per strike) goes through `call_put_sign(::TracedRNumber{Bool})`, a select (D-011, #93):
   Enzyme reverse of `blsimpv` with mixed calls and puts matches 1/vega to 2e-11 (XLA's `erfc` on deep out-of-the-money
   puts, EnzymeAD/Reactant.jl#3850).

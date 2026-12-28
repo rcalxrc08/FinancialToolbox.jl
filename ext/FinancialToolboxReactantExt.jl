@@ -1,7 +1,8 @@
 module FinancialToolboxReactantExt
 
 using Reactant: Reactant, TracedRNumber
-import FinancialToolbox: domain_value, call_put_sign, one_internal, minus_one_internal, blimpv_impl, blimpv_lets_be_rational, blprice_impl, blvega_impl, lbr_if, householder_iterations, typed_literal, uses_double_approximations, dbl_min, dbl_max, dbl_epsilon
+import FinancialToolbox: domain_value, call_put_sign, one_internal, minus_one_internal, blimpv_impl, blprice_impl, blvega_impl
+using FinancialToolbox: BranchFreeMath, LetsBeRationalBranchFree, square
 
 # Traced numbers have no value while Reactant traces a function: a check on them would be a branch on a traced value,
 # which XLA cannot compile. They are not checked, like the symbolic values (the concrete arguments still are).
@@ -12,63 +13,63 @@ domain_value(::TracedRNumber) = nothing
 # MethodError.
 call_put_sign(FlagIsCall::TracedRNumber{Bool}) = ifelse(FlagIsCall, one_internal, minus_one_internal)
 
-## Implied volatility: Let's Be Rational, with its branches and iterations traced
+## Implied volatility: the branch-free Let's Be Rational of the vectorized broadcasts (D-012), traced
 
-# blimpv dispatches on the promoted type: the domain checks are skipped (see domain_value), the solver is the same.
+# blimpv dispatches on the promoted type: the domain checks are skipped (see domain_value). The solver has no branch: a
+# branch on a traced condition is a conditional of the program, evaluated quote by quote in a broadcast, while selects
+# are one array program that XLA vectorizes (D-019).
 # Its derivatives come from the implicit function theorem, as in the rules of the other backends: Reactant's Enzyme
-# differentiates the traced program, and the program of the solver differentiated (every Householder step, every branch)
-# took more than 25 minutes and 7 GB to compile. The solver runs on inputs whose derivatives are ignored; the result is
-# σ + (r - r̄)/vega with r = price - blprice(σ) and r̄ its value without derivatives: the value is σ (r - r̄ = 0), the
-# derivative dr/vega = -(∂blprice/∂θ)/vega + dprice/vega. 1/vega is 0 where the vega is 0 (σ = 0, no derivative).
+# differentiates the traced program, and the solver would be differentiated step by step. The solver runs on inputs
+# whose derivatives are ignored; the result is σ + (r - r̄)/vega with r = price - blprice(σ) and r̄ its value without
+# derivatives: the value is σ (r - r̄ = 0), the derivative dr/vega = -(∂blprice/∂θ)/vega + dprice/vega. 1/vega is 0
+# where the vega is 0 (σ = 0, no derivative).
+# σ and 1/vega are behind optimization barriers, which keep the solver apart from the reverse pass when XLA forms its
+# kernels: without them the gradient of a calibration loss is cut into more, smaller kernels and is slower (D-019).
 function blimpv_impl(::Type{<:TracedRNumber}, S0, K, T, price_d, FlagIsCall, xtol, n_iter_max)
-    σ = blimpv_lets_be_rational(without_derivatives(S0), without_derivatives(K), without_derivatives(T), without_derivatives(price_d), FlagIsCall, xtol, n_iter_max)
+    σ = kept_apart(LetsBeRationalBranchFree.blimpv(without_derivatives(S0), without_derivatives(K), without_derivatives(T), without_derivatives(price_d), FlagIsCall, n_iter_max))
     residual = price_d - blprice_impl(S0, K, T, σ, FlagIsCall)
     vega = without_derivatives(blvega_impl(S0, K, T, σ))
-    inv_vega = ifelse(vega > 0, inv(vega), zero(vega))
+    inv_vega = kept_apart(ifelse(vega > 0, inv(vega), zero(vega)))
     return σ + (residual - without_derivatives(residual)) * inv_vega
 end
 without_derivatives(x::TracedRNumber) = Reactant.Ops.ignore_derivatives(x)
 without_derivatives(x) = x
+kept_apart(x::TracedRNumber) = only(Reactant.Ops.optimization_barrier(x))
 
-# A branch on a traced condition is a conditional of the program (stablehlo.if): each element evaluates its branch only.
-@inline function lbr_if(cond::TracedRNumber{Bool}, a, b)
-    Reactant.@trace if cond
-        value = a()
-    else
-        value = b()
-    end
-    return value
+const TracedFloat{T <: Union{Float32, Float64}} = TracedRNumber{T}
+
+# The selects of the solver on a traced condition
+LetsBeRationalBranchFree.lbr_if(cond::TracedRNumber{Bool}, a, b) = ifelse(cond, a(), b())
+LetsBeRationalBranchFree.select_tuple(cond::TracedRNumber{Bool}, a, b) = map((u, v) -> ifelse(cond, u, v), a, b)
+# Its steps, coefficients and constants for the type of the traced numbers, as for the numbers themselves. A coefficient
+# already selected by a traced condition is a traced number.
+LetsBeRationalBranchFree.householder_steps(::TracedFloat{T}) where {T} = LetsBeRationalBranchFree.householder_steps(zero(T))
+LetsBeRationalBranchFree.uses_double_approximations(::TracedFloat) = true
+LetsBeRationalBranchFree.typed_literal(::TracedFloat{T}, c) where {T} = T(c)
+LetsBeRationalBranchFree.typed_literal(::TracedFloat{T}, c::TracedFloat{T}) where {T} = c
+LetsBeRationalBranchFree.dbl_min(::TracedFloat{T}) where {T} = LetsBeRationalBranchFree.dbl_min(zero(T))
+LetsBeRationalBranchFree.dbl_max(::TracedFloat{T}) where {T} = LetsBeRationalBranchFree.dbl_max(zero(T))
+LetsBeRationalBranchFree.dbl_epsilon(::TracedFloat{T}) where {T} = LetsBeRationalBranchFree.dbl_epsilon(zero(T))
+
+# erfc and erfcx of the solver from the polynomial of BranchFreeMath: XLA has no erfcx, and exp(x²)·erfc(x) overflows
+# (EnzymeAD/Reactant.jl#3850). exp, log, sqrt and cbrt are XLA's. The corrections with fma of the methods for concrete
+# numbers are left out: they need a fused fma, which XLA does not guarantee.
+function BranchFreeMath.erfcx_nonnegative(a::TracedFloat{T}) where {T}
+    k, limit = BranchFreeMath.erfcx_k(T), BranchFreeMath.erfcx_asymptotic(T)
+    ac = min(a, limit)
+    p = BranchFreeMath.horner((ac - k) / (ac + k), BranchFreeMath.erfcx_coefficients(T))
+    return ifelse(a > limit, BranchFreeMath.inv_sqrtπ(T) / a, (1 + p) / muladd(2, ac, one(T)))
 end
-
-# The Householder iterations run N times: a traced condition cannot end a loop. Once converged (the step below tol·s),
-# s is kept, so the result is the one of the iterations that stop.
-function householder_iterations(step, s::TracedRNumber, N, tol)
-    N <= 0 && return s
-    ds = step(s)
-    s += ds
-    converged = !(abs(ds) > tol * s)
-    for _ = 2:N
-        Reactant.@trace if converged
-            s_next = s + zero(s)
-            converged_next = converged
-        else
-            ds_next = step(s)
-            s_next = s + ds_next
-            converged_next = !(abs(ds_next) > tol * s_next)
-        end
-        s = s_next
-        converged = converged_next
-    end
-    return s
+function BranchFreeMath.erfc_and_erfcx_nonnegative(x::TracedFloat)
+    c = BranchFreeMath.erfcx_nonnegative(x)
+    return c * exp(-square(x)), c
 end
-
-# Traced Float32 and Float64 numbers use the rational approximations tuned for Float64, as the numbers themselves do
-const TracedFloat = TracedRNumber{<:Union{Float32, Float64}}
-uses_double_approximations(::TracedFloat) = true
-typed_literal(::TracedRNumber{T}, c) where {T <: Union{Float32, Float64}} = T(c)
-# the constants of the type of the traced numbers
-dbl_min(::TracedRNumber{T}) where {T} = dbl_min(zero(T))
-dbl_max(::TracedRNumber{T}) where {T} = dbl_max(zero(T))
-dbl_epsilon(::TracedRNumber{T}) where {T} = dbl_epsilon(zero(T))
+function BranchFreeMath.erfc_and_erfcx(x::TracedFloat)
+    c = BranchFreeMath.erfcx_nonnegative(abs(x))
+    e = exp(-square(x))
+    return ifelse(x < 0, 2 - c * e, c * e), ifelse(x < 0, 2 / e - c, c)
+end
+BranchFreeMath.erfc(x::TracedFloat) = first(BranchFreeMath.erfc_and_erfcx(x))
+BranchFreeMath.erfcx(x::TracedFloat) = last(BranchFreeMath.erfc_and_erfcx(x))
 
 end
