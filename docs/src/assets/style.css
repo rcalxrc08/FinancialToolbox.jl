@@ -20,7 +20,7 @@
   --mono: ui-monospace, "Cascadia Code", "JetBrains Mono", Consolas, monospace;
 }
 
-/* Dark Quant: the dark theme is the default (assets/dark.js), the light one stays for who picks it in the settings */
+/* Dark Quant, the dark theme. The site follows the theme of the system, or the one picked in the settings (assets/theme.js) */
 html.theme--documenter-dark {
   --bg: #0b1020;
   --surface: #151b2e;

@@ -3,7 +3,7 @@
 _The site, its shared design and the examples run at build time._ (Layer 3 reference.)
 
 - Documenter; the pages are Guides, Theory and Reference.
-- The design is shared by the docs of all the rcalxrc08 packages (identical copies of `src/assets/{style,site,home,figures}.css`, `dark.js`, `page.js`: edit them together). Its rules (2026-12-28): text at about 75 characters a
+- The design is shared by the docs of all the rcalxrc08 packages (identical copies of `src/assets/{style,site,home,figures}.css`, `theme.js` (the theme of the system, unless the reader picks one), `page.js`: edit them together). Its rules (2026-12-28): text at about 75 characters a
   line, code, tables, figures and formulas across the column (lines of code up to about 90 characters, or they scroll); one colour for links, inline code without colour; no numbers, chips or strips of links by hand (`page.js` lists the
   sections of a page on the right of a wide screen); table headers as they are written, never in capitals; statements as `!!! theorem "…"` or `!!! definition "…"`, a long proof or table as `!!! details "…"`; the home page is what it
   is, how to start, the mathematics in short, then the rest.
