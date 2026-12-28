@@ -36,7 +36,8 @@ const PlainFloat = Union{Float32, Float64}
         end
     end
     ok && length(tags) == 1 && length(chunks) == 1 || return nothing
-    return :(($(only(tags)), Val($(only(chunks)))))
+    # as Val, the tag too: a tag may be any constant, for example a symbol, and not only a type
+    return (Val(only(tags)), Val(only(chunks)))
 end
 
 # A broadcast fused into the call (`blsimpv.(S0, K, r, T, p .* x, d, K .>= S0)`) of duals or of the numbers above,
@@ -89,7 +90,7 @@ end
 # Two passes: the values and the partials with respect to the inputs, vectorized (a tuple per element, as the
 # broadcast rules of stage 05), then the duals, Σₖ ∂ₖ partials(xₖ) over the dual inputs. One pass with the N partials as
 # lanes (broadcast_values_and_tangents) did not vectorize with a chunk of 12: 2× the scalar broadcast of the duals.
-@inline function dual_broadcast(::Type{Tag}, ::Val{N}, f_branch_free::G, args, values) where {Tag, N, G}
+@inline function dual_broadcast(::Val{Tag}, ::Val{N}, f_branch_free::G, args, values) where {Tag, N, G}
     inputs = ntuple(i -> args[i], Val(n_inputs(f_branch_free)))
     results = Broadcast.materialize(Broadcast.broadcasted(Broadcast.combine_styles(values...), value_and_partials_branch_free(f_branch_free), values...))
     duals = similar(results, Dual{Tag, typeof(first(first(results))), N})

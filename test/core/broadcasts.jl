@@ -358,8 +358,13 @@ end
             @test g(x0) == f.(args...)
             # the duals of one tag take the vectorized path, the values checked as plain numbers
             duals = ForwardDiff.Dual{Nothing}.(args[5], one(T))
-            @test ext.dual_signature((args[1:4]..., duals, args[6:end]...)) == (Nothing, Val(1))
+            @test ext.dual_signature((args[1:4]..., duals, args[6:end]...)) == (Val(Nothing), Val(1))
             @test ext.dual_signature((args[1:4]..., ForwardDiff.Dual{Nothing}.(duals, one(T)), args[6:end]...)) === nothing
+            # a tag that is not a type, as a symbol: the same numbers
+            named = f.(args[1:4]..., ForwardDiff.Dual{:x}.(args[5], one(T)), args[6:end]...)
+            @test eltype(named) == ForwardDiff.Dual{:x, T, 1}
+            unnamed = f.(args[1:4]..., duals, args[6:end]...)
+            @test ForwardDiff.value.(named) == ForwardDiff.value.(unnamed) && ForwardDiff.partials.(named, 1) == ForwardDiff.partials.(unnamed, 1)
         end
         # fused into another broadcast, flags as a BitVector (a calibration loss)
         bits, target = BitVector(flags), σ ./ 2
