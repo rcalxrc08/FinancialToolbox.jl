@@ -128,3 +128,25 @@ const NESTED_BLACK = blkprice.(S0, NESTED_K, r, T, NESTED_SIGMAS, NESTED_FLAGS)
         @test Enzyme.autodiff(Enzyme.Forward, Const(first_partial), Duplicated(x0, [0.0, 1.0]))[1] ≈ reference rtol = 1e-10
     end
 end
+
+# With set_runtime_activity an array that is constant at run time, but not known to be when Enzyme compiles, comes to the rules
+# with itself as its shadow: no derivative goes through it, and the reverse pass must not write into it (it changed the strikes
+# of the caller). Enzyme's error on such a function advises this mode.
+struct MaybeActive{F, V}
+    f::F
+    K::V
+end
+(s::MaybeActive)(x) = (K = x[1] > 0 ? s.K : x[1] .* s.K; s.f.(x[2] * S0, K, r, T, x[3], d))
+@testset "Runtime activity" begin
+    strikes = [80.0, 95.0, 110.0, 120.0]
+    forward, reverse = Enzyme.set_runtime_activity(Enzyme.Forward), Enzyme.set_runtime_activity(Enzyme.Reverse)
+    for (f, last) in ((blsprice, 0.25), (blsimpv, 40.0))
+        s = MaybeActive(f, copy(strikes)); total(x) = sum(abs2, s(x)); x = [1.0, 1.1, last]
+        J, g = ForwardDiff.jacobian(s, x), ForwardDiff.gradient(total, x)
+        @test collect(Enzyme.gradient(forward, Const(total), x)[1]) ≈ g rtol = 1e-10 # the three directions in one batch
+        @test Enzyme.autodiff(forward, Const(total), Duplicated(x, [1.0, 0.0, 1.0]))[1] ≈ g[1] + g[3] rtol = 1e-10
+        @test Enzyme.gradient(reverse, Const(total), x)[1] ≈ g rtol = 1e-10
+        @test Enzyme.jacobian(reverse, Const(s), x)[1] ≈ J rtol = 1e-10
+        @test s.K == strikes
+    end
+end

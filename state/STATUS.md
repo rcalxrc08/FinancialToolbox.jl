@@ -12,6 +12,9 @@ go straight to `blimpv_first_order` (`blimpv_of_values`). The sensitivities of F
 #130 (2026-12-27, branch `claude/constants-list`): one list of the functions without a derivative for ChainRules, Enzyme and Mooncake
 (`src/08_constants/`, D-020). The day counts are constants too: a `yearfrac` inside a Zygote gradient costs nothing more.
 
+#133 (2026-12-28): with Enzyme's `set_runtime_activity` the rules of the vectorized broadcasts took a constant array for its own tangent: wrong forward
+derivatives without an error, and the strikes of the caller changed by the reverse pass. The rules check for it (`constant_lane`).
+
 Benchmarks on AirspeedVelocity.jl (2026-12-24, D-018, instead of D-013): a comment on every pull request compares the suite with master on x64, the arm64
 tables are in the summary of its job; the same workflow in every package of the author.
 
