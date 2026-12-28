@@ -1,20 +1,14 @@
 ```@raw html
 <div class="fc-page-head">
-<p class="fc-kicker"><span>Guide 01</span> Closed forms and their sensitivities</p>
+<p class="fc-kicker"><span>Guide</span> Closed forms and their sensitivities</p>
 ```
 
 # Pricing and Greeks
 
-
 ```@raw html
-<div class="fc-meta"><span>Black–Scholes</span><span>Black</span><span>binaries</span><span>Greeks</span><span class="is-live">computed at build time</span></div>
-<nav class="fc-toc">
-<a href="#Black-and-Scholes-model"><b>01</b>Black and Scholes model</a>
-<a href="#Black-model"><b>02</b>Black model</a>
-<a href="#Greeks"><b>03</b>Greeks</a>
-</nav>
 </div>
 ```
+
 ## Black and Scholes model
 
 In the Black and Scholes model ([Black and Scholes](references.md#Option-pricing)) the prices of a European call and
@@ -66,7 +60,7 @@ price_call - price_put ≈ S * exp(-d * T) - K * exp(-r * T)
 blsbin(S, K, r, T, σ, d), blsbin(S, K, r, T, σ, d, false)
 ```
 
-Barrier options are combinations of these two functions, see [Barrier options](barriers.md).
+Barrier options are combinations of these two functions, see [Barrier options](barriers.md). [The Black–Scholes formula](black_scholes.md) derives the prices.
 
 ## Black model
 
@@ -111,7 +105,7 @@ For a call, the closed forms are below, with ``\varphi`` the standard normal den
 typed by hand: [Symbolics.jl](https://github.com/JuliaSymbolics/Symbolics.jl) derives them when this site is built, by
 differentiating the price above and writing the result back in terms of ``d_1`` and ``d_2``. Every first order Greek
 is that simple because of the identity ``K e^{-r T} \varphi(d_2) = S e^{-d T} \varphi(d_1)``, which cancels the
-derivatives of ``d_1`` and ``d_2``. Each formula is checked against the function of the package before it is shown:
+derivatives of ``d_1`` and ``d_2`` ([proof](black_scholes.md#The-identity-behind-the-Greeks)). Each formula is checked against the function of the package before it is shown:
 
 ```@eval
 Main.DocumentationFormulas.call_greeks()
@@ -137,5 +131,6 @@ ForwardDiff.gradient(x -> blsprice(x[1], K, x[2], x[3], x[4], x[5]), [S, r, T, �
 ```
 
 ```@example pricing
-[blsdelta(S, K, r, T, σ, d), blsrho(S, K, r, T, σ, d), -blstheta(S, K, r, T, σ, d), blsvega(S, K, r, T, σ, d), blspsi(S, K, r, T, σ, d)]
+inputs = (S, K, r, T, σ, d)
+[blsdelta(inputs...), blsrho(inputs...), -blstheta(inputs...), blsvega(inputs...), blspsi(inputs...)]
 ```

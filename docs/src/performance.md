@@ -1,6 +1,6 @@
 ```@raw html
 <div class="fc-page-head">
-<p class="fc-kicker"><span>Guide 06</span> Timed on the machine that builds this page</p>
+<p class="fc-kicker"><span>Guide</span> Timed on the machine that builds this page</p>
 ```
 
 # Performance
@@ -12,7 +12,6 @@ configurations are prepared once, outside the timings, and every gradient is che
 generated when this documentation is built, on the machine that builds it.
 
 ```@raw html
-<div class="fc-meta"><span>BenchmarkTools</span><span>gradients</span><span class="is-live">computed at build time</span></div>
 </div>
 ```
 

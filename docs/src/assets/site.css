@@ -1,6 +1,6 @@
 /* The design system of the documentation of the rcalxrc08 packages (the same file in every repository), for every
-   page: layout, type, the page header of the guides, numbered sections, figures, maths, code, tables, docstrings,
-   admonitions and the page footer. Built on the palette variables of style.css (Dark Quant in the dark theme, its light
+   page: layout, type, the page header of the guides, the sections of the page on the right, figures, maths, code, tables,
+   docstrings, admonitions and the page footer. Built on the palette variables of style.css (Dark Quant in the dark theme, its light
    counterpart otherwise); home.css adds the landing page. Classes are fc-…. */
 
 html:root {
@@ -20,8 +20,16 @@ html.theme--documenter-dark {
 
 /* ---------- Layout and type ---------- */
 
+/* Two widths: the text at about 75 characters a line, and the column of what is read across (code, tables, figures, formulas). On a wide
+   screen the sections of the page are listed on the right (assets/page.js). */
+html:root {
+  --fc-measure: 40rem;
+  --fc-column: 52rem;
+  --fc-rail: 14rem;
+}
+
 html:root #documenter .docs-main {
-  max-width: 62rem;
+  max-width: calc(var(--fc-column) + 1rem);
 }
 
 html:root body {
@@ -30,7 +38,22 @@ html:root body {
 
 html:root .content p,
 html:root .content li {
-  line-height: 1.7;
+  line-height: 1.65;
+}
+
+html:root .content:not(:has(.fc-hero)) > :is(p:not(.math-container), ul, ol, blockquote),
+html:root .content details.docstring > section > div > :is(p, ul, ol),
+html:root .content .fc-page-head > p {
+  max-width: var(--fc-measure);
+}
+
+html:root .content li + li {
+  margin-top: .45em;
+}
+
+/* a paragraph that holds a figure is as wide as the column */
+html:root .content:not(:has(.fc-hero)) > p:has(> img) {
+  max-width: none;
 }
 
 /* the page title: sans, heavy, tight */
@@ -47,14 +70,9 @@ html:root .content h2 a.docs-heading-anchor-permalink {
   opacity: .5;
 }
 
-/* numbered sections on every page but the home page */
-html:root .content:not(:has(.fc-hero)) {
-  counter-reset: fc-section;
-}
-
 html:root .content > h2 {
-  margin-top: 3.4rem;
-  padding: 1.8rem 0 0;
+  margin-top: 3rem;
+  padding: 1.6rem 0 0;
   font-size: clamp(1.4rem, 2.6vw, 1.75rem);
   font-weight: 700;
   letter-spacing: -0.02em;
@@ -64,21 +82,6 @@ html:root .content > h2 {
 
 html:root .content > h2::before {
   display: none;
-}
-
-html:root .content:not(:has(.fc-hero)) > h2 {
-  counter-increment: fc-section;
-}
-
-html:root .content:not(:has(.fc-hero)) > h2 > a.docs-heading-anchor::before {
-  content: counter(fc-section, decimal-leading-zero);
-  display: block;
-  margin-bottom: 6px;
-  font-family: var(--mono);
-  font-size: .78rem;
-  font-weight: 700;
-  letter-spacing: .08em;
-  color: var(--accent);
 }
 
 html:root .content > h3 {
@@ -92,22 +95,7 @@ html:root .content > h3 {
 html:root .content .fc-page-head {
   position: relative;
   margin: 12px 0 8px;
-  padding: clamp(20px, 3vw, 32px) 0 26px;
-}
-
-html:root .content .fc-page-head::before {
-  content: "";
-  position: absolute;
-  inset: -30px -40px auto 40%;
-  height: 300px;
-  background: radial-gradient(closest-side, var(--fc-glow), transparent);
-  pointer-events: none;
-  z-index: 0;
-}
-
-html:root .content .fc-page-head > * {
-  position: relative;
-  z-index: 1;
+  padding: clamp(12px, 2vw, 20px) 0 10px;
 }
 
 html:root .content .fc-kicker {
@@ -115,10 +103,8 @@ html:root .content .fc-kicker {
   align-items: center;
   gap: 10px;
   margin: 0 0 16px;
-  font-size: .82rem;
-  font-weight: 600;
-  letter-spacing: .04em;
-  text-transform: uppercase;
+  font-size: .9rem;
+  font-weight: 500;
   color: var(--muted);
 }
 
@@ -139,7 +125,6 @@ html:root .content .fc-page-head h1 {
 
 html:root .content .fc-page-lede,
 html:root .content .fc-page-head > p:not(.fc-kicker) {
-  max-width: 44rem;
   margin: 0 0 20px;
   font-size: clamp(1.02rem, 1.5vw, 1.15rem);
   line-height: 1.6;
@@ -186,40 +171,65 @@ html:root .content .fc-meta span.is-live::before {
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--secondary) 25%, transparent);
 }
 
-/* the steps of a page, as a strip of links to its sections */
-html:root .content nav.fc-toc {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
-  gap: 1px;
-  margin: 0;
-  background: var(--fc-line);
-  border: 1px solid var(--fc-line);
-  border-radius: 12px;
-  overflow: hidden;
+/* ---------- The sections of the page, on the right of a wide screen (assets/page.js) ---------- */
+
+html:root #documenter nav.fc-rail {
+  display: none;
 }
 
-html:root .content nav.fc-toc a,
-html:root .content nav.fc-toc a:visited {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 12px 14px;
-  font-size: .84rem;
-  line-height: 1.35;
+@media (min-width: 1360px) {
+  html:root #documenter nav.fc-rail {
+    display: block;
+    position: fixed;
+    top: 5.2rem;
+    left: calc(20rem + var(--fc-column) + 2.5rem);
+    width: var(--fc-rail);
+    max-height: calc(100vh - 8rem);
+    overflow-y: auto;
+    scrollbar-width: thin;
+    font-size: .84rem;
+    line-height: 1.4;
+  }
+
+  /* the same list in the sidebar would repeat it */
+  html:root #documenter:has(nav.fc-rail) .docs-sidebar ul.internal {
+    display: none;
+  }
+}
+
+html:root #documenter nav.fc-rail p {
+  margin: 0 0 8px;
+  padding-left: 14px;
+  font-weight: 650;
   color: var(--text);
-  background: var(--fc-card);
-  transition: background .15s;
 }
 
-html:root .content nav.fc-toc a:hover {
-  text-decoration: none;
-  background: color-mix(in srgb, var(--accent) 10%, var(--fc-card));
+html:root #documenter nav.fc-rail ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-left: 1px solid var(--fc-line);
 }
 
-html:root .content nav.fc-toc b {
-  font-family: var(--mono);
-  font-size: .72rem;
-  color: var(--accent);
+html:root #documenter nav.fc-rail a {
+  display: block;
+  margin-left: -1px;
+  padding: 5px 0 5px 14px;
+  color: var(--muted);
+  border-left: 2px solid transparent;
+}
+
+html:root #documenter nav.fc-rail li.is-sub a {
+  padding-left: 28px;
+}
+
+html:root #documenter nav.fc-rail a:hover {
+  color: var(--text);
+}
+
+html:root #documenter nav.fc-rail a.is-current {
+  color: var(--text);
+  border-left-color: var(--accent);
 }
 
 /* ---------- Cards, tiles, tags (shared by the home page and the guides) ---------- */
@@ -358,13 +368,20 @@ html:root .content .documenter-example-output:has(.fc-grid) {
 
 /* ---------- Figures ---------- */
 
-/* a paragraph that only holds the two variants of a figure is a figure card */
+/* a paragraph that only holds the two variants of a figure is a figure card, and so is the plot of an example */
+html:root .content > img[alt="Example block output"],
 html:root .content p:has(> img[src$="-dark.svg"]) {
   margin: 1.4rem 0 1.8rem;
   padding: clamp(12px, 2vw, 20px);
   background: var(--fc-card);
   border: 1px solid var(--fc-line);
   border-radius: 16px;
+}
+
+html:root .content > img[alt="Example block output"] {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
 }
 
 html:root .content p:has(> img[src$="-dark.svg"]) img {
@@ -419,15 +436,37 @@ html:root .content .math-container {
   padding: 18px 20px;
   overflow-x: auto;
   background: color-mix(in srgb, var(--fc-card) 70%, transparent);
-  border: 1px solid var(--fc-line);
-  border-left: 3px solid var(--accent);
   border-radius: 10px;
+}
+
+/* Statements and proofs, as admonitions: !!! theorem "Theorem 1 (…)", !!! definition "…", !!! details "Proof" (folded) */
+html:root .content .admonition:is(.is-category-theorem, .is-category-proposition, .is-category-lemma, .is-category-definition) {
+  --accent: var(--secondary);
+  background: transparent;
+}
+
+html:root .content details.admonition.is-details {
+  background: transparent;
+  border-color: var(--fc-line);
+  border-left-color: var(--fc-line);
+}
+
+html:root .content details.admonition.is-details > summary {
+  cursor: pointer;
+  font-weight: 600;
 }
 
 /* ---------- Code ---------- */
 
 html:root .content pre {
-  border-radius: 12px;
+  border-radius: 10px;
+  scrollbar-width: thin;
+}
+
+html:root .content pre > code {
+  font-size: .86rem;
+  line-height: 1.6;
+  scrollbar-width: thin;
 }
 
 html:root .content .documenter-example-output {
@@ -436,12 +475,30 @@ html:root .content .documenter-example-output {
 
 /* ---------- Tables ---------- */
 
+/* the headers as they are written: in capitals ε would read E, and σ would read Σ */
 html:root .content table th {
-  font-size: .76rem;
-  font-weight: 700;
-  letter-spacing: .05em;
-  text-transform: uppercase;
+  font-size: .86rem;
+  font-weight: 650;
+  vertical-align: bottom;
   color: var(--muted);
+}
+
+html:root .content table td {
+  vertical-align: top;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+
+/* a wide table scrolls inside its frame on a narrow screen */
+@media (max-width: 760px) {
+  html:root .content table {
+    display: block;
+    overflow-x: auto;
+  }
+
+  html:root .content table td {
+    min-width: 9rem;
+  }
 }
 
 html:root .content table td[style*="right"] {
@@ -574,6 +631,10 @@ html:root #documenter .docs-main .docs-footer a.docs-footer-nextpage:hover {
 }
 
 /* ---------- Sidebar ---------- */
+
+html:root #documenter .docs-sidebar ul.docs-menu {
+  padding: 0 8px;
+}
 
 html:root #documenter .docs-sidebar ul.docs-menu .tocitem {
   font-size: .92rem;

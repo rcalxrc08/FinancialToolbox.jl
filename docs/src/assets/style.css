@@ -20,7 +20,7 @@
   --mono: ui-monospace, "Cascadia Code", "JetBrains Mono", Consolas, monospace;
 }
 
-/* Dark Quant: the dark theme is the default (assets/dark.js), the light one stays for who picks it in the settings */
+/* Dark Quant, the dark theme. The site follows the theme of the system, or the one picked in the settings (assets/theme.js) */
 html.theme--documenter-dark {
   --bg: #0b1020;
   --surface: #151b2e;
@@ -58,6 +58,33 @@ html:root .content {
 html:root .content a,
 html:root .content a:visited {
   color: var(--link);
+}
+
+/* a link in the text is recognizable without its colour */
+html:root .content :is(p, li, td, dd) > a:not([class]) {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-decoration-color: color-mix(in srgb, var(--link) 45%, transparent);
+  text-underline-offset: .2em;
+}
+
+html:root .content :is(p, li, td, dd) > a:not([class]):hover {
+  text-decoration-color: currentColor;
+}
+
+/* where the keyboard is */
+html:root :is(a, button, input, select, summary, label):focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:root *, html:root *::before, html:root *::after {
+    transition: none !important;
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 /* ---------- Sidebar ---------- */
@@ -216,11 +243,11 @@ html:root .content h4 a.docs-heading-anchor {
 html:root .content :not(pre) > code {
   font-family: var(--mono);
   font-size: .88em;
-  padding: 1px 5px;
+  padding: .1em .32em;
   color: var(--text);
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 5px;
+  background: color-mix(in srgb, var(--muted) 16%, transparent);
+  border: 0;
+  border-radius: 4px;
 }
 
 html:root .content a > code,
@@ -431,7 +458,3 @@ html:root #documenter .docs-sidebar ul.docs-menu li.is-active > .tocitem {
   box-shadow: inset 3px 0 0 var(--accent), inset 0 0 0 1px var(--border);
 }
 
-/* inline code in the text in the highlight colour, in links it stays a link */
-html.theme--documenter-dark .content :not(pre):not(a) > code {
-  color: var(--highlight);
-}

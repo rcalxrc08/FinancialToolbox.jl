@@ -5,6 +5,10 @@ on:
   push:
     branches:
       - master
+  pull_request: # built and kept as the artifact docs-preview, not published
+    paths:
+      - 'docs/**'
+      - '.github/workflows/DeployPage.yml'
   workflow_dispatch:
 permissions:
   contents: read
@@ -12,8 +16,8 @@ permissions:
   id-token: write # the token of the deployment
 # one deployment at a time; a newer push does not cancel a deployment in progress
 concurrency:
-  group: pages
-  cancel-in-progress: false
+  group: ${{ github.event_name == 'pull_request' && github.ref || 'pages' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -28,11 +32,14 @@ jobs:
     - run: julia --project=docs -e 'import Pkg; Pkg.instantiate()'
     - run: julia --project=docs --color=yes docs/make.jl
     - uses: actions/configure-pages@v6
+      if: github.event_name != 'pull_request'
     - uses: actions/upload-pages-artifact@v5
       with:
+        name: ${{ github.event_name == 'pull_request' && 'docs-preview' || 'github-pages' }}
         path: docs/build
   deploy:
     needs: build
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
