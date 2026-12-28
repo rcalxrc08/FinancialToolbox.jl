@@ -37,15 +37,15 @@ const FORWARD_TYPES = ("ForwardDiff" => (x -> ForwardDiff.Dual(x, one(x)), y -> 
 end
 
 @testset "HyperDualNumbers: second order" begin
-    test_derivative_cases(gamma = (f, x) -> f(hyper(x[1], 1.0, 1.0, 0.0), Base.tail(x)...).epsilon12)
+    test_derivative_cases(gamma = (f, x) -> f(Hyper(x[1], 1.0, 1.0, 0.0), Base.tail(x)...).epsilon12)
     (; S0, K, r, T, σ, d) = REFERENCE
     toll = 1e-13
-    S0_h = hyper(S0, 1.0, 1.0, 0.0)
-    K_h = hyper(K, 1.0, 1.0, 0.0)
-    σ_h = hyper(σ, 1.0, 2.0, 3.0)
+    S0_h = Hyper(S0, 1.0, 1.0, 0.0)
+    K_h = Hyper(K, 1.0, 1.0, 0.0)
+    σ_h = Hyper(σ, 1.0, 2.0, 3.0)
     for FlagIsCall in (true, false)
         g = closed_form_greeks(FlagIsCall)
-        @test abs(blsprice(hyper(S0, 1.0, 0.0, 0.0), K, r, T, hyper(σ, 0.0, 1.0, 0.0), d, FlagIsCall).epsilon12 - g.vanna) < toll
+        @test abs(blsprice(Hyper(S0, 1.0, 0.0, 0.0), K, r, T, Hyper(σ, 0.0, 1.0, 0.0), d, FlagIsCall).epsilon12 - g.vanna) < toll
         # the implied volatility recovers σ to the second order
         vol = blsimpv(S0_h, K, r, T, blsprice(S0_h, K, r, T, σ, d, FlagIsCall), d, FlagIsCall)
         @test abs(vol.value - σ) < toll

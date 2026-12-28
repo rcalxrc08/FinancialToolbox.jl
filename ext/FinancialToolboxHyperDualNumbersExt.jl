@@ -19,7 +19,7 @@ function blimpv_impl(::Type{<:Hyper}, S0, K, T, price_d, FlagIsCall, xtol, n_ite
     σ = blimpv(S0_r, K_r, T_r, pr_r, FlagIsCall, xtol, n_iter_max)
     vega = blvega_impl(S0_r, K_r, T_r, σ)
     σ_hyper = σ + blprice_diff_impl(S0, K, T, σ, price_d, FlagIsCall) / vega
-    σ_hyper -= Hyper(0, 0, 0, HyperDualNumbers.eps1eps2(σ_hyper))
+    σ_hyper -= Hyper(0, 0, 0, HyperDualNumbers.epsilon12(σ_hyper))
     σ_hyper += (price_d - blprice_impl(S0, K, T, σ_hyper, FlagIsCall)) / vega
     return σ_hyper
 end

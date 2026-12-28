@@ -5,6 +5,8 @@ the index an agent reads first._ Updated: 2026-12-28
 
 ## Current focus
 
+HyperDualNumbers 5 (2026-12-28), next to 4.2: it removes `hyper`, `eps1` and the other old names; the code has `Hyper`, `epsilon1`, `epsilon2` and `epsilon12`, which are in both.
+
 0.8.13 (2026-12-28, LocalRegistry and General): #130, #133 and PR #129 below.
 
 PR #129 (2026-12-28, D-019): `blsimpv` and `blkimpv` of numbers traced by Reactant take the branch-free solver. `test/reactant` on CUDA 107 of 107.
