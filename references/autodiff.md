@@ -92,11 +92,12 @@ _What each backend needs and why._ (Layer 3 reference.)
 - Symbolics: `domain_value(::Num)` is `nothing` (no check); `blimpv` is a registered symbolic function with its
   derivative; derivatives are not simplified in tests (slow).
 - Reactant (XLA): `domain_value(::TracedRNumber)` is `nothing`, as for Symbolics: the checks would branch on traced
-  values. Enzyme differentiates the compiled prices (reverse and forward). `blsimpv` compiles with Let's Be Rational
-  traced (D-010); its derivatives by the implicit function theorem: the solver runs on inputs whose derivatives are
-  ignored (`Reactant.Ops.ignore_derivatives`) and the result is `σ + (r - r̄)/vega`, `r = price - blprice(σ)` (value σ,
-  derivative `dr/vega`). Differentiating the traced solver instead took more than 25 minutes and 7 GB to compile; this
-  compiles in ~30 s. Forward mode fails in Enzyme's activity analysis (`active_reg_inner(::TypeVar)`), reverse works.
+  values. Enzyme differentiates the compiled prices (reverse and forward). `blsimpv` compiles with the
+  branch-free Let's Be Rational of the vectorized broadcasts (D-019); its derivatives by the implicit function theorem:
+  the solver runs on inputs whose derivatives are ignored (`Reactant.Ops.ignore_derivatives`) and the result is
+  `σ + (r - r̄)/vega`, `r = price - blprice(σ)` (value σ, derivative `dr/vega`), in reverse and forward mode. σ and
+  `1/vega` are behind `Reactant.Ops.optimization_barrier`, so that XLA does not cut the solver and the reverse pass into
+  many small kernels. Differentiating a traced solver instead took more than 25 minutes and 7 GB to compile (D-010).
   A traced call/put flag (one per strike) goes through `call_put_sign(::TracedRNumber{Bool})`, a select (D-011, #93):
   Enzyme reverse of `blsimpv` with mixed calls and puts matches 1/vega to 2e-11 (XLA's `erfc` on deep out-of-the-money
   puts, EnzymeAD/Reactant.jl#3850).
