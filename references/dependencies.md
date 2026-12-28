@@ -30,7 +30,7 @@ Upstream workarounds (cite issue and version; recheck on every upstream release,
 | `@test_broken` Enzyme `blsprice` in CUDA kernels from CUDA.jl 6.6 (throw sites; Enzyme's error paths call the legacy `gpu_report_exception`, `InvalidIRError`) | EnzymeAD/Enzyme.jl#4154 | CUDA.jl 6.6.0, Enzyme 0.13.221 (6.5.1 passes) | 2026-12-10 |
 | `@test_broken` Reactant barrier prices and `blsimpv` on Windows (`___chkstk_ms` not found by the XLA CPU JIT) | EnzymeAD/Reactant.jl#3848 | Reactant 0.2.309 (Reactant_jll 0.0.447) | 2026-11-29 |
 | the traced-flag tolerances (1e-10 Float64, 5e-3 Float32 elasticity) and, for CUDA, the traced `blsimpv` ones (1e-3 Float32, the range `σ√T < 10`) in `test/reactant` | EnzymeAD/Reactant.jl#3850 (`erfc` ~500 ulp; its `erfcx` is not used since D-019) | Reactant 0.2.309 | 2026-11-29 |
-| branch-free code, `promote` instead of `oftype`, Zygote benchmarks without splats | FluxML/Zygote.jl#1736, #1751 (open); #1752, #1754 fixed in Zygote 0.7.19 (reported 2026-11-19 from FinancialCalibrator#39) | Zygote 0.7.19 | 2026-11-22 |
+| branch-free code, `promote` instead of `oftype`, Zygote benchmarks without splats | all fixed: FluxML/Zygote.jl#1736 in 0.7.16, #1752 and #1754 in 0.7.19, #1751 in 0.7.20 (reported 2026-11-19 from FinancialCalibrator#39); not needed with a floor of 0.7.20 | Zygote 0.7.25 | 2026-12-28 |
 
 Resolved: TaylorDiff 0.3.6 (2026-11-12) fixed its `erfc` and the precompilation with ChainRules 1.74.11
 (JuliaDiff/TaylorDiff.jl#113): the own `normcdf(::TaylorScalar)` and the ChainRules cap were removed on 2026-11-18.

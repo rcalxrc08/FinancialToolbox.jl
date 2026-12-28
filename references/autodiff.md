@@ -104,5 +104,5 @@ _What each backend needs and why._ (Layer 3 reference.)
   Enzyme reverse of `blsimpv` with mixed calls and puts matches 1/vega to 2e-11 (XLA's `erfc` on deep out-of-the-money
   puts, EnzymeAD/Reactant.jl#3850).
 - Complex numbers: complex step through the whole code; the implied volatility by Newton (analytic continuation).
-- Zygote and branches: see `conventions.md` and the upstream issues in `dependencies.md` (FluxML/Zygote.jl#1736, #1751;
-  #1752 and #1754 fixed in Zygote 0.7.19, which the tests require: a branch now costs Zygote no more than a select, D-005).
+- Zygote and branches: see `conventions.md` and the upstream issues in `dependencies.md` (all fixed: FluxML/Zygote.jl#1736 in 0.7.16, #1751 in 0.7.20,
+  #1752 and #1754 in 0.7.19, which the tests require: a branch now costs Zygote no more than a select, D-005).

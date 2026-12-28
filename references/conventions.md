@@ -15,7 +15,7 @@ _Coding standards that hold in every stage._ (Layer 3 reference.)
   every case, `call_put_sign`, 0/1 weights derived from it, `max`/`min` and parity identities are still the simpler
   code; as a select, a sign weight beats `ifelse` on a scalar flag under Zygote (~4x); GPU kernels keep selects. Compute directly the quantity used (the negated
   weight, `-inv_vega` once), not a value negated at each use. Domain checks (`check_positive`, non-differentiable) are
-  the exception. On differentiated paths use `promote` or `convert(typeof(x), y)`, not `oftype` (a branch, #1751).
+  the exception. On differentiated paths use `promote` or `convert(typeof(x), y)`, not `oftype`, until the tests require Zygote 0.7.20 (its pullback was not inferred, FluxML/Zygote.jl#1751).
 - `a * b + c` is `muladd(a, b, c)` (or `@muladd` of MuladdMacro on a whole function), frules and extensions included:
   one rounding, a fused multiply-add on CPUs and GPUs. Never negate an `Irrational` inside it (`c - π * x` becomes
   `muladd(-π, …)`, a Float64): keep the variable first.
