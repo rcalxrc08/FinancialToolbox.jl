@@ -77,7 +77,8 @@ evaluation, divided by the step.
 
 ```@example impv
 h = 1e-20
-imag(blsimpv(S, K, r, T, complex(call_price, h), d)) / h, 1 / blsvega(S, K, r, T, blsimpv(S, K, r, T, call_price, d), d)
+σ_implied = blsimpv(S, K, r, T, call_price, d)
+imag(blsimpv(S, K, r, T, complex(call_price, h), d)) / h, 1 / blsvega(S, K, r, T, σ_implied, d)
 ```
 
 [The inverse](implied_volatility_theory.md#In-the-complex-plane) explains which root of the equation it is, and shows the fractal that Newton's method draws in the complex plane.

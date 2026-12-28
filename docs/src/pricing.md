@@ -131,5 +131,6 @@ ForwardDiff.gradient(x -> blsprice(x[1], K, x[2], x[3], x[4], x[5]), [S, r, T, �
 ```
 
 ```@example pricing
-[blsdelta(S, K, r, T, σ, d), blsrho(S, K, r, T, σ, d), -blstheta(S, K, r, T, σ, d), blsvega(S, K, r, T, σ, d), blspsi(S, K, r, T, σ, d)]
+inputs = (S, K, r, T, σ, d)
+[blsdelta(inputs...), blsrho(inputs...), -blstheta(inputs...), blsvega(inputs...), blspsi(inputs...)]
 ```
