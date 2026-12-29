@@ -108,18 +108,21 @@ end
 
 # A constant result (constant arguments, as `exp(r * T)` in a broadcast over strikes): the value and no derivatives
 const RuledFunction = Union{Blimpv, BranchFreeFunction, BlpriceBranchFree}
+# only the arguments of the rules above: Enzyme looks a rule up by its arguments, and with any argument here it took dual
+# numbers for ruled, then found no rule for their result
+const PlainArg = Annotation{<:Union{Base.IEEEFloat, Bool, Int}}
 primal_function(::typeof(blimpv_branch_free)) = blimpv
 primal_function(f) = f
 zero_adjoint(x::Active, ::Val{1}) = zero(x.val)
 zero_adjoint(x::Active, ::Val{N}) where {N} = ntuple(_ -> zero(x.val), Val(N))
 zero_adjoint(_, ::Val) = nothing
 
-function EnzymeRules.augmented_primal(config::RevConfig, func::Const{<:RuledFunction}, ::Type{<:Const}, args::Annotation...)
+function EnzymeRules.augmented_primal(config::RevConfig, func::Const{<:RuledFunction}, ::Type{<:Const}, args::PlainArg...)
     Ω = primal_function(func.val)(map(arg -> arg.val, args)...)
     return AugmentedReturn(needs_primal(config) ? Ω : nothing, nothing, nothing)
 end
 
-EnzymeRules.reverse(config::RevConfig, ::Const{<:RuledFunction}, ::Type{<:Const}, tape, args::Annotation...) = map(arg -> zero_adjoint(arg, Val(width(config))), args)
+EnzymeRules.reverse(config::RevConfig, ::Const{<:RuledFunction}, ::Type{<:Const}, tape, args::PlainArg...) = map(arg -> zero_adjoint(arg, Val(width(config))), args)
 
 # A whole vectorized broadcast (stage 06): the values, then the (co)tangents times the partials, computed again in one
 # pass over the elements, for every lane of a batch; no partial is stored (#99)

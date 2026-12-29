@@ -53,3 +53,23 @@ struct NoPrimalValue <: Real end
         end
     end
 end
+
+# The implied volatility of dual numbers and of series removes a level of derivatives and is differentiated by another
+# back-end (D-021): with primal_value, a constant for Enzyme and Mooncake, the second derivative was wrong without an error.
+@testset "The implied volatility, a back-end with dual numbers or series" begin
+    enzyme_forward(f, x) = only(Enzyme.autodiff(Forward, Const(f), Duplicated(x, one(x))))
+    enzyme_reverse(f, x) = only(only(Enzyme.autodiff(Reverse, Const(f), Active, Active(x))))
+    mooncake_reverse(f, x) = Mooncake.value_and_gradient!!(Mooncake.prepare_gradient_cache(f, x), f, x)[2][2]
+    volatility(price) = blsimpv(100.0, 105.0, 0.01, 1.0, price, 0.0)
+    round_trip(σ) = blsimpv(100.0, 105.0, 0.01, 1.0, blsprice(100.0, 105.0, 0.01, 1.0, σ, 0.0), 0.0)
+    in_the_forward(F0) = blkimpv(F0, 105.0, 0.01, 1.0, 10.0)
+    @testset "$f" for (f, x) in ((volatility, 10.0), (round_trip, 0.2), (in_the_forward, 100.0))
+        first_derivative(y) = ForwardDiff.derivative(f, y)
+        exact = ForwardDiff.derivative(first_derivative, x)
+        @test ForwardDiff.derivative(y -> enzyme_forward(f, y), x) ≈ exact atol = 1e-13
+        @testset "$name" for (name, derivative) in ("Enzyme forward" => enzyme_forward, "Enzyme reverse" => enzyme_reverse, "Mooncake" => mooncake_reverse)
+            @test derivative(first_derivative, x) ≈ exact atol = 1e-13
+            name == "Enzyme reverse" || @test derivative(y -> f(Taylor1([y, 1.0], 2))[1], x) ≈ exact atol = 1e-13
+        end
+    end
+end

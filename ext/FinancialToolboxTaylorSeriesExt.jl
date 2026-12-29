@@ -2,7 +2,7 @@ module FinancialToolboxTaylorSeriesExt
 
 using TaylorSeries
 using FinancialToolbox
-using FinancialToolbox: blimpv, blimpv_series_newton, primal_value
+using FinancialToolbox: blimpv, blimpv_series_newton, primal_value, lower_level
 import FinancialToolbox: blimpv_impl, domain_value
 
 import SpecialFunctions: erfc
@@ -13,6 +13,7 @@ using FinancialToolbox: square, twoinvsqrtπ
 # is the homogeneous part of degree k and the same identity holds by Euler's theorem (apply Σᵢ xᵢ ∂ᵢ).
 const TaylorType = Union{Taylor1, TaylorN}
 FinancialToolbox.PrimalValues.primal_value(x::TaylorType) = constant_term(x)
+FinancialToolbox.PrimalValues.lower_level(x::TaylorType) = constant_term(x)
 # The square of a TaylorN by its own power, 1.5 times faster than the product (see FinancialToolbox.square)
 FinancialToolbox.square(x::TaylorN) = x^2
 # Taylor1 with scalar coefficients (not series themselves), which has a dedicated loop below
@@ -139,7 +140,7 @@ lift_to_series(σ, x::TaylorType) = σ + zero(x)
 # Implied volatility of Taylor series (Taylor1, TaylorN, nested): Newton on the whole series, started from
 # the implied volatility of the constant terms (see blimpv_series_newton)
 function blimpv_impl(::Type{<:TaylorType}, S0, K, T, price_d, FlagIsCall, xtol, n_iter_max)
-    σ0 = blimpv(primal_value(S0), primal_value(K), primal_value(T), primal_value(price_d), FlagIsCall, xtol, n_iter_max)
+    σ0 = blimpv(lower_level(S0), lower_level(K), lower_level(T), lower_level(price_d), FlagIsCall, xtol, n_iter_max)
     σ = lift_to_series(lift_to_series(lift_to_series(lift_to_series(σ0, S0), K), T), price_d)
     return blimpv_series_newton(σ, S0, K, T, price_d, FlagIsCall, series_order(σ))
 end

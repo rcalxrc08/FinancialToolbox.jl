@@ -23,7 +23,9 @@ VibratoMonteCarlo and FinancialCalibrator import it instead of keeping their own
   under Enzyme only: under Mooncake it removes one level, as with nested dual numbers.
 - The three functions are in the list `CONSTANTS` (`src/08_constants/`, D-020), from which the extensions define those rules;
   `innermost_value` is an exception for Mooncake, whose rule is on `detached_value`.
-- A new number type of an extension adds its `primal_value` method there, in the same commit as its other methods.
+- `lower_level` is `primal_value` without a rule: for a formula solved on the values that needs all their derivatives (D-021).
+- A new number type of an extension adds its `primal_value` method there, and `lower_level` if its implied volatility is solved on
+  the values, in the same commit as its other methods.
 
 ## Outputs
 
