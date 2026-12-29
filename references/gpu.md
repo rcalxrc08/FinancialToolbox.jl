@@ -16,9 +16,7 @@ _What GPU code must respect._ (Layer 3 reference.)
   strings built at run time in kernels): run `test/cuda/` locally before pushing a change to `src/` or `ext/`.
 - ForwardDiff `gradient`/`jacobian` do not support GPU arrays (JuliaDiff/ForwardDiff.jl#759): broadcast
   `ForwardDiff.derivative` per element instead.
-- Enzyme custom rules miss CUDA's device overrides inside kernels (EnzymeAD/Enzyme.jl#3962): `blsimpv` cannot be
-  differentiated with Enzyme in kernels (`@test_broken` in `test/cuda/ad_suite.jl`).
-- From CUDA.jl 6.6 a kernel reports its throws through throw sites, while Enzyme's error paths still call the legacy
-  `gpu_report_exception` (EnzymeAD/Enzyme.jl#4154): no function that can throw (`blsprice` included) differentiates
-  with Enzyme inside a kernel (`InvalidIRError`; CUDA.jl 6.6.0, Enzyme 0.13.221; 6.5.1 passes). `@test_broken` there.
+- Enzyme inside a kernel (2026-12-29, CUDA.jl 6.6.0): from Enzyme 0.13.240 the prices and the Greeks work in `Float32` and `Float64`; before, no function that can throw compiled
+  with CUDA.jl 6.6 (`InvalidIRError`, EnzymeAD/Enzyme.jl#4154; CUDA.jl 6.5.1 passes). `blsimpv` works in `Float64` only: Enzyme's custom rules miss CUDA's device overrides
+  (EnzymeAD/Enzyme.jl#3962). `test/cuda/ad_suite.jl` marks the broken cases by version.
 - The GPU table of `docs/src/gpu.md` was measured on an MX150 (`benchmark/gpu/run.jl`).
