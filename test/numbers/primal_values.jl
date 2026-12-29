@@ -69,7 +69,8 @@ end
         @test ForwardDiff.derivative(y -> enzyme_forward(f, y), x) ≈ exact atol = 1e-13
         @testset "$name" for (name, derivative) in ("Enzyme forward" => enzyme_forward, "Enzyme reverse" => enzyme_reverse, "Mooncake" => mooncake_reverse)
             @test derivative(first_derivative, x) ≈ exact atol = 1e-13
-            name == "Enzyme reverse" || @test derivative(y -> f(Taylor1([y, 1.0], 2))[1], x) ≈ exact atol = 1e-13
+            # on Julia 1.10 Enzyme stops at a deepcopy of TaylorSeries, for which it has no rule in forward mode
+            (name == "Mooncake" || (name == "Enzyme forward" && VERSION >= v"1.11")) && @test derivative(y -> f(Taylor1([y, 1.0], 2))[1], x) ≈ exact atol = 1e-13
         end
     end
 end
