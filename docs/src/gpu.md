@@ -38,7 +38,7 @@ the parameters, and sometimes with respect to the data. These AD backends differ
 | [Mooncake.jl](https://github.com/chalk-lab/Mooncake.jl) | yes | yes |
 | [ForwardDiff.jl](https://github.com/JuliaDiff/ForwardDiff.jl) | yes | one dual number per element (see below) |
 | [DualNumbers.jl](https://github.com/JuliaDiff/DualNumbers.jl) | yes | one dual number per element |
-| [Enzyme.jl](https://github.com/EnzymeAD/Enzyme.jl) | inside a kernel, for the pricers and the Greeks | not yet for the implied volatility (see below) |
+| [Enzyme.jl](https://github.com/EnzymeAD/Enzyme.jl) | inside a kernel, for the pricers and the Greeks | in `Float64` only (see below) |
 
 Zygote uses the rules of the package for the broadcasts of `blsprice`, `blkprice`, `blsimpv` and `blkimpv`: a single
 kernel computes the values and every partial derivative in closed form, and only the gradients that are needed are
@@ -49,10 +49,10 @@ Three limitations come from the AD packages, not from this one:
   When every output depends on its own input only, as the implied volatility of each option on its own price, the
   derivative of each element is a single dual number:
   `map((k, p) -> ForwardDiff.derivative(q -> blsimpv(S0, k, r, T, q, d), p), K, prices)` is one kernel.
-- Enzyme custom rules do not compile inside CUDA kernels yet when their code calls special functions
-  ([Enzyme.jl#3962](https://github.com/EnzymeAD/Enzyme.jl/issues/3962)), and the implied volatility relies on one.
-- With CUDA.jl 6.6 Enzyme does not compile inside a kernel any function that can throw, the prices included
-  ([Enzyme.jl#4154](https://github.com/EnzymeAD/Enzyme.jl/issues/4154)); CUDA.jl 6.5 works.
+- With CUDA.jl 6.6 Enzyme needs its version 0.13.240 or later: before, no function that can throw compiled inside a kernel,
+  the prices included ([Enzyme.jl#4154](https://github.com/EnzymeAD/Enzyme.jl/issues/4154)).
+- Enzyme inside a kernel uses a rule for the implied volatility. It compiles in `Float64` from Enzyme 0.13.240, not in `Float32`
+  ([Enzyme.jl#3962](https://github.com/EnzymeAD/Enzyme.jl/issues/3962)).
 
 [FinancialCalibrator.jl](https://rcalxrc08.github.io/FinancialCalibrator.jl/) calibrates models on these implied volatilities, on the CPU and on the GPU, and differentiates the calibrated parameters.
 

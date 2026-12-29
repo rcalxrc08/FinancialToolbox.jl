@@ -5,6 +5,8 @@ the index an agent reads first._ Updated: 2026-12-29
 
 ## Current focus
 
+Enzyme 0.13.240 (2026-12-29) compiles the prices and the Greeks inside a kernel with CUDA.jl 6.6 (EnzymeAD/Enzyme.jl#4154), and the implied volatility in `Float64`: `test/cuda/ad_suite.jl` marks them broken before it only.
+
 #140 (2026-12-29, D-021): the second derivatives of `blsimpv` and `blkimpv` with ForwardDiff and Enzyme's forward mode, or Mooncake around
 ForwardDiff, were wrong without an error: σ and vega of the values were constants for these back-ends. Fixed; Enzyme's reverse mode
 around ForwardDiff works too.
