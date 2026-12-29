@@ -103,35 +103,20 @@ function test_gpu_ad(element_types)
                 out = CUDA.zeros(Tp, n)
                 blocks = cld(n, 256)
                 ref_vega = blsvega.(S0, strikes, r, T, σ, d)
-                if pkgversion(CUDA) < v"6.6"
-                    @cuda threads = 256 blocks = blocks enzyme_vega_kernel!(out, S0, K, r, T, σ, d)
-                    @test Array(out) ≈ ref_vega rtol = rtol
-                    @cuda threads = 256 blocks = blocks enzyme_price_kernel!(out, S0, K, r, T, σ, d)
-                    @test Array(out) ≈ ref_vega rtol = rtol
-                else
-                    # CUDA.jl 6.6 reports the throws of a kernel through throw sites, and the error paths of Enzyme still
-                    # call the legacy gpu_report_exception, so these kernels fail to compile (InvalidIRError; with
-                    # CUDA.jl 6.6.0 and Enzyme 0.13.221, EnzymeAD/Enzyme.jl#4154): recheck with new Enzyme releases
-                    @test_broken try
-                        @cuda threads = 256 blocks = blocks enzyme_vega_kernel!(out, S0, K, r, T, σ, d)
-                        isapprox(Array(out), ref_vega; rtol = rtol)
+                in_kernel(kernel!, reference, args...) =
+                    try
+                        @cuda threads = 256 blocks = blocks kernel!(out, S0, K, r, T, args..., d)
+                        isapprox(Array(out), reference; rtol = rtol)
                     catch
                         false
                     end
-                    @test_broken try
-                        @cuda threads = 256 blocks = blocks enzyme_price_kernel!(out, S0, K, r, T, σ, d)
-                        isapprox(Array(out), ref_vega; rtol = rtol)
-                    catch
-                        false
-                    end
-                end
-                # the rule of the implied volatility does not compile in kernels (EnzymeAD/Enzyme.jl#3962)
-                @test_broken try
-                    @cuda threads = 256 blocks = blocks enzyme_impv_kernel!(out, S0, K, r, T, P, d)
-                    Array(out) ≈ ref_P
-                catch
-                    false
-                end
+                # With CUDA.jl 6.6 a kernel with a function that can throw did not compile (EnzymeAD/Enzyme.jl#4154) until Enzyme 0.13.240
+                recent = pkgversion(Enzyme) >= v"0.13.240"
+                broken = pkgversion(CUDA) >= v"6.6" && !recent
+                @test in_kernel(enzyme_vega_kernel!, ref_vega, σ) broken = broken
+                @test in_kernel(enzyme_price_kernel!, ref_vega, σ) broken = broken
+                # The rule of the implied volatility (EnzymeAD/Enzyme.jl#3962): from Enzyme 0.13.240, in Float64 only
+                @test in_kernel(enzyme_impv_kernel!, ref_P, P) broken = !(recent && Tp == Float64)
                 # a value without its derivatives (#121): within_autodiff() is false in a kernel, so the derivative goes through
                 # the value (EnzymeAD/Enzyme.jl#4359, Enzyme 0.13.228): recheck with new Enzyme releases
                 x = Tp(3)

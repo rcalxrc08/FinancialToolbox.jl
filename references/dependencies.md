@@ -26,8 +26,8 @@ Upstream workarounds (cite issue and version; recheck on every upstream release,
 |:--|:--|:--|:--|
 | `Float16` solved in `Float32` | JuliaMath/SpecialFunctions.jl#571 (fixed in 2.9.2); kept because some approximations return Float64 for Float16 | < 2.9.2 | 2026-11-18 |
 | broadcast `ForwardDiff.derivative` on GPU arrays | JuliaDiff/ForwardDiff.jl#759 | ForwardDiff 1 | 2026-11-19 |
-| `@test_broken` Enzyme `blsimpv` in CUDA kernels | EnzymeAD/Enzyme.jl#3962 | Enzyme 0.13 | 2026-11-19 |
-| `@test_broken` Enzyme `blsprice` in CUDA kernels from CUDA.jl 6.6 (throw sites; Enzyme's error paths call the legacy `gpu_report_exception`, `InvalidIRError`) | EnzymeAD/Enzyme.jl#4154 | CUDA.jl 6.6.0, Enzyme 0.13.221 (6.5.1 passes) | 2026-12-10 |
+| Enzyme `blsimpv` in CUDA kernels, broken in `Float32` (in `Float64` it passes from Enzyme 0.13.240) | EnzymeAD/Enzyme.jl#3962 | Enzyme 0.13.240 | 2026-12-29 |
+| Enzyme `blsprice` in CUDA kernels from CUDA.jl 6.6 (throw sites; Enzyme's error paths called the legacy `gpu_report_exception`, `InvalidIRError`), broken before Enzyme 0.13.240 | EnzymeAD/Enzyme.jl#4154 | CUDA.jl 6.6.0, Enzyme below 0.13.240 | 2026-12-29 |
 | `@test_broken` Reactant barrier prices and `blsimpv` on Windows (`___chkstk_ms` not found by the XLA CPU JIT) | EnzymeAD/Reactant.jl#3848 | Reactant 0.2.309 (Reactant_jll 0.0.447) | 2026-11-29 |
 | the traced-flag tolerances (1e-10 Float64, 5e-3 Float32 elasticity) and, for CUDA, the traced `blsimpv` ones (1e-3 Float32, the range `σ√T < 10`) in `test/reactant` | EnzymeAD/Reactant.jl#3850 (`erfc` ~500 ulp; its `erfcx` is not used since D-019) | Reactant 0.2.309 | 2026-11-29 |
 | branch-free code, `promote` instead of `oftype`, Zygote benchmarks without splats | all fixed: FluxML/Zygote.jl#1736 in 0.7.16, #1752 and #1754 in 0.7.19, #1751 in 0.7.20 (reported 2026-11-19 from FinancialCalibrator#39); not needed with a floor of 0.7.20 | Zygote 0.7.25 | 2026-12-28 |
