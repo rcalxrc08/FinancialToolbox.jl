@@ -8,7 +8,7 @@ include("00_branch_free_math/BranchFreeMath.jl")
 using .BranchFreeMath: BranchFreeMath, horner
 # the value of a number without its derivatives, shared with the packages built on this one (#81)
 include("07_primal_values/PrimalValues.jl")
-using .PrimalValues: PrimalValues, primal_value
+using .PrimalValues: PrimalValues, primal_value, lower_level
 include("01_dates/dates.jl")
 include("02_pricing/financial.jl")
 include("03_barriers/financial_barrier.jl")

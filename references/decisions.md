@@ -338,3 +338,18 @@ were set at the same time.
 - **Rejected:** the weights of the barrier options (`call_put_sign` minus one, halved) as constants: no gain with any back-end.
   `domain_value` is not a constant: it returns dual numbers with their derivatives.
 - **Status:** active
+
+## D-021 (2026-12-29, #140) The implied volatility removes a level of derivatives that is not a constant
+
+- **Decision:** `PrimalValues.lower_level` returns what `primal_value` does, without a rule in any back-end, and the solvers of the dual
+  numbers and of the series start from it (`value_in`, `blimpv_impl`). `primal_value` stays in `CONSTANTS`: it is for a number
+  that must not have a derivative (a grid, a stopping test).
+- **Why:** `blimpv_first_order` returns σ + (price - blprice(σ)) / vega, with σ and vega of the values. With `primal_value` they were
+  constants for Enzyme and Mooncake, and the second derivative of a back-end with dual numbers was wrong without an error: 0 instead of
+  8.4e-6 in the price, 0.138 instead of 0 for the volatility of the price of a volatility. Enzyme's forward mode inside and around
+  ForwardDiff, and Mooncake around ForwardDiff; right where the compiler had inlined `primal_value` before Enzyme read
+  its rule, which hid it from the tests on some machines. First derivatives, nested ForwardDiff, Zygote and the vectorized broadcasts were right.
+- **With it:** the rules of Enzyme for a constant result accept plain numbers only (`PlainArg`): with any argument Enzyme took the dual numbers
+  for ruled, and its reverse mode around ForwardDiff stopped with a `MethodError`.
+- **Consequences:** a new number type whose implied volatility is solved on the values adds a `lower_level` method.
+- **Status:** active

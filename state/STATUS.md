@@ -1,9 +1,13 @@
 # Status
 
 _What is in flight. Layer 4: volatile, rewritten freely; GitHub issues are the source of truth for tasks, this file is
-the index an agent reads first._ Updated: 2026-12-28
+the index an agent reads first._ Updated: 2026-12-29
 
 ## Current focus
+
+#140 (2026-12-29, D-021): the second derivatives of `blsimpv` and `blkimpv` with ForwardDiff and Enzyme's forward mode, or Mooncake around
+ForwardDiff, were wrong without an error: σ and vega of the values were constants for these back-ends. Fixed; Enzyme's reverse mode
+around ForwardDiff works too.
 
 Documentation (2026-12-28): the design shared by the packages, a Theory group (`black_scholes.md`, `implied_volatility_theory.md`), the calibration of `gpu.md` dropped (FinancialCalibrator.jl has it), Dates in the API page.
 

@@ -23,7 +23,8 @@ implicit function theorem.
 - `blimpv_impl` dispatches on `promote_type` of the inputs (a type, not a value): real floats run the domain checks and
   the solver, `Complex` runs Newton from the real solution (analytic continuation), extensions add their number types.
 - `blimpv_first_order` takes the outermost level of derivatives of the four arguments together off each of them, not one
-  level off each (`value_in`, D-017): nested dual numbers have arguments of different depths.
+  level off each (`value_in`, D-017): nested dual numbers have arguments of different depths. With `lower_level`, never
+  `primal_value`: σ and vega keep the derivatives that Enzyme or Mooncake take of them (D-021).
 - The dual numbers of an extension call it from `blimpv_impl`, and those of ForwardDiff, which can be nested, from `blimpv_of_values` too, with named
   arguments: with a splat, or through `blimpv`, Julia 1.10 does not resolve nested dual numbers at compile time, and a GPU broadcast stops
   (rcalxrc08/FinancialCalibrator.jl#100). Any other type of the values goes through `blimpv`, which has the rules of the AD backends.

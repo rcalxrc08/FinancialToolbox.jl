@@ -33,6 +33,13 @@ primal_value(x::Union{AbstractFloat, Integer, Rational, AbstractIrrational}) = x
 primal_value(x::Base.IEEEFloat) = differentiates_floats(primal_value) ? detached_value(x) : x
 primal_value(x::Complex) = complex(primal_value(real(x)), primal_value(imag(x)))
 
+# The number below the outermost level of derivatives of x, as primal_value, but not a constant: another back-end that
+# differentiates the code (Enzyme or Mooncake, around or inside the dual numbers) goes through it. For a formula that is
+# solved on the values and needs all their derivatives, as the implied volatility (D-021); primal_value is for a number that
+# must not have a derivative.
+function lower_level end
+lower_level(x::Union{AbstractFloat, Integer, Rational, AbstractIrrational}) = x
+
 """
     innermost_value(x)
 

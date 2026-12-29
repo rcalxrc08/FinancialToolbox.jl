@@ -6,6 +6,7 @@ using FinancialToolbox: PrimalValues, blimpv_first_order, use_branch_free, value
 import FinancialToolbox: blimpv_impl, blimpv_of_values, other_broadcast
 
 PrimalValues.primal_value(x::Dual) = value(x)
+PrimalValues.lower_level(x::Dual) = value(x)
 # named arguments, not args...: with a splat Julia 1.10 infers Any for nested dual numbers (FinancialCalibrator.jl#100)
 blimpv_impl(::Type{<:ForwardDiff.Dual}, S0, K, T, price, FlagIsCall, xtol, n_iter_max) = blimpv_first_order(S0, K, T, price, FlagIsCall, xtol, n_iter_max)
 blimpv_of_values(::Type{<:ForwardDiff.Dual}, S0, K, T, price, FlagIsCall, xtol, n_iter_max) = blimpv_first_order(S0, K, T, price, FlagIsCall, xtol, n_iter_max)

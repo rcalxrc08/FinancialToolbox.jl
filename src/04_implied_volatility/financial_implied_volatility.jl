@@ -39,13 +39,13 @@ end
 
 # The first-order implied volatility of the forward-mode dual numbers (ForwardDiff, DualNumbers, Mooncake's NDual): σ is
 # solved on the values, and σ + (price - blprice(σ)) / vega carries the first derivatives (implicit function theorem).
-# Each extension declares its primal_value and points its blimpv_impl here (#81), and blimpv_of_values if they can be nested.
+# Each extension declares its primal_value and lower_level, and points its blimpv_impl here (#81), and blimpv_of_values if they can be nested.
 # "The values": the arguments without the outermost level of derivatives of the four together. An argument that does not
 # have that level keeps the levels it has, nested in it: in the derivative in σ (inner) of a derivative in S0 (outer) the
 # price has both and S0 the outer one only. primal_value of each argument took a level from S0 too, and vega lost its
 # derivative in S0: a wrong mixed second derivative, without an error (D-017).
 function blimpv_first_order(S0, K, T, price, FlagIsCall, xtol, n_iter_max)
-    V = typeof(primal_value(zero(promote_type(typeof(S0), typeof(K), typeof(T), typeof(price)))))
+    V = typeof(lower_level(zero(promote_type(typeof(S0), typeof(K), typeof(T), typeof(price)))))
     S0_v, K_v, T_v = value_in(V, S0), value_in(V, K), value_in(V, T)
     σ = blimpv_of_values(V, S0_v, K_v, T_v, value_in(V, price), FlagIsCall, xtol, n_iter_max)
     return σ + blprice_diff_impl(S0, K, T, σ, price, FlagIsCall) / blvega_impl(S0_v, K_v, T_v, σ)
@@ -54,8 +54,10 @@ end
 # sends its dual numbers (nested ones) straight to blimpv_first_order: through blimpv Julia 1.10 resolves the next level at run time only, which a GPU kernel cannot do
 # (FinancialCalibrator.jl#100).
 blimpv_of_values(::Type, S0, K, T, price, FlagIsCall, xtol, n_iter_max) = blimpv(S0, K, T, price, FlagIsCall, xtol, n_iter_max)
-# x if its type is within V, else without its outermost level (known from the types)
-value_in(::Type{V}, x) where {V} = promote_type(typeof(x), V) === V ? x : primal_value(x)
+# x if its type is within V, else without its outermost level (known from the types). lower_level, not primal_value, which is a
+# constant for Enzyme and Mooncake: σ and vega then lost the derivatives that these take, and the second derivative was
+# wrong without an error (D-021).
+value_in(::Type{V}, x) where {V} = promote_type(typeof(x), V) === V ? x : lower_level(x)
 
 # Dispatch on the common type of the inputs: blimpv_impl(::Type{<:AbstractFloat}, ...) solves with Let's Be Rational,
 # the other methods (complex numbers here, number types of the extensions) reduce to it.
