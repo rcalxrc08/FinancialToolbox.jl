@@ -1,0 +1,8 @@
+FinancialToolbox	blsgamma, one call	Float32	20.549180327868854	0	0	Float32
+FinancialToolbox	blsgamma, 1000 strikes	Float32	21283.0	4104	3	Float32
+FinancialToolbox	blsvega, one call	Float32	30.106382978723403	0	0	Float32
+FinancialToolbox	blsvega, 1000 strikes	Float32	31789.0	4104	3	Float32
+FinancialToolbox	blstheta, one call	Float32	36.16842105263158	0	0	Float32
+FinancialToolbox	blsvanna, one call	Float32	20.74015748031496	0	0	Float32
+FinancialToolbox	blsvanna, 1000 strikes	Float32	21561.0	4104	3	Float32
+FinancialToolbox	blsprice, one call, Mooncake	Float32	663.0	336	11	Float32

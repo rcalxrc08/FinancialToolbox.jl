@@ -11,3 +11,7 @@ Every main operation of the seven packages in both number types, with the same i
 - `raw/`: the output, one file per process: package, case, type, minimum in ns, bytes, allocations, type of the result.
 
 A simulation draws other random numbers in the two types, so its results agree within the Monte Carlo error only.
+
+- `rerun.jl`: some cases again, alone and with a longer sample; `raw/alone/` has the cases above 0.95 of the first run.
+- `experiments/`: the proofs of the causes, one script each, and the test of SLEEFPirates.jl for the Fourier methods (`sleef.jl`, `complex_functions.jl`, #143).
+  `sleef.jl` takes the type, the variant and an output file; `sleef_table.jl` reads the files `sl_<type>_<variant>_<round>` and that of `ref.jl` from a folder.

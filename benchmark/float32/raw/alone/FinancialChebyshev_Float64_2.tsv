@@ -1,0 +1,11 @@
+FinancialChebyshev	BlackScholes, closed form, smile, inner pricer	Float64	304.76190476190476	240	4	Float64
+FinancialChebyshev	BlackScholes, closed form, smile, proxy	Float64	586.0	704	8	Float64
+FinancialChebyshev	BlackScholes, closed form, option, proxy	Float64	207.71052631578948	0	0	Float64
+FinancialChebyshev	BlackScholes, closed form, smile, other parameters	Float64	587.3125	704	8	Float64
+FinancialChebyshev	BlackScholes, closed form, smile, Zygote	Float64	1500.0	6128	33	Float64
+FinancialChebyshev	BlackScholes, Monte Carlo, smile, proxy	Float64	589.9	704	8	Float64
+FinancialChebyshev	BlackScholes, Monte Carlo, option, proxy	Float64	209.0	0	0	Float64
+FinancialChebyshev	BlackScholes, Monte Carlo, smile, other parameters	Float64	589.7333333333333	704	8	Float64
+FinancialChebyshev	BlackScholes, Monte Carlo, smile, Zygote	Float64	1559.5	7600	33	Float64
+FinancialChebyshev	Merton, CosMethod, option, proxy	Float64	2763.5	0	0	Float64
+FinancialChebyshev	Heston, CosMethod, option, proxy	Float64	2765.0	0	0	Float64

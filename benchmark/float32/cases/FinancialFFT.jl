@@ -24,7 +24,7 @@ for (name, (model_of, p)) in PARAMETERS
         add!(F -> (pricer, (model(F), market(F)..., method(F), surface(F))), "$name, $method_name, surface of 9 x 13"; tolerance = 1e-3)
         add!(F -> ((plan, m, s) -> solve(with_model(plan, m), s), (init(method(F), model(F), market(F)...), model(F), surface(F))), "$name, $method_name, surface of 9 x 13 on a plan"; tolerance = 1e-3)
     end
-    add!(F -> (FinancialFFT.compute_chernorff_limits, (model(F), F(0.02), F(0.01), F(1))), "$name, Chernoff range"; tolerance = 0.3)
+    add!(F -> (FinancialFFT.compute_chernorff_limits, (model(F), F(0.02), F(0.01), F(1))), "$name, Chernoff range"; tolerance = 0.6) # another tail probability in each type: 1e-14 scaled by its eps
 end
 for (method_name, method) in METHODS[7:8]
     grid(F) = F.(collect(range(-1.0, 1.0, length = 1000)))

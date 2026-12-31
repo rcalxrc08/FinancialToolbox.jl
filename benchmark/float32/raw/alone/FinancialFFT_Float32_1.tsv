@@ -1,0 +1,5 @@
+FinancialFFT	BlackScholes, LewisMethod(400, 4001), option	Float32	26769.0	32408	9	Float32
+FinancialFFT	Merton, LewisMethod(400, 4001), option	Float32	58895.0	32408	9	Float32
+FinancialFFT	Merton, LewisMethod(1e-3), smile of 101	Float32	21772.0	7824	35	Float32
+FinancialFFT	Heston, FFTDensityInverter(), smile of 101	Float32	2.803928e6	7791328	84	Float32
+FinancialFFT	Heston, FFTDensityInverter(), cash-or-nothing smile of 101	Float32	2.144129e6	7791328	84	Float32

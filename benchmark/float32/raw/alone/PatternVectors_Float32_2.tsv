@@ -1,0 +1,10 @@
+PatternVectors	sum(p), ZeroPattern	Float32	1.2398921832884098	0	0	Float32
+PatternVectors	exp.(p), ZeroPattern	Float32	2.1636363636363636	0	0	Float32
+PatternVectors	sum(p), FillPattern	Float32	2.159217877094972	0	0	Float32
+PatternVectors	exp.(p), FillPattern	Float32	4.606145251396648	0	0	Float32
+PatternVectors	exp.(p), InitialValuePattern	Float32	8.075471698113208	0	0	Float32
+PatternVectors	exp.(p), FinalValuePattern	Float32	8.53631284916201	0	0	Float32
+PatternVectors	sum(p), PaddedFillPattern	Float32	2.164420485175202	0	0	Float32
+PatternVectors	exp.(p), PaddedFillPattern	Float32	15.370588235294118	0	0	Float32
+PatternVectors	exp.(p), EvenOddPattern	Float32	8.055072463768116	0	0	Float32
+PatternVectors	exp.(p), PaddedEvenOddPattern	Float32	20.485294117647058	0	0	Float32

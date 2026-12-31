@@ -1,0 +1,5 @@
+VibratoMonteCarlo	BlackScholes, Stratified 32, call	Float32	5.992744e6	3149216	1147	Float32
+VibratoMonteCarlo	BlackScholes, Standard 2000, call	Float32	2.4840468e7	16232816	1290	Float32
+VibratoMonteCarlo	BlackScholes, PureLRM, call	Float32	16270.0	3016	27	Float32
+VibratoMonteCarlo	BlackScholes, PureLRM, call, ForwardDiff	Float32	17471.0	3112	30	Float64
+VibratoMonteCarlo	BlackScholes, PureLRM, call, Mooncake	Float32	23203.0	5288	78	Float32
