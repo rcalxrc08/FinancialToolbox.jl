@@ -1,0 +1,44 @@
+FinancialToolbox	blsprice, one call	Float64	54.89010989010989	0	0	Float64
+FinancialToolbox	blsprice, 1000 strikes	Float64	18560.0	8072	3	Float64
+FinancialToolbox	blsbin, one call	Float64	30.326732673267326	0	0	Float64
+FinancialToolbox	blsbin, 1000 strikes	Float64	35651.0	8072	3	Float64
+FinancialToolbox	blsdelta, one call	Float64	31.141509433962263	0	0	Float64
+FinancialToolbox	blsdelta, 1000 strikes	Float64	23252.0	8072	3	Float64
+FinancialToolbox	blsgamma, one call	Float64	19.95049504950495	0	0	Float64
+FinancialToolbox	blsgamma, 1000 strikes	Float64	21049.0	8072	3	Float64
+FinancialToolbox	blsvega, one call	Float64	28.652631578947368	0	0	Float64
+FinancialToolbox	blsvega, 1000 strikes	Float64	30099.0	8072	3	Float64
+FinancialToolbox	blsrho, one call	Float64	20.944444444444443	0	0	Float64
+FinancialToolbox	blsrho, 1000 strikes	Float64	22894.0	8072	3	Float64
+FinancialToolbox	blstheta, one call	Float64	37.633663366336634	0	0	Float64
+FinancialToolbox	blstheta, 1000 strikes	Float64	41392.0	8072	3	Float64
+FinancialToolbox	blslambda, one call	Float64	30.894736842105264	0	0	Float64
+FinancialToolbox	blslambda, 1000 strikes	Float64	35094.0	8072	3	Float64
+FinancialToolbox	blspsi, one call	Float64	21.172727272727272	0	0	Float64
+FinancialToolbox	blspsi, 1000 strikes	Float64	23607.0	8072	3	Float64
+FinancialToolbox	blsvanna, one call	Float64	20.15909090909091	0	0	Float64
+FinancialToolbox	blsvanna, 1000 strikes	Float64	21268.0	8072	3	Float64
+FinancialToolbox	blkprice, one call	Float64	30.104347826086958	0	0	Float64
+FinancialToolbox	blkprice, 1000 strikes	Float64	16419.0	8072	3	Float64
+FinancialToolbox	blsdownout, one call	Float64	275.37931034482756	0	0	Float64
+FinancialToolbox	blsdownin, one call	Float64	312.04347826086956	0	0	Float64
+FinancialToolbox	blsupout, one call	Float64	323.34615384615387	0	0	Float64
+FinancialToolbox	blsupin, one call	Float64	351.8636363636364	0	0	Float64
+FinancialToolbox	blsimpv, one call	Float64	256.32142857142856	0	0	Float64
+FinancialToolbox	blkimpv, one call	Float64	243.0	0	0	Float64
+FinancialToolbox	blsimpv, 1000 strikes	Float64	155519.0	8072	3	Float64
+FinancialToolbox	blsprice, loop of 1000 calls	Float64	44478.0	0	0	Float64
+FinancialToolbox	blsimpv, loop of 1000 calls	Float64	348758.0	0	0	Float64
+FinancialToolbox	blsprice, surface of 20 x 50 (matrix)	Float64	74438.0	8088	3	Float64
+FinancialToolbox	blsprice, one call, ForwardDiff	Float64	544.8181818181819	816	5	Float64
+FinancialToolbox	blsprice, one call, Zygote	Float64	148.425	144	4	Float64
+FinancialToolbox	blsprice, one call, Mooncake	Float64	893.4444444444445	368	11	Float64
+FinancialToolbox	blsimpv, one call, ForwardDiff	Float64	865.6666666666666	816	5	Float64
+FinancialToolbox	blsimpv, one call, Zygote	Float64	422.35	144	4	Float64
+FinancialToolbox	blsimpv, one call, Mooncake	Float64	954.8	368	11	Float64
+FinancialToolbox	blsprice, 1000 strikes, Zygote	Float64	60646.0	120680	29	Float64
+FinancialToolbox	blsprice, 1000 strikes, Mooncake	Float64	47373.0	24536	11	Float64
+FinancialToolbox	blsprice, 1000 strikes, ForwardDiff (S0)	Float64	43754.0	72144	6	Float64
+FinancialToolbox	blsimpv, 1000 strikes, Zygote	Float64	275170.0	120680	29	Float64
+FinancialToolbox	blsimpv, 1000 strikes, Mooncake	Float64	215744.0	24536	11	Float64
+FinancialToolbox	blsimpv, 1000 strikes, ForwardDiff (S0)	Float64	258995.0	72144	6	Float64

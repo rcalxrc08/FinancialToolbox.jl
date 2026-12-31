@@ -1,0 +1,57 @@
+PatternVectors	sum(p), ZeroPattern	Float32	1.3067729083665338	0	0	Float32
+PatternVectors	exp.(p), ZeroPattern	Float32	2.483240223463687	0	0	Float32
+PatternVectors	p .* x, ZeroPattern	Float32	6073.5	40072	3	Float32
+PatternVectors	poly.(p) .* x .+ 1, ZeroPattern	Float32	5955.666666666667	40072	3	Float32
+PatternVectors	sum(exp.(p) .* x), ZeroPattern	Float32	6381.5	40072	3	Float32
+PatternVectors	dot(p, x), ZeroPattern	Float32	576.0	0	0	Float32
+PatternVectors	sum(sin.(p) .* x), ZeroPattern, Zygote	Float32	18819.0	120920	29	Float32
+PatternVectors	sum(sin.(p) .* x), ZeroPattern, Mooncake	Float32	29144.0	160656	15	Float32
+PatternVectors	sum(p), FillPattern	Float32	2.1884057971014492	0	0	Float32
+PatternVectors	exp.(p), FillPattern	Float32	6.394736842105263	0	0	Float32
+PatternVectors	p .* x, FillPattern	Float32	5849.666666666667	40072	3	Float32
+PatternVectors	poly.(p) .* x .+ 1, FillPattern	Float32	5583.0	40072	3	Float32
+PatternVectors	sum(exp.(p) .* x), FillPattern	Float32	4930.5	40072	3	Float32
+PatternVectors	dot(p, x), FillPattern	Float32	400.3076923076923	0	0	Float32
+PatternVectors	sum(sin.(p) .* x), FillPattern, Zygote	Float32	13668.0	120936	29	Float32
+PatternVectors	sum(sin.(p) .* x), FillPattern, Mooncake	Float32	24966.0	160656	15	Float32
+PatternVectors	sum(p), InitialValuePattern	Float32	2.471223021582734	0	0	Float32
+PatternVectors	exp.(p), InitialValuePattern	Float32	8.195219123505977	0	0	Float32
+PatternVectors	p .* x, InitialValuePattern	Float32	3861.5	40072	3	Float32
+PatternVectors	poly.(p) .* x .+ 1, InitialValuePattern	Float32	4103.0	40072	3	Float32
+PatternVectors	sum(exp.(p) .* x), InitialValuePattern	Float32	4321.5	40072	3	Float32
+PatternVectors	dot(p, x), InitialValuePattern	Float32	1153.5	0	0	Float32
+PatternVectors	sum(sin.(p) .* x), InitialValuePattern, Zygote	Float32	13627.0	120952	29	Float32
+PatternVectors	sum(sin.(p) .* x), InitialValuePattern, Mooncake	Float32	20874.0	160656	15	Float32
+PatternVectors	sum(p), FinalValuePattern	Float32	2.188841201716738	0	0	Float32
+PatternVectors	exp.(p), FinalValuePattern	Float32	8.538922155688622	0	0	Float32
+PatternVectors	p .* x, FinalValuePattern	Float32	4267.75	40072	3	Float32
+PatternVectors	poly.(p) .* x .+ 1, FinalValuePattern	Float32	4438.0	40072	3	Float32
+PatternVectors	sum(exp.(p) .* x), FinalValuePattern	Float32	4794.0	40072	3	Float32
+PatternVectors	dot(p, x), FinalValuePattern	Float32	1166.2	0	0	Float32
+PatternVectors	sum(sin.(p) .* x), FinalValuePattern, Zygote	Float32	14546.0	120952	29	Float32
+PatternVectors	sum(sin.(p) .* x), FinalValuePattern, Mooncake	Float32	20399.0	160656	15	Float32
+PatternVectors	sum(p), PaddedFillPattern	Float32	2.1864406779661016	0	0	Float32
+PatternVectors	exp.(p), PaddedFillPattern	Float32	15.40880503144654	0	0	Float32
+PatternVectors	p .* x, PaddedFillPattern	Float32	4422.0	40072	3	Float32
+PatternVectors	poly.(p) .* x .+ 1, PaddedFillPattern	Float32	4383.0	40072	3	Float32
+PatternVectors	sum(exp.(p) .* x), PaddedFillPattern	Float32	4663.5	40072	3	Float32
+PatternVectors	dot(p, x), PaddedFillPattern	Float32	1663.5	0	0	Float32
+PatternVectors	sum(sin.(p) .* x), PaddedFillPattern, Zygote	Float32	14570.0	121080	29	Float32
+PatternVectors	sum(sin.(p) .* x), PaddedFillPattern, Mooncake	Float32	30935.0	160672	15	Float32
+PatternVectors	sum(p), EvenOddPattern	Float32	2.5298804780876494	0	0	Float32
+PatternVectors	exp.(p), EvenOddPattern	Float32	8.334661354581673	0	0	Float32
+PatternVectors	p .* x, EvenOddPattern	Float32	5791.5	40072	3	Float32
+PatternVectors	poly.(p) .* x .+ 1, EvenOddPattern	Float32	5701.0	40072	3	Float32
+PatternVectors	sum(exp.(p) .* x), EvenOddPattern	Float32	6600.0	40072	3	Float32
+PatternVectors	dot(p, x), EvenOddPattern	Float32	860.4545454545455	0	0	Float32
+PatternVectors	sum(sin.(p) .* x), EvenOddPattern, Zygote	Float32	20141.0	120952	29	Float32
+PatternVectors	sum(sin.(p) .* x), EvenOddPattern, Mooncake	Float32	26441.0	160656	15	Float32
+PatternVectors	sum(p), PaddedEvenOddPattern	Float32	2.5083798882681565	0	0	Float32
+PatternVectors	exp.(p), PaddedEvenOddPattern	Float32	29.598540145985403	0	0	Float32
+PatternVectors	p .* x, PaddedEvenOddPattern	Float32	6061.4	40072	3	Float32
+PatternVectors	poly.(p) .* x .+ 1, PaddedEvenOddPattern	Float32	5489.75	40072	3	Float32
+PatternVectors	sum(exp.(p) .* x), PaddedEvenOddPattern	Float32	6397.0	40072	3	Float32
+PatternVectors	dot(p, x), PaddedEvenOddPattern	Float32	2166.5	0	0	Float32
+PatternVectors	sum(sin.(p) .* x), PaddedEvenOddPattern, Zygote	Float32	18942.0	121096	29	Float32
+PatternVectors	sum(sin.(p) .* x), PaddedEvenOddPattern, Mooncake	Float32	30818.0	160672	15	Float32
+PatternVectors	sum(exp.(t p) .* x), EvenOddPattern, ForwardDiff	Float32	16078.0	80072	3	Float32

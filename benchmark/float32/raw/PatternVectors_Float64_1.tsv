@@ -1,0 +1,57 @@
+PatternVectors	sum(p), ZeroPattern	Float64	1.2693266832917707	0	0	Float64
+PatternVectors	exp.(p), ZeroPattern	Float64	2.1973684210526314	0	0	Float64
+PatternVectors	p .* x, ZeroPattern	Float64	10894.0	80072	3	Float64
+PatternVectors	poly.(p) .* x .+ 1, ZeroPattern	Float64	10699.0	80072	3	Float64
+PatternVectors	sum(exp.(p) .* x), ZeroPattern	Float64	12590.0	80072	3	Float64
+PatternVectors	dot(p, x), ZeroPattern	Float64	1228.2857142857142	0	0	Float64
+PatternVectors	sum(sin.(p) .* x), ZeroPattern, Zygote	Float64	36776.0	240936	29	Float64
+PatternVectors	sum(sin.(p) .* x), ZeroPattern, Mooncake	Float64	36819.0	320656	15	Float64
+PatternVectors	sum(p), FillPattern	Float64	2.199300699300699	0	0	Float64
+PatternVectors	exp.(p), FillPattern	Float64	4.416974169741698	0	0	Float64
+PatternVectors	p .* x, FillPattern	Float64	7882.5	80072	3	Float64
+PatternVectors	poly.(p) .* x .+ 1, FillPattern	Float64	8362.666666666666	80072	3	Float64
+PatternVectors	sum(exp.(p) .* x), FillPattern	Float64	9313.0	80072	3	Float64
+PatternVectors	dot(p, x), FillPattern	Float64	1009.8571428571429	0	0	Float64
+PatternVectors	sum(sin.(p) .* x), FillPattern, Zygote	Float64	27476.0	240952	29	Float64
+PatternVectors	sum(sin.(p) .* x), FillPattern, Mooncake	Float64	37855.0	320656	15	Float64
+PatternVectors	sum(p), InitialValuePattern	Float64	2.5092250922509227	0	0	Float64
+PatternVectors	exp.(p), InitialValuePattern	Float64	7.453674121405751	0	0	Float64
+PatternVectors	p .* x, InitialValuePattern	Float64	7921.5	80072	3	Float64
+PatternVectors	poly.(p) .* x .+ 1, InitialValuePattern	Float64	8031.0	80072	3	Float64
+PatternVectors	sum(exp.(p) .* x), InitialValuePattern	Float64	12278.0	80072	3	Float64
+PatternVectors	dot(p, x), InitialValuePattern	Float64	1798.6	0	0	Float64
+PatternVectors	sum(sin.(p) .* x), InitialValuePattern, Zygote	Float64	37514.0	241096	29	Float64
+PatternVectors	sum(sin.(p) .* x), InitialValuePattern, Mooncake	Float64	39950.0	320672	15	Float64
+PatternVectors	sum(p), FinalValuePattern	Float64	2.4940119760479043	0	0	Float64
+PatternVectors	exp.(p), FinalValuePattern	Float64	7.692737430167598	0	0	Float64
+PatternVectors	p .* x, FinalValuePattern	Float64	8524.5	80072	3	Float64
+PatternVectors	poly.(p) .* x .+ 1, FinalValuePattern	Float64	8714.5	80072	3	Float64
+PatternVectors	sum(exp.(p) .* x), FinalValuePattern	Float64	9720.0	80072	3	Float64
+PatternVectors	dot(p, x), FinalValuePattern	Float64	1691.5	0	0	Float64
+PatternVectors	sum(sin.(p) .* x), FinalValuePattern, Zygote	Float64	28456.0	241096	29	Float64
+PatternVectors	sum(sin.(p) .* x), FinalValuePattern, Mooncake	Float64	40331.0	320672	15	Float64
+PatternVectors	sum(p), PaddedFillPattern	Float64	2.4701195219123506	0	0	Float64
+PatternVectors	exp.(p), PaddedFillPattern	Float64	14.73049645390071	0	0	Float64
+PatternVectors	p .* x, PaddedFillPattern	Float64	9610.0	80072	3	Float64
+PatternVectors	poly.(p) .* x .+ 1, PaddedFillPattern	Float64	9080.5	80072	3	Float64
+PatternVectors	sum(exp.(p) .* x), PaddedFillPattern	Float64	11211.0	80072	3	Float64
+PatternVectors	dot(p, x), PaddedFillPattern	Float64	2268.75	0	0	Float64
+PatternVectors	sum(sin.(p) .* x), PaddedFillPattern, Zygote	Float64	30791.0	241192	29	Float64
+PatternVectors	sum(sin.(p) .* x), PaddedFillPattern, Mooncake	Float64	44153.0	320672	15	Float64
+PatternVectors	sum(p), EvenOddPattern	Float64	3.3962264150943398	0	0	Float64
+PatternVectors	exp.(p), EvenOddPattern	Float64	7.435754189944134	0	0	Float64
+PatternVectors	p .* x, EvenOddPattern	Float64	10737.0	80072	3	Float64
+PatternVectors	poly.(p) .* x .+ 1, EvenOddPattern	Float64	8574.5	80072	3	Float64
+PatternVectors	sum(exp.(p) .* x), EvenOddPattern	Float64	9140.0	80072	3	Float64
+PatternVectors	dot(p, x), EvenOddPattern	Float64	1233.3333333333333	0	0	Float64
+PatternVectors	sum(sin.(p) .* x), EvenOddPattern, Zygote	Float64	29299.0	241096	29	Float64
+PatternVectors	sum(sin.(p) .* x), EvenOddPattern, Mooncake	Float64	39613.0	320672	15	Float64
+PatternVectors	sum(p), PaddedEvenOddPattern	Float64	2.946107784431138	0	0	Float64
+PatternVectors	exp.(p), PaddedEvenOddPattern	Float64	17.068181818181817	0	0	Float64
+PatternVectors	p .* x, PaddedEvenOddPattern	Float64	9933.333333333334	80072	3	Float64
+PatternVectors	poly.(p) .* x .+ 1, PaddedEvenOddPattern	Float64	9435.5	80072	3	Float64
+PatternVectors	sum(exp.(p) .* x), PaddedEvenOddPattern	Float64	10664.5	80072	3	Float64
+PatternVectors	dot(p, x), PaddedEvenOddPattern	Float64	2517.0	0	0	Float64
+PatternVectors	sum(sin.(p) .* x), PaddedEvenOddPattern, Zygote	Float64	30442.0	241336	29	Float64
+PatternVectors	sum(sin.(p) .* x), PaddedEvenOddPattern, Mooncake	Float64	48243.0	320688	15	Float64
+PatternVectors	sum(exp.(t p) .* x), EvenOddPattern, ForwardDiff	Float64	22136.0	160072	3	Float64

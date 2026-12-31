@@ -56,7 +56,7 @@ function main(package, type, output, filter_ = ""; seconds = parse(Float64, get(
         end
     end
     serialize(output * ".jls", results)
-    isempty(filter_) && serialize(joinpath(dirname(output), package * "_tolerances.jls"), Dict(case.name => case.tolerance for case in CASES))
+    serialize(output * "_tolerances", Dict(case.name => case.tolerance for case in CASES))
     GC.gc()
     if haskey(ENV, "BENCH_WAIT")
         touch(output * ".ready")

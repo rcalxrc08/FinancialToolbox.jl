@@ -26,7 +26,7 @@ for file in sort(filter(endswith(".tsv"), readdir(folder; join = true)))
         types[key] in (type, "") || (m = "$package | $name | $type: the result has the type $(types[key])"; m in problems || push!(problems, m))
     end
 end
-values_of(package, type) = (f = joinpath(folder, "$(package)_$(type)_1.jls"); isfile(f) ? deserialize(f) : Dict())
+values_of(package, type) = mapreduce(deserialize, merge, filter(f -> startswith(basename(f), package) && endswith(f, "_$(type)_1.jls"), readdir(folder; join = true)); init = Dict{String, Any}())
 for package in unique(first.(order))
     v64, v32 = values_of(package, "Float64"), values_of(package, "Float32")
     allowed = tolerances(package)
