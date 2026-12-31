@@ -1,0 +1,21 @@
+FinancialFFT	Kou, CosMethod(256), option	Float64	17314.0	18800	21	Float64
+FinancialFFT	Kou, CosMethod(256), smile of 101	Float64	31394.0	28080	41	Float64
+FinancialFFT	Kou, CosMethod(1e-3), option	Float64	22664.0	1360	15	Float64
+FinancialFFT	Kou, CosMethod(1e-3), smile of 101	Float64	29220.0	11568	37	Float64
+FinancialFFT	Kou, LewisMethod(400, 4001), option	Float64	122740.0	64408	9	Float64
+FinancialFFT	Kou, LewisMethod(400, 4001), smile of 101	Float64	215049.0	146992	41	Float64
+FinancialFFT	Kou, LewisMethod(1e-3), option	Float64	18678.0	2336	6	Float64
+FinancialFFT	Kou, LewisMethod(1e-3), smile of 101	Float64	33392.0	14384	35	Float64
+FinancialFFT	Kou, CarrMadanLewisMethod(400, 12), option	Float64	385335.0	459888	35	Float64
+FinancialFFT	Kou, CarrMadanLewisMethod(400, 12), smile of 101	Float64	389870.0	464400	41	Float64
+FinancialFFT	Kou, CarrMadanMethod(400, 12), option	Float64	408121.0	492928	39	Float64
+FinancialFFT	Kou, CarrMadanMethod(400, 12), smile of 101	Float64	415052.0	496512	43	Float64
+FinancialFFT	Kou, CosDensityMethod(), option	Float64	50210.0	14416	23	Float64
+FinancialFFT	Kou, CosDensityMethod(), smile of 101	Float64	4.417241e6	847696	46	Float64
+FinancialFFT	Kou, FFTDensityInverter(), option	Float64	614964.0	781232	69	Float64
+FinancialFFT	Kou, FFTDensityInverter(), smile of 101	Float64	3.865441e6	12266592	84	Float64
+FinancialFFT	Kou, CosMethod(256), surface of 9 x 13	Float64	195655.0	186624	383	Float64
+FinancialFFT	Kou, CosMethod(256), surface of 9 x 13 on a plan	Float64	191720.0	186624	383	Float64
+FinancialFFT	Kou, LewisMethod(400, 4001), surface of 9 x 13	Float64	1.283165e6	1313856	375	Float64
+FinancialFFT	Kou, LewisMethod(400, 4001), surface of 9 x 13 on a plan	Float64	670729.0	1204688	361	Float64
+FinancialFFT	Kou, Chernoff range	Float64	2193.6	0	0	Float64

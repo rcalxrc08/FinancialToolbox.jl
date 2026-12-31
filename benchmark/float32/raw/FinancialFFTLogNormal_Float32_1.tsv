@@ -1,0 +1,21 @@
+FinancialFFT	LogNormalMixture, CosMethod(256), option	Float32	12462.0	18032	29	Float32
+FinancialFFT	LogNormalMixture, CosMethod(256), smile of 101	Float32	19706.0	22832	49	Float32
+FinancialFFT	LogNormalMixture, CosMethod(1e-3), option	Float32	22092.0	1792	23	Float32
+FinancialFFT	LogNormalMixture, CosMethod(1e-3), smile of 101	Float32	29202.0	7072	45	Float32
+FinancialFFT	LogNormalMixture, LewisMethod(400, 4001), option	Float32	125649.0	96952	21	Float32
+FinancialFFT	LogNormalMixture, LewisMethod(400, 4001), smile of 101	Float32	156078.0	135264	51	Float32
+FinancialFFT	LogNormalMixture, LewisMethod(1e-3), option	Float32	19672.0	3952	14	Float32
+FinancialFFT	LogNormalMixture, LewisMethod(1e-3), smile of 101	Float32	27282.0	10448	43	Float32
+FinancialFFT	LogNormalMixture, CarrMadanLewisMethod(400, 12), option	Float32	294393.0	361872	47	Float32
+FinancialFFT	LogNormalMixture, CarrMadanLewisMethod(400, 12), smile of 101	Float32	295717.0	364144	53	Float32
+FinancialFFT	LogNormalMixture, CarrMadanMethod(400, 12), option	Float32	319248.0	378528	51	Float32
+FinancialFFT	LogNormalMixture, CarrMadanMethod(400, 12), smile of 101	Float32	334860.0	380320	55	Float32
+FinancialFFT	LogNormalMixture, CosDensityMethod(), option	Float32	38763.0	11872	29	Float32
+FinancialFFT	LogNormalMixture, CosDensityMethod(), smile of 101	Float32	3.300856e6	429064	53	Float32
+FinancialFFT	LogNormalMixture, FFTDensityInverter(), option	Float32	468503.0	671184	81	Float32
+FinancialFFT	LogNormalMixture, FFTDensityInverter(), smile of 101	Float32	2.827288e6	8054016	96	Float32
+FinancialFFT	LogNormalMixture, CosMethod(256), surface of 9 x 13	Float32	138769.0	173152	447	Float32
+FinancialFFT	LogNormalMixture, CosMethod(256), surface of 9 x 13 on a plan	Float32	138821.0	173152	447	Float32
+FinancialFFT	LogNormalMixture, LewisMethod(400, 4001), surface of 9 x 13	Float32	867678.0	1200464	469	Float32
+FinancialFFT	LogNormalMixture, LewisMethod(400, 4001), surface of 9 x 13 on a plan	Float32	861851.0	1129240	452	Float32
+FinancialFFT	LogNormalMixture, Chernoff range	Float32	1332.625	0	0	Float32

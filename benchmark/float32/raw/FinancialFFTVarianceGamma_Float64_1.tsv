@@ -1,0 +1,35 @@
+FinancialFFT	VarianceGamma, CosMethod(256), option	Float64	17543.0	19488	23	Float64
+FinancialFFT	VarianceGamma, CosMethod(256), smile of 101	Float64	33387.0	28768	43	Float64
+FinancialFFT	VarianceGamma, CosMethod(256), cash-or-nothing smile of 101	Float64	31911.0	26912	39	Float64
+FinancialFFT	VarianceGamma, CosMethod(1e-3), option	Float64	37559.0	1936	15	Float64
+FinancialFFT	VarianceGamma, CosMethod(1e-3), smile of 101	Float64	55160.0	12144	37	Float64
+FinancialFFT	VarianceGamma, CosMethod(1e-3), cash-or-nothing smile of 101	Float64	44440.0	10000	33	Float64
+FinancialFFT	VarianceGamma, LewisMethod(400, 4001), option	Float64	112630.0	64408	9	Float64
+FinancialFFT	VarianceGamma, LewisMethod(400, 4001), smile of 101	Float64	321579.0	168496	41	Float64
+FinancialFFT	VarianceGamma, LewisMethod(400, 4001), cash-or-nothing smile of 101	Float64	323060.0	169456	44	Float64
+FinancialFFT	VarianceGamma, LewisMethod(1e-3), option	Float64	38888.0	3696	6	Float64
+FinancialFFT	VarianceGamma, LewisMethod(1e-3), smile of 101	Float64	55261.0	18256	35	Float64
+FinancialFFT	VarianceGamma, LewisMethod(1e-3), cash-or-nothing smile of 101	Float64	51812.0	14544	38	Float64
+FinancialFFT	VarianceGamma, CarrMadanLewisMethod(400, 12), option	Float64	424336.0	459888	35	Float64
+FinancialFFT	VarianceGamma, CarrMadanLewisMethod(400, 12), smile of 101	Float64	432979.0	464400	41	Float64
+FinancialFFT	VarianceGamma, CarrMadanLewisMethod(400, 12), cash-or-nothing smile of 101	Float64	441478.0	497168	41	Float64
+FinancialFFT	VarianceGamma, CarrMadanMethod(400, 12), option	Float64	437379.0	492928	39	Float64
+FinancialFFT	VarianceGamma, CarrMadanMethod(400, 12), smile of 101	Float64	451910.0	496512	43	Float64
+FinancialFFT	VarianceGamma, CarrMadanMethod(400, 12), cash-or-nothing smile of 101	Float64	456323.0	497440	45	Float64
+FinancialFFT	VarianceGamma, CosDensityMethod(), option	Float64	50384.0	14416	23	Float64
+FinancialFFT	VarianceGamma, CosDensityMethod(), smile of 101	Float64	4.403027e6	847696	46	Float64
+FinancialFFT	VarianceGamma, CosDensityMethod(), cash-or-nothing smile of 101	Float64	2.298182e6	847696	46	Float64
+FinancialFFT	VarianceGamma, FFTDensityInverter(), option	Float64	719697.0	781232	69	Float64
+FinancialFFT	VarianceGamma, FFTDensityInverter(), smile of 101	Float64	3.558599e6	12266592	84	Float64
+FinancialFFT	VarianceGamma, FFTDensityInverter(), cash-or-nothing smile of 101	Float64	3.028368e6	12266592	84	Float64
+FinancialFFT	VarianceGamma, CosMethod(256), surface of 9 x 13	Float64	194612.0	191088	393	Float64
+FinancialFFT	VarianceGamma, CosMethod(256), surface of 9 x 13 on a plan	Float64	197033.0	191088	393	Float64
+FinancialFFT	VarianceGamma, LewisMethod(400, 4001), surface of 9 x 13	Float64	1.470299e6	1462464	375	Float64
+FinancialFFT	VarianceGamma, LewisMethod(400, 4001), surface of 9 x 13 on a plan	Float64	818481.0	1353296	361	Float64
+FinancialFFT	VarianceGamma, Chernoff range	Float64	2026.8	0	0	Float64
+FinancialFFT	VarianceGamma, CosMethod(256), smile of 13, ForwardDiff	Float64	55507.0	118128	64	Float64
+FinancialFFT	VarianceGamma, CosMethod(256), smile of 13, Zygote	Float64	87174.0	206160	806	Float64
+FinancialFFT	VarianceGamma, CosMethod(256), smile of 13, Mooncake	Float64	76960.0	55288	165	Float64
+FinancialFFT	VarianceGamma, LewisMethod(400, 4001), smile of 13, ForwardDiff	Float64	379435.0	936512	62	Float64
+FinancialFFT	VarianceGamma, LewisMethod(400, 4001), smile of 13, Zygote	Float64	861614.0	1794776	6751	Float64
+FinancialFFT	VarianceGamma, LewisMethod(400, 4001), smile of 13, Mooncake	Float64	547433.0	423360	158	Float64

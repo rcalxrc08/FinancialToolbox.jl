@@ -1,0 +1,35 @@
+FinancialFFT	Heston, CosMethod(256), option	Float32	25975.0	10512	17	Float32
+FinancialFFT	Heston, CosMethod(256), smile of 101	Float32	39418.0	15312	37	Float32
+FinancialFFT	Heston, CosMethod(256), cash-or-nothing smile of 101	Float32	38014.0	14352	33	Float32
+FinancialFFT	Heston, CosMethod(1e-3), option	Float32	35215.0	1568	15	Float32
+FinancialFFT	Heston, CosMethod(1e-3), smile of 101	Float32	40789.0	6880	37	Float32
+FinancialFFT	Heston, CosMethod(1e-3), cash-or-nothing smile of 101	Float32	39072.0	5728	33	Float32
+FinancialFFT	Heston, LewisMethod(400, 4001), option	Float32	173777.0	32408	9	Float32
+FinancialFFT	Heston, LewisMethod(400, 4001), smile of 101	Float32	278469.0	76592	41	Float32
+FinancialFFT	Heston, LewisMethod(400, 4001), cash-or-nothing smile of 101	Float32	274968.0	77104	44	Float32
+FinancialFFT	Heston, LewisMethod(1e-3), option	Float32	36214.0	2416	6	Float32
+FinancialFFT	Heston, LewisMethod(1e-3), smile of 101	Float32	56745.0	10640	35	Float32
+FinancialFFT	Heston, LewisMethod(1e-3), cash-or-nothing smile of 101	Float32	48499.0	8624	38	Float32
+FinancialFFT	Heston, CarrMadanLewisMethod(400, 12), option	Float32	486541.0	230512	35	Float32
+FinancialFFT	Heston, CarrMadanLewisMethod(400, 12), smile of 101	Float32	483398.0	232784	41	Float32
+FinancialFFT	Heston, CarrMadanLewisMethod(400, 12), cash-or-nothing smile of 101	Float32	512929.0	249168	41	Float32
+FinancialFFT	Heston, CarrMadanMethod(400, 12), option	Float32	512435.0	247168	39	Float32
+FinancialFFT	Heston, CarrMadanMethod(400, 12), smile of 101	Float32	527684.0	248960	43	Float32
+FinancialFFT	Heston, CarrMadanMethod(400, 12), cash-or-nothing smile of 101	Float32	509265.0	249440	45	Float32
+FinancialFFT	Heston, CosDensityMethod(), option	Float32	46182.0	7392	21	Float32
+FinancialFFT	Heston, CosDensityMethod(), smile of 101	Float32	3.297045e6	424584	45	Float32
+FinancialFFT	Heston, CosDensityMethod(), cash-or-nothing smile of 101	Float32	1.688463e6	424584	45	Float32
+FinancialFFT	Heston, FFTDensityInverter(), option	Float32	837547.0	408496	69	Float32
+FinancialFFT	Heston, FFTDensityInverter(), smile of 101	Float32	4.480859e6	7791328	84	Float32
+FinancialFFT	Heston, FFTDensityInverter(), cash-or-nothing smile of 101	Float32	3.772923e6	7791328	84	Float32
+FinancialFFT	Heston, CosMethod(256), surface of 9 x 13	Float32	265454.0	102528	339	Float32
+FinancialFFT	Heston, CosMethod(256), surface of 9 x 13 on a plan	Float32	264815.0	102528	339	Float32
+FinancialFFT	Heston, LewisMethod(400, 4001), surface of 9 x 13	Float32	1.925074e6	681424	373	Float32
+FinancialFFT	Heston, LewisMethod(400, 4001), surface of 9 x 13 on a plan	Float32	1.138558e6	723152	377	Float32
+FinancialFFT	Heston, Chernoff range	Float32	2943.3333333333335	0	0	Float32
+FinancialFFT	Heston, CosMethod(256), smile of 13, ForwardDiff	Float32	64703.0	84016	67	Float32
+FinancialFFT	Heston, CosMethod(256), smile of 13, Zygote	Float32	89263.0	108192	780	Float32
+FinancialFFT	Heston, CosMethod(256), smile of 13, Mooncake	Float32	83016.0	51896	167	Float32
+FinancialFFT	Heston, LewisMethod(400, 4001), smile of 13, ForwardDiff	Float32	372533.0	594528	65	Float32
+FinancialFFT	Heston, LewisMethod(400, 4001), smile of 13, Zygote	Float32	717526.0	892376	6649	Float32
+FinancialFFT	Heston, LewisMethod(400, 4001), smile of 13, Mooncake	Float32	550484.0	350048	178	Float32

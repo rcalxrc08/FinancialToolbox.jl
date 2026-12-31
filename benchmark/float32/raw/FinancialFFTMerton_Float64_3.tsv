@@ -1,0 +1,21 @@
+FinancialFFT	Merton, CosMethod(256), option	Float64	10161.0	17680	21	Float64
+FinancialFFT	Merton, CosMethod(256), smile of 101	Float64	21516.0	26960	41	Float64
+FinancialFFT	Merton, CosMethod(1e-3), option	Float64	13249.0	1344	15	Float64
+FinancialFFT	Merton, CosMethod(1e-3), smile of 101	Float64	18253.0	11552	37	Float64
+FinancialFFT	Merton, LewisMethod(400, 4001), option	Float64	60969.0	64408	9	Float64
+FinancialFFT	Merton, LewisMethod(400, 4001), smile of 101	Float64	141491.0	146992	41	Float64
+FinancialFFT	Merton, LewisMethod(1e-3), option	Float64	10475.0	2512	6	Float64
+FinancialFFT	Merton, LewisMethod(1e-3), smile of 101	Float64	22274.0	14832	35	Float64
+FinancialFFT	Merton, CarrMadanLewisMethod(400, 12), option	Float64	282773.0	459888	35	Float64
+FinancialFFT	Merton, CarrMadanLewisMethod(400, 12), smile of 101	Float64	289497.0	464400	41	Float64
+FinancialFFT	Merton, CarrMadanMethod(400, 12), option	Float64	313460.0	492928	39	Float64
+FinancialFFT	Merton, CarrMadanMethod(400, 12), smile of 101	Float64	322264.0	496512	43	Float64
+FinancialFFT	Merton, CosDensityMethod(), option	Float64	46056.0	14416	23	Float64
+FinancialFFT	Merton, CosDensityMethod(), smile of 101	Float64	4.420845e6	847696	46	Float64
+FinancialFFT	Merton, FFTDensityInverter(), option	Float64	344560.0	781232	69	Float64
+FinancialFFT	Merton, FFTDensityInverter(), smile of 101	Float64	3.323266e6	12266592	84	Float64
+FinancialFFT	Merton, CosMethod(256), surface of 9 x 13	Float64	124338.0	175744	375	Float64
+FinancialFFT	Merton, CosMethod(256), surface of 9 x 13 on a plan	Float64	124366.0	175744	375	Float64
+FinancialFFT	Merton, LewisMethod(400, 4001), surface of 9 x 13	Float64	859235.0	1313600	375	Float64
+FinancialFFT	Merton, LewisMethod(400, 4001), surface of 9 x 13 on a plan	Float64	591146.0	1204432	361	Float64
+FinancialFFT	Merton, Chernoff range	Float64	1321.857142857143	0	0	Float64

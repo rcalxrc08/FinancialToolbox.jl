@@ -1,0 +1,27 @@
+FinancialFFT	BlackScholes, CosMethod(256), option	Float64	5229.5	17520	21	Float64
+FinancialFFT	BlackScholes, CosMethod(256), smile of 101	Float64	14710.0	26800	41	Float64
+FinancialFFT	BlackScholes, CosMethod(1e-3), option	Float64	7185.5	1216	15	Float64
+FinancialFFT	BlackScholes, CosMethod(1e-3), smile of 101	Float64	12058.0	11552	37	Float64
+FinancialFFT	BlackScholes, LewisMethod(400, 4001), option	Float64	27323.0	64408	9	Float64
+FinancialFFT	BlackScholes, LewisMethod(400, 4001), smile of 101	Float64	109834.0	147120	41	Float64
+FinancialFFT	BlackScholes, LewisMethod(1e-3), option	Float64	5092.5	2592	6	Float64
+FinancialFFT	BlackScholes, LewisMethod(1e-3), smile of 101	Float64	17229.0	15344	35	Float64
+FinancialFFT	BlackScholes, CarrMadanLewisMethod(400, 12), option	Float64	211328.0	459888	35	Float64
+FinancialFFT	BlackScholes, CarrMadanLewisMethod(400, 12), smile of 101	Float64	221752.0	464400	41	Float64
+FinancialFFT	BlackScholes, CarrMadanMethod(400, 12), option	Float64	226142.0	492928	39	Float64
+FinancialFFT	BlackScholes, CarrMadanMethod(400, 12), smile of 101	Float64	235878.0	496512	43	Float64
+FinancialFFT	BlackScholes, CosDensityMethod(), option	Float64	43070.0	14416	23	Float64
+FinancialFFT	BlackScholes, CosDensityMethod(), smile of 101	Float64	4.347536e6	847696	46	Float64
+FinancialFFT	BlackScholes, FFTDensityInverter(), option	Float64	264726.0	781232	69	Float64
+FinancialFFT	BlackScholes, FFTDensityInverter(), smile of 101	Float64	3.47317e6	12266592	84	Float64
+FinancialFFT	BlackScholes, CosMethod(256), surface of 9 x 13	Float64	70206.0	173376	375	Float64
+FinancialFFT	BlackScholes, CosMethod(256), surface of 9 x 13 on a plan	Float64	70227.0	173376	375	Float64
+FinancialFFT	BlackScholes, LewisMethod(400, 4001), surface of 9 x 13	Float64	531648.0	1314240	375	Float64
+FinancialFFT	BlackScholes, LewisMethod(400, 4001), surface of 9 x 13 on a plan	Float64	543757.0	1205072	361	Float64
+FinancialFFT	BlackScholes, Chernoff range	Float64	319.2692307692308	0	0	Float64
+FinancialFFT	BlackScholes, CosMethod(256), smile of 13, ForwardDiff	Float64	25093.0	60528	60	Float64
+FinancialFFT	BlackScholes, CosMethod(256), smile of 13, Zygote	Float64	49162.0	155448	553	Float64
+FinancialFFT	BlackScholes, CosMethod(256), smile of 13, Mooncake	Float64	47840.0	43880	104	Float64
+FinancialFFT	BlackScholes, LewisMethod(400, 4001), smile of 13, ForwardDiff	Float64	105587.0	432032	58	Float64
+FinancialFFT	BlackScholes, LewisMethod(400, 4001), smile of 13, Zygote	Float64	547354.0	1457808	6607	Float64
+FinancialFFT	BlackScholes, LewisMethod(400, 4001), smile of 13, Mooncake	Float64	337612.0	314912	107	Float64

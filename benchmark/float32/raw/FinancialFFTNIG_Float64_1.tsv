@@ -1,0 +1,27 @@
+FinancialFFT	NIG, CosMethod(256), option	Float64	10001.0	19488	23	Float64
+FinancialFFT	NIG, CosMethod(256), smile of 101	Float64	25746.0	28768	43	Float64
+FinancialFFT	NIG, CosMethod(1e-3), option	Float64	17203.0	1936	15	Float64
+FinancialFFT	NIG, CosMethod(1e-3), smile of 101	Float64	23246.0	12144	37	Float64
+FinancialFFT	NIG, LewisMethod(400, 4001), option	Float64	51084.0	64408	9	Float64
+FinancialFFT	NIG, LewisMethod(400, 4001), smile of 101	Float64	264609.0	168496	41	Float64
+FinancialFFT	NIG, LewisMethod(1e-3), option	Float64	13036.0	3360	6	Float64
+FinancialFFT	NIG, LewisMethod(1e-3), smile of 101	Float64	27306.0	16752	35	Float64
+FinancialFFT	NIG, CarrMadanLewisMethod(400, 12), option	Float64	296338.0	459888	35	Float64
+FinancialFFT	NIG, CarrMadanLewisMethod(400, 12), smile of 101	Float64	305780.0	464400	41	Float64
+FinancialFFT	NIG, CarrMadanMethod(400, 12), option	Float64	323130.0	492928	39	Float64
+FinancialFFT	NIG, CarrMadanMethod(400, 12), smile of 101	Float64	332375.0	496512	43	Float64
+FinancialFFT	NIG, CosDensityMethod(), option	Float64	46745.0	14416	23	Float64
+FinancialFFT	NIG, CosDensityMethod(), smile of 101	Float64	4.390357e6	847696	46	Float64
+FinancialFFT	NIG, FFTDensityInverter(), option	Float64	389834.0	781232	69	Float64
+FinancialFFT	NIG, FFTDensityInverter(), smile of 101	Float64	3.622766e6	12266592	84	Float64
+FinancialFFT	NIG, CosMethod(256), surface of 9 x 13	Float64	126433.0	191088	393	Float64
+FinancialFFT	NIG, CosMethod(256), surface of 9 x 13 on a plan	Float64	126108.0	191088	393	Float64
+FinancialFFT	NIG, LewisMethod(400, 4001), surface of 9 x 13	Float64	933805.0	1452352	375	Float64
+FinancialFFT	NIG, LewisMethod(400, 4001), surface of 9 x 13 on a plan	Float64	727224.0	1343184	361	Float64
+FinancialFFT	NIG, Chernoff range	Float64	1889.4	0	0	Float64
+FinancialFFT	NIG, CosMethod(256), smile of 13, ForwardDiff	Float64	57911.0	118128	64	Float64
+FinancialFFT	NIG, CosMethod(256), smile of 13, Zygote	Float64	106222.0	229624	879	Float64
+FinancialFFT	NIG, CosMethod(256), smile of 13, Mooncake	Float64	84823.0	55288	165	Float64
+FinancialFFT	NIG, LewisMethod(400, 4001), smile of 13, ForwardDiff	Float64	407349.0	936512	62	Float64
+FinancialFFT	NIG, LewisMethod(400, 4001), smile of 13, Zygote	Float64	893248.0	1957248	6819	Float64
+FinancialFFT	NIG, LewisMethod(400, 4001), smile of 13, Mooncake	Float64	644088.0	423360	158	Float64

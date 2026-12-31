@@ -1,0 +1,21 @@
+FinancialFFT	LogNormalMixture, CosMethod(256), option	Float64	17357.0	35728	33	Float64
+FinancialFFT	LogNormalMixture, CosMethod(256), smile of 101	Float64	32486.0	45008	53	Float64
+FinancialFFT	LogNormalMixture, CosMethod(1e-3), option	Float64	24195.0	2720	23	Float64
+FinancialFFT	LogNormalMixture, CosMethod(1e-3), smile of 101	Float64	28080.0	12928	45	Float64
+FinancialFFT	LogNormalMixture, LewisMethod(400, 4001), option	Float64	95089.0	192952	21	Float64
+FinancialFFT	LogNormalMixture, LewisMethod(400, 4001), smile of 101	Float64	175699.0	275664	53	Float64
+FinancialFFT	LogNormalMixture, LewisMethod(1e-3), option	Float64	18576.0	7312	14	Float64
+FinancialFFT	LogNormalMixture, LewisMethod(1e-3), smile of 101	Float64	30840.0	19952	43	Float64
+FinancialFFT	LogNormalMixture, CarrMadanLewisMethod(400, 12), option	Float64	364030.0	722320	47	Float64
+FinancialFFT	LogNormalMixture, CarrMadanLewisMethod(400, 12), smile of 101	Float64	373499.0	726832	53	Float64
+FinancialFFT	LogNormalMixture, CarrMadanMethod(400, 12), option	Float64	392967.0	755360	51	Float64
+FinancialFFT	LogNormalMixture, CarrMadanMethod(400, 12), smile of 101	Float64	404775.0	758944	55	Float64
+FinancialFFT	LogNormalMixture, CosDensityMethod(), option	Float64	52750.0	23152	35	Float64
+FinancialFFT	LogNormalMixture, CosDensityMethod(), smile of 101	Float64	4.481863e6	856432	58	Float64
+FinancialFFT	LogNormalMixture, FFTDensityInverter(), option	Float64	550635.0	1306064	81	Float64
+FinancialFFT	LogNormalMixture, FFTDensityInverter(), smile of 101	Float64	3.513488e6	12791424	96	Float64
+FinancialFFT	LogNormalMixture, CosMethod(256), surface of 9 x 13	Float64	197875.0	337248	483	Float64
+FinancialFFT	LogNormalMixture, CosMethod(256), surface of 9 x 13 on a plan	Float64	197232.0	337248	483	Float64
+FinancialFFT	LogNormalMixture, LewisMethod(400, 4001), surface of 9 x 13	Float64	1.230488e6	2470880	483	Float64
+FinancialFFT	LogNormalMixture, LewisMethod(400, 4001), surface of 9 x 13 on a plan	Float64	1.22232e6	2329576	466	Float64
+FinancialFFT	LogNormalMixture, Chernoff range	Float64	1710.5	0	0	Float64

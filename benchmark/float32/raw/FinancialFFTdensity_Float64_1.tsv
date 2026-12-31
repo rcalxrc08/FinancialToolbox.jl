@@ -1,0 +1,4 @@
+FinancialFFT	CosDensityMethod(), density setup	Float64	2360.0	4424	7	
+FinancialFFT	CosDensityMethod(), density_values, 1000 points	Float64	49592.0	33888	21	Float64
+FinancialFFT	FFTDensityInverter(), density setup	Float64	224684.0	656312	24	
+FinancialFFT	FFTDensityInverter(), density_values, 1000 points	Float64	10556.0	97312	42	Float64
