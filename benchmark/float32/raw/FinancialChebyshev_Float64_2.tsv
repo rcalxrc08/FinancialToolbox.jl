@@ -1,0 +1,36 @@
+FinancialChebyshev	BlackScholes, closed form, fit, degree 16	Float64	200004.0	127096	2159	Float64
+FinancialChebyshev	BlackScholes, closed form, fit, adaptive degree	Float64	269711.0	136584	2265	Float64
+FinancialChebyshev	BlackScholes, closed form, smile, inner pricer	Float64	304.7647058823529	240	4	Float64
+FinancialChebyshev	BlackScholes, closed form, smile, proxy	Float64	587.7272727272727	704	8	Float64
+FinancialChebyshev	BlackScholes, closed form, option, proxy	Float64	207.82857142857142	0	0	Float64
+FinancialChebyshev	BlackScholes, closed form, smile, other parameters	Float64	589.1666666666666	704	8	Float64
+FinancialChebyshev	BlackScholes, closed form, smile, ForwardDiff	Float64	1456.6	1648	15	Float64
+FinancialChebyshev	BlackScholes, closed form, smile, Zygote	Float64	1490.6666666666667	6128	33	Float64
+FinancialChebyshev	BlackScholes, closed form, smile, Mooncake	Float64	14493.0	18208	50	Float64
+FinancialChebyshev	BlackScholes, Monte Carlo, fit, degree 16	Float64	3.7178988e7	134544544	2546	Float64
+FinancialChebyshev	BlackScholes, Monte Carlo, fit, adaptive degree	Float64	1.9127845e7	71767424	1588	Float64
+FinancialChebyshev	BlackScholes, Monte Carlo, smile, inner pricer	Float64	582559.0	2401408	30	Float64
+FinancialChebyshev	BlackScholes, Monte Carlo, smile, proxy	Float64	590.9166666666666	704	8	Float64
+FinancialChebyshev	BlackScholes, Monte Carlo, option, proxy	Float64	209.47368421052633	0	0	Float64
+FinancialChebyshev	BlackScholes, Monte Carlo, smile, other parameters	Float64	590.4285714285714	704	8	Float64
+FinancialChebyshev	BlackScholes, Monte Carlo, smile, ForwardDiff	Float64	1483.3333333333333	1808	15	Float64
+FinancialChebyshev	BlackScholes, Monte Carlo, smile, Zygote	Float64	1554.5	7600	33	Float64
+FinancialChebyshev	BlackScholes, Monte Carlo, smile, Mooncake	Float64	16377.0	18208	50	Float64
+FinancialChebyshev	Merton, CosMethod, fit, degree 16	Float64	8.636506e6	8233536	39054	Float64
+FinancialChebyshev	Merton, CosMethod, fit, adaptive degree	Float64	7.511378e6	4566352	25577	Float64
+FinancialChebyshev	Merton, CosMethod, smile, inner pricer	Float64	14288.0	21088	43	Float64
+FinancialChebyshev	Merton, CosMethod, smile, proxy	Float64	6215.5	5584	14	Float64
+FinancialChebyshev	Merton, CosMethod, option, proxy	Float64	2767.0	0	0	Float64
+FinancialChebyshev	Merton, CosMethod, smile, other parameters	Float64	6240.0	5584	14	Float64
+FinancialChebyshev	Merton, CosMethod, smile, ForwardDiff	Float64	21078.0	16368	21	Float64
+FinancialChebyshev	Merton, CosMethod, smile, Zygote	Float64	19460.0	22944	58	Float64
+FinancialChebyshev	Merton, CosMethod, smile, Mooncake	Float64	205224.0	329472	72	Float64
+FinancialChebyshev	Heston, CosMethod, fit, degree 16	Float64	1.5900614e7	8397776	39342	Float64
+FinancialChebyshev	Heston, CosMethod, fit, adaptive degree	Float64	1.6135506e7	8455168	39490	Float64
+FinancialChebyshev	Heston, CosMethod, smile, inner pricer	Float64	36649.0	21088	43	Float64
+FinancialChebyshev	Heston, CosMethod, smile, proxy	Float64	6216.5	5584	14	Float64
+FinancialChebyshev	Heston, CosMethod, option, proxy	Float64	2766.25	0	0	Float64
+FinancialChebyshev	Heston, CosMethod, smile, other parameters	Float64	6175.5	5584	14	Float64
+FinancialChebyshev	Heston, CosMethod, smile, ForwardDiff	Float64	21054.0	16432	21	Float64
+FinancialChebyshev	Heston, CosMethod, smile, Zygote	Float64	19724.0	23856	59	Float64
+FinancialChebyshev	Heston, CosMethod, smile, Mooncake	Float64	257399.0	329472	72	Float64

@@ -1,0 +1,39 @@
+FinancialClosedForms	BlackScholes, one option	Float64	41.276595744680854	0	0	Float64
+FinancialClosedForms	BlackScholes, one cash-or-nothing option	Float64	21.8062015503876	0	0	Float64
+FinancialClosedForms	BlackScholes, smile of 12	Float64	305.2758620689655	240	4	Float64
+FinancialClosedForms	BlackScholes, smile of 100	Float64	1839.5	1088	4	Float64
+FinancialClosedForms	BlackScholes, smile of 1000	Float64	17501.0	9192	5	Float64
+FinancialClosedForms	BlackScholes, cash-or-nothing smile of 100	Float64	3322.3333333333335	928	2	Float64
+FinancialClosedForms	BlackScholes, surface of 9 x 11 on curves	Float64	3276.0	4656	16	Float64
+FinancialClosedForms	BlackScholes, smile of 100, ForwardDiff	Float64	4075.3333333333335	8704	15	Float64
+FinancialClosedForms	BlackScholes, smile of 100, Zygote	Float64	3946.0	11256	38	Float64
+FinancialClosedForms	BlackScholes, smile of 100, Mooncake	Float64	5003.5	2560	14	Float64
+FinancialClosedForms	BlackScholes, surface of 9 x 11, ForwardDiff	Float64	7283.5	18224	33	Float64
+FinancialClosedForms	BlackScholes, surface of 9 x 11, Zygote	Float64	8212.0	30808	205	Float64
+FinancialClosedForms	BlackScholes, surface of 9 x 11, Mooncake	Float64	16602.0	12464	46	Float64
+FinancialClosedForms	LogNormalMixture(3), one option	Float64	115.15517241379311	0	0	Float64
+FinancialClosedForms	LogNormalMixture(3), one cash-or-nothing option	Float64	87.76712328767124	0	0	Float64
+FinancialClosedForms	LogNormalMixture(3), smile of 12	Float64	1704.8	160	2	Float64
+FinancialClosedForms	LogNormalMixture(3), smile of 100	Float64	5814.5	7088	23	Float64
+FinancialClosedForms	LogNormalMixture(3), smile of 1000	Float64	59605.0	60088	30	Float64
+FinancialClosedForms	LogNormalMixture(3), cash-or-nothing smile of 100	Float64	8842.0	928	2	Float64
+FinancialClosedForms	LogNormalMixture(3), surface of 9 x 11 on curves	Float64	8751.0	14096	41	Float64
+FinancialClosedForms	LogNormalMixture(3), smile of 100, ForwardDiff	Float64	18482.0	58832	52	Float64
+FinancialClosedForms	LogNormalMixture(3), smile of 100, Zygote	Float64	29897.0	82200	406	Float64
+FinancialClosedForms	LogNormalMixture(3), smile of 100, Mooncake	Float64	24621.0	15008	56	Float64
+FinancialClosedForms	LogNormalMixture(3), surface of 9 x 11, ForwardDiff	Float64	28511.0	105880	89	Float64
+FinancialClosedForms	LogNormalMixture(3), surface of 9 x 11, Zygote	Float64	49374.0	139080	680	Float64
+FinancialClosedForms	LogNormalMixture(3), surface of 9 x 11, Mooncake	Float64	48738.0	31984	100	Float64
+FinancialClosedForms	ShiftedLogNormalMixture(3), one option	Float64	118.08163265306122	0	0	Float64
+FinancialClosedForms	ShiftedLogNormalMixture(3), one cash-or-nothing option	Float64	91.14285714285714	0	0	Float64
+FinancialClosedForms	ShiftedLogNormalMixture(3), smile of 12	Float64	1541.4	160	2	Float64
+FinancialClosedForms	ShiftedLogNormalMixture(3), smile of 100	Float64	5815.0	7088	23	Float64
+FinancialClosedForms	ShiftedLogNormalMixture(3), smile of 1000	Float64	57555.0	60088	30	Float64
+FinancialClosedForms	ShiftedLogNormalMixture(3), cash-or-nothing smile of 100	Float64	8404.0	928	2	Float64
+FinancialClosedForms	ShiftedLogNormalMixture(3), surface of 9 x 11 on curves	Float64	8266.0	14096	41	Float64
+FinancialClosedForms	ShiftedLogNormalMixture(3), smile of 100, ForwardDiff	Float64	19794.0	64480	52	Float64
+FinancialClosedForms	ShiftedLogNormalMixture(3), smile of 100, Zygote	Float64	36399.0	91064	459	Float64
+FinancialClosedForms	ShiftedLogNormalMixture(3), smile of 100, Mooncake	Float64	27514.0	15008	56	Float64
+FinancialClosedForms	ShiftedLogNormalMixture(3), surface of 9 x 11, ForwardDiff	Float64	29690.0	117064	89	Float64
+FinancialClosedForms	ShiftedLogNormalMixture(3), surface of 9 x 11, Zygote	Float64	48901.0	140088	697	Float64
+FinancialClosedForms	ShiftedLogNormalMixture(3), surface of 9 x 11, Mooncake	Float64	48811.0	31984	100	Float64
