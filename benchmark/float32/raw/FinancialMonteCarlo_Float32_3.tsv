@@ -1,0 +1,50 @@
+FinancialMonteCarlo	BlackScholes, paths	Float32	4.477343e6	2080160	6	Float32
+FinancialMonteCarlo	BlackScholes, call	Float32	4.166055e6	2120784	21	Float32
+FinancialMonteCarlo	Heston, paths	Float32	6.866402e6	2160304	12	Float32
+FinancialMonteCarlo	Heston, call	Float32	6.756177e6	2200928	27	Float32
+FinancialMonteCarlo	Kou, paths	Float32	6.420669e6	3931008	66	Float32
+FinancialMonteCarlo	Kou, call	Float32	6.037258e6	3972784	81	Float32
+FinancialMonteCarlo	Merton, paths	Float32	5.882807e6	3930752	66	Float32
+FinancialMonteCarlo	Merton, call	Float32	9.819409e6	3972784	81	Float32
+FinancialMonteCarlo	VarianceGamma, paths	Float32	2.3689533e7	2120232	9	Float32
+FinancialMonteCarlo	VarianceGamma, call	Float32	1.543949e7	2160856	24	Float32
+FinancialMonteCarlo	NIG, paths	Float32	1.5511288e7	2120232	9	Float32
+FinancialMonteCarlo	NIG, call	Float32	1.5686691e7	2160856	24	Float32
+FinancialMonteCarlo	LogNormalMixture, paths	Float32	1.274131e7	2080160	6	Float32
+FinancialMonteCarlo	LogNormalMixture, call	Float32	1.2487246e7	2120784	21	Float32
+FinancialMonteCarlo	Bachelier, paths	Float32	1.726659e6	2080704	10	Float32
+FinancialMonteCarlo	Bachelier, call	Float32	1.711559e6	2121328	25	Float32
+FinancialMonteCarlo	ShiftedBlackScholes, paths	Float32	4.120661e6	2080704	10	Float32
+FinancialMonteCarlo	ShiftedBlackScholes, call	Float32	4.112548e6	2121328	25	Float32
+FinancialMonteCarlo	BlackScholes, call, antithetic	Float32	3.36547e6	2100816	21	Float32
+FinancialMonteCarlo	BlackScholes, call, Sobol	Float32	8.355499e6	2092736	130	Float32
+FinancialMonteCarlo	Heston, call, antithetic	Float32	5.58171e6	2161128	30	Float32
+FinancialMonteCarlo	Heston, call, Sobol	Float32	2.4846013e7	2104864	230	Float32
+FinancialMonteCarlo	Kou, call, antithetic	Float32	8.512753e6	3953632	86	Float32
+FinancialMonteCarlo	Kou, call, Sobol	Float32	1.9019828e7	2098080	176	Float32
+FinancialMonteCarlo	VarianceGamma, call, antithetic	Float32	2.1752881e7	2120920	24	Float32
+FinancialMonteCarlo	VarianceGamma, call, Sobol	Float32	2.3848809e7	2092800	130	Float32
+FinancialMonteCarlo	BlackScholes, Forward	Float32	4.237055e6	2120784	21	Float32
+FinancialMonteCarlo	BlackScholes, BinaryEuropean	Float32	4.039375e6	2120784	21	Float32
+FinancialMonteCarlo	BlackScholes, American	Float32	7.627371e6	2321344	35	Float32
+FinancialMonteCarlo	BlackScholes, Bermudan	Float32	4.481707e6	2321664	42	Float32
+FinancialMonteCarlo	BlackScholes, BarrierDownOut	Float32	4.421821e6	2201312	35	Float32
+FinancialMonteCarlo	BlackScholes, DoubleBarrier	Float32	4.400958e6	2201312	35	Float32
+FinancialMonteCarlo	BlackScholes, AsianFixedStrike	Float32	4.106596e6	2161128	26	Float32
+FinancialMonteCarlo	BlackScholes, AsianFloatingStrike	Float32	4.194619e6	2161128	26	Float32
+FinancialMonteCarlo	BlackScholes, Smile	Float32	4.193083e6	2441344	30	Float32
+FinancialMonteCarlo	BlackScholes, Position	Float32	4.221249e6	2321144	36	Float32
+FinancialMonteCarlo	Heston, surface of 4 x 9	Float32	2.7538145e7	10086352	150	Float32
+FinancialMonteCarlo	BlackScholes on a rate curve, call	Float32	4.170103e6	2121040	23	Float32
+FinancialMonteCarlo	Correlated BlackScholes, basket	Float32	8.346693e6	4450576	254	Float32
+FinancialMonteCarlo	BlackScholes, variance	Float32	4.203911e6	2160856	24	Float32
+FinancialMonteCarlo	BlackScholes, confinter	Float32	4.021167e6	2163288	40	Float32
+FinancialMonteCarlo	BlackScholes, call, ForwardDiff	Float32	1.3574878e7	14641248	26	Float32
+FinancialMonteCarlo	BlackScholes, call, Mooncake	Float32	7.99397e6	14295840	644	Float32
+FinancialMonteCarlo	Heston, call, ForwardDiff	Float32	2.4164305e7	17121536	32	Float32
+FinancialMonteCarlo	Heston, call, Mooncake	Float32	1.6028016e7	22470544	1256	Float32
+FinancialMonteCarlo	Kou, call, ForwardDiff	Float32	1.5490921e7	17211968	86	Float32
+FinancialMonteCarlo	Kou, call, Mooncake	Float32	1.8344637e7	16831960	719	Float32
+FinancialMonteCarlo	VarianceGamma, call, ForwardDiff	Float32	5.784304e6	617880	59	Float32
+FinancialMonteCarlo	VarianceGamma, call, Mooncake	Float32	4.112258e6	555744	140	Float32
+FinancialMonteCarlo	1000 payouts, Zygote	Float32	18229.0	81128	33	Float32

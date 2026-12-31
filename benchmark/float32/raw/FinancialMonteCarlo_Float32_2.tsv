@@ -1,0 +1,50 @@
+FinancialMonteCarlo	BlackScholes, paths	Float32	4.432193e6	2080160	6	Float32
+FinancialMonteCarlo	BlackScholes, call	Float32	7.097961e6	2120784	21	Float32
+FinancialMonteCarlo	Heston, paths	Float32	7.153719e6	2160304	12	Float32
+FinancialMonteCarlo	Heston, call	Float32	7.024843e6	2200928	27	Float32
+FinancialMonteCarlo	Kou, paths	Float32	6.164189e6	3931008	66	Float32
+FinancialMonteCarlo	Kou, call	Float32	6.470616e6	3972784	81	Float32
+FinancialMonteCarlo	Merton, paths	Float32	5.996922e6	3930752	66	Float32
+FinancialMonteCarlo	Merton, call	Float32	6.361194e6	3972784	81	Float32
+FinancialMonteCarlo	VarianceGamma, paths	Float32	1.644854e7	2120232	9	Float32
+FinancialMonteCarlo	VarianceGamma, call	Float32	1.6043978e7	2160856	24	Float32
+FinancialMonteCarlo	NIG, paths	Float32	1.5748841e7	2120232	9	Float32
+FinancialMonteCarlo	NIG, call	Float32	1.646628e7	2160856	24	Float32
+FinancialMonteCarlo	LogNormalMixture, paths	Float32	2.3337842e7	2080160	6	Float32
+FinancialMonteCarlo	LogNormalMixture, call	Float32	2.2947785e7	2120784	21	Float32
+FinancialMonteCarlo	Bachelier, paths	Float32	2.846967e6	2080704	10	Float32
+FinancialMonteCarlo	Bachelier, call	Float32	2.952563e6	2121328	25	Float32
+FinancialMonteCarlo	ShiftedBlackScholes, paths	Float32	6.914245e6	2080704	10	Float32
+FinancialMonteCarlo	ShiftedBlackScholes, call	Float32	7.073451e6	2121328	25	Float32
+FinancialMonteCarlo	BlackScholes, call, antithetic	Float32	5.516998e6	2100816	21	Float32
+FinancialMonteCarlo	BlackScholes, call, Sobol	Float32	1.2954278e7	2092736	130	Float32
+FinancialMonteCarlo	Heston, call, antithetic	Float32	5.675949e6	2161128	30	Float32
+FinancialMonteCarlo	Heston, call, Sobol	Float32	2.3281144e7	2104864	230	Float32
+FinancialMonteCarlo	Kou, call, antithetic	Float32	5.798883e6	3953632	86	Float32
+FinancialMonteCarlo	Kou, call, Sobol	Float32	1.0222771e7	2098080	176	Float32
+FinancialMonteCarlo	VarianceGamma, call, antithetic	Float32	1.0476372e7	2120920	24	Float32
+FinancialMonteCarlo	VarianceGamma, call, Sobol	Float32	2.5700534e7	2092800	130	Float32
+FinancialMonteCarlo	BlackScholes, Forward	Float32	4.45334e6	2120784	21	Float32
+FinancialMonteCarlo	BlackScholes, BinaryEuropean	Float32	4.161803e6	2120784	21	Float32
+FinancialMonteCarlo	BlackScholes, American	Float32	8.611699e6	2321344	35	Float32
+FinancialMonteCarlo	BlackScholes, Bermudan	Float32	4.555057e6	2321664	42	Float32
+FinancialMonteCarlo	BlackScholes, BarrierDownOut	Float32	4.802145e6	2201312	35	Float32
+FinancialMonteCarlo	BlackScholes, DoubleBarrier	Float32	4.635442e6	2201312	35	Float32
+FinancialMonteCarlo	BlackScholes, AsianFixedStrike	Float32	4.487395e6	2161128	26	Float32
+FinancialMonteCarlo	BlackScholes, AsianFloatingStrike	Float32	4.391603e6	2161128	26	Float32
+FinancialMonteCarlo	BlackScholes, Smile	Float32	4.288543e6	2441344	30	Float32
+FinancialMonteCarlo	BlackScholes, Position	Float32	4.169057e6	2321144	36	Float32
+FinancialMonteCarlo	Heston, surface of 4 x 9	Float32	2.8215076e7	10086352	150	Float32
+FinancialMonteCarlo	BlackScholes on a rate curve, call	Float32	4.424456e6	2121040	23	Float32
+FinancialMonteCarlo	Correlated BlackScholes, basket	Float32	8.870411e6	4450576	254	Float32
+FinancialMonteCarlo	BlackScholes, variance	Float32	4.302026e6	2160856	24	Float32
+FinancialMonteCarlo	BlackScholes, confinter	Float32	8.102583e6	2163288	40	Float32
+FinancialMonteCarlo	BlackScholes, call, ForwardDiff	Float32	1.5499335e7	14641248	26	Float32
+FinancialMonteCarlo	BlackScholes, call, Mooncake	Float32	1.2215148e7	14295840	644	Float32
+FinancialMonteCarlo	Heston, call, ForwardDiff	Float32	4.210097e7	17121536	32	Float32
+FinancialMonteCarlo	Heston, call, Mooncake	Float32	2.5000378e7	22470544	1256	Float32
+FinancialMonteCarlo	Kou, call, ForwardDiff	Float32	2.2348764e7	17211968	86	Float32
+FinancialMonteCarlo	Kou, call, Mooncake	Float32	1.7990347e7	16831960	719	Float32
+FinancialMonteCarlo	VarianceGamma, call, ForwardDiff	Float32	5.525808e6	617880	59	Float32
+FinancialMonteCarlo	VarianceGamma, call, Mooncake	Float32	4.218935e6	555744	140	Float32
+FinancialMonteCarlo	1000 payouts, Zygote	Float32	22378.0	81128	33	Float32

@@ -1,0 +1,50 @@
+FinancialMonteCarlo	BlackScholes, paths	Float64	6.591806e6	4160160	6	Float64
+FinancialMonteCarlo	BlackScholes, call	Float64	6.393851e6	4240784	21	Float64
+FinancialMonteCarlo	Heston, paths	Float64	7.03301e6	4320304	12	Float64
+FinancialMonteCarlo	Heston, call	Float64	7.028508e6	4400928	27	Float64
+FinancialMonteCarlo	Kou, paths	Float64	6.37465e6	6129600	66	Float64
+FinancialMonteCarlo	Kou, call	Float64	9.494514e6	6212592	81	Float64
+FinancialMonteCarlo	Merton, paths	Float64	6.37836e6	6129152	66	Float64
+FinancialMonteCarlo	Merton, call	Float64	6.367528e6	6212592	81	Float64
+FinancialMonteCarlo	VarianceGamma, paths	Float64	1.7399635e7	4240232	9	Float64
+FinancialMonteCarlo	VarianceGamma, call	Float64	2.2149383e7	4320856	24	Float64
+FinancialMonteCarlo	NIG, paths	Float64	1.5374577e7	4240232	9	Float64
+FinancialMonteCarlo	NIG, call	Float64	1.636554e7	4320856	24	Float64
+FinancialMonteCarlo	LogNormalMixture, paths	Float64	1.2781554e7	4160160	6	Float64
+FinancialMonteCarlo	LogNormalMixture, call	Float64	1.2760781e7	4240784	21	Float64
+FinancialMonteCarlo	Bachelier, paths	Float64	1.980973e6	4161120	10	Float64
+FinancialMonteCarlo	Bachelier, call	Float64	2.281557e6	4241744	25	Float64
+FinancialMonteCarlo	ShiftedBlackScholes, paths	Float64	4.251609e6	4161120	10	Float64
+FinancialMonteCarlo	ShiftedBlackScholes, call	Float64	4.116205e6	4241744	25	Float64
+FinancialMonteCarlo	BlackScholes, call, antithetic	Float64	3.441524e6	4200784	21	Float64
+FinancialMonteCarlo	BlackScholes, call, Sobol	Float64	8.19286e6	4173200	130	Float64
+FinancialMonteCarlo	Heston, call, antithetic	Float64	5.580976e6	4321000	30	Float64
+FinancialMonteCarlo	Heston, call, Sobol	Float64	1.7663326e7	4185808	230	Float64
+FinancialMonteCarlo	Kou, call, antithetic	Float64	5.474385e6	6174032	86	Float64
+FinancialMonteCarlo	Kou, call, Sobol	Float64	9.964672e6	4182592	205	Float64
+FinancialMonteCarlo	VarianceGamma, call, antithetic	Float64	1.0044284e7	4240856	24	Float64
+FinancialMonteCarlo	VarianceGamma, call, Sobol	Float64	2.1891474e7	4173264	130	Float64
+FinancialMonteCarlo	BlackScholes, Forward	Float64	4.091878e6	4240784	21	Float64
+FinancialMonteCarlo	BlackScholes, BinaryEuropean	Float64	4.063546e6	4240784	21	Float64
+FinancialMonteCarlo	BlackScholes, American	Float64	8.211418e6	4561552	35	Float64
+FinancialMonteCarlo	BlackScholes, Bermudan	Float64	4.323178e6	4561872	42	Float64
+FinancialMonteCarlo	BlackScholes, BarrierDownOut	Float64	5.175713e6	4401312	35	Float64
+FinancialMonteCarlo	BlackScholes, DoubleBarrier	Float64	5.059961e6	4401312	35	Float64
+FinancialMonteCarlo	BlackScholes, AsianFixedStrike	Float64	4.331926e6	4321336	26	Float64
+FinancialMonteCarlo	BlackScholes, AsianFloatingStrike	Float64	4.612342e6	4321336	26	Float64
+FinancialMonteCarlo	BlackScholes, Smile	Float64	4.452469e6	4881376	30	Float64
+FinancialMonteCarlo	BlackScholes, Position	Float64	4.266056e6	4641144	36	Float64
+FinancialMonteCarlo	Heston, surface of 4 x 9	Float64	2.8544172e7	20166640	150	Float64
+FinancialMonteCarlo	BlackScholes on a rate curve, call	Float64	4.471483e6	4241264	23	Float64
+FinancialMonteCarlo	Correlated BlackScholes, basket	Float64	1.0999746e7	8891376	254	Float64
+FinancialMonteCarlo	BlackScholes, variance	Float64	4.160398e6	4320856	24	Float64
+FinancialMonteCarlo	BlackScholes, confinter	Float64	4.017274e6	4323288	40	Float64
+FinancialMonteCarlo	BlackScholes, call, ForwardDiff	Float64	1.648938e7	29201600	26	Float64
+FinancialMonteCarlo	BlackScholes, call, Mooncake	Float64	1.2753303e7	28575872	644	Float64
+FinancialMonteCarlo	Heston, call, ForwardDiff	Float64	2.569134e7	34082016	32	Float64
+FinancialMonteCarlo	Heston, call, Mooncake	Float64	2.2650146e7	44910560	1256	Float64
+FinancialMonteCarlo	Kou, call, ForwardDiff	Float64	2.3869716e7	32610784	86	Float64
+FinancialMonteCarlo	Kou, call, Mooncake	Float64	1.6085783e7	31471416	719	Float64
+FinancialMonteCarlo	VarianceGamma, call, ForwardDiff	Float64	3.496642e6	1218040	59	Float64
+FinancialMonteCarlo	VarianceGamma, call, Mooncake	Float64	3.075038e6	1107760	140	Float64
+FinancialMonteCarlo	1000 payouts, Zygote	Float64	21596.0	121000	33	Float64

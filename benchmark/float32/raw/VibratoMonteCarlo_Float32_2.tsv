@@ -1,0 +1,47 @@
+VibratoMonteCarlo	BlackScholes, Gauss-Legendre, call	Float32	4.107822e6	1867648	1034	Float32
+VibratoMonteCarlo	BlackScholes, Analytic 50, call	Float32	2.555553e6	1867040	1034	Float32
+VibratoMonteCarlo	BlackScholes, Gauss-Hermite 200, call	Float32	4.364404e6	1935648	1174	Float32
+VibratoMonteCarlo	BlackScholes, Standard 20, call	Float32	5.207532e6	3468848	1141	Float32
+VibratoMonteCarlo	BlackScholes, Stratified 32, call	Float32	9.09241e6	3149216	1147	Float32
+VibratoMonteCarlo	BlackScholes, Standard 2000, call	Float32	3.9539089e7	16232816	1290	Float32
+VibratoMonteCarlo	Heston, Gauss-Legendre, call	Float32	8.173841e6	3068024	1049	Float32
+VibratoMonteCarlo	Heston, Analytic 50, call	Float32	4.030543e6	3067416	1049	Float32
+VibratoMonteCarlo	Kou saltando, Gauss-Legendre, call	Float32	5.716283e6	3320344	1067	Float32
+VibratoMonteCarlo	Kou saltando, Standard 20, call	Float32	5.993376e6	4921544	1174	Float32
+VibratoMonteCarlo	VarianceGamma saltando, Gauss-Legendre, call	Float32	2.224794e6	1227776	1040	Float32
+VibratoMonteCarlo	NIG saltando, Gauss-Legendre, call	Float32	2.603237e6	1227776	1040	Float32
+VibratoMonteCarlo	Kou, FFT density, call	Float32	6.114839e6	8062120	20125	Float32
+VibratoMonteCarlo	VarianceGamma, FFT density, call	Float32	8.083797e6	6193616	20068	Float32
+VibratoMonteCarlo	BlackScholes, Gauss-Legendre, smile of 9	Float32	1.9061184e7	4506960	3943	Float32
+VibratoMonteCarlo	BlackScholes, Analytic 50, smile of 9	Float32	4.833237e6	4506352	3943	Float32
+VibratoMonteCarlo	BlackScholes, Gauss-Hermite 200, smile of 9	Float32	8.542684e6	4574960	4083	Float32
+VibratoMonteCarlo	BlackScholes, Standard 20, smile of 9	Float32	5.643625e6	6108160	4050	Float32
+VibratoMonteCarlo	BlackScholes, Stratified 32, smile of 9	Float32	8.742725e6	5788528	4056	Float32
+VibratoMonteCarlo	BlackScholes, Standard 2000, smile of 9	Float32	3.2891163e7	16601488	4390	Float32
+VibratoMonteCarlo	Heston, Gauss-Legendre, smile of 9	Float32	2.1257785e7	5707336	3958	Float32
+VibratoMonteCarlo	Heston, Analytic 50, smile of 9	Float32	7.114889e6	5706728	3958	Float32
+VibratoMonteCarlo	Kou saltando, Gauss-Legendre, smile of 9	Float32	2.1042727e7	5959656	3976	Float32
+VibratoMonteCarlo	Kou saltando, Standard 20, smile of 9	Float32	8.460647e6	7560856	4083	Float32
+VibratoMonteCarlo	VarianceGamma saltando, Gauss-Legendre, smile of 9	Float32	1.8954956e7	4507008	3947	Float32
+VibratoMonteCarlo	NIG saltando, Gauss-Legendre, smile of 9	Float32	1.9935925e7	4507008	3947	Float32
+VibratoMonteCarlo	Kou, FFT density, smile of 9	Float32	1.8014558e7	44542904	180138	Float32
+VibratoMonteCarlo	VarianceGamma, FFT density, smile of 9	Float32	1.9610535e7	42674400	180081	Float32
+VibratoMonteCarlo	BlackScholes, closed form, call	Float32	2.351934e6	1040784	21	Float32
+VibratoMonteCarlo	Kou saltando, closed form, call	Float32	5.071423e6	2493512	56	Float32
+VibratoMonteCarlo	VarianceGamma saltando, closed form, call	Float32	754730.0	320840	24	Float32
+VibratoMonteCarlo	NIG saltando, closed form, call	Float32	1.013468e6	320840	24	Float32
+VibratoMonteCarlo	Kou, PureLRM, call	Float32	374400.0	593536	57	Float32
+VibratoMonteCarlo	BlackScholes, PureLRM, call	Float32	18308.0	3016	27	Float32
+VibratoMonteCarlo	BlackScholes, American put	Float32	1.4177779e7	12509232	71961	Float32
+VibratoMonteCarlo	Heston, American put	Float32	1.3232968e7	13566408	5413	Float32
+VibratoMonteCarlo	Kou, American put	Float32	1.5772683e7	26358880	76917	Float32
+VibratoMonteCarlo	BlackScholes, Gauss-Legendre, call, ForwardDiff	Float32	739412.0	631904	159	Float32
+VibratoMonteCarlo	BlackScholes, Gauss-Legendre, call, Mooncake	Float32	1.723022e7	1800264	62197	Float32
+VibratoMonteCarlo	Heston, Gauss-Legendre, call, ForwardDiff	Float32	1.155458e6	1176280	174	Float32
+VibratoMonteCarlo	Heston, Gauss-Legendre, call, Mooncake	Float32	2.0139239e7	2024856	62220	Float32
+VibratoMonteCarlo	BlackScholes, PureLRM, call, ForwardDiff	Float32	17540.0	3112	30	Float64
+VibratoMonteCarlo	BlackScholes, PureLRM, call, Zygote	Float32	63167.0	89064	683	Float32
+VibratoMonteCarlo	BlackScholes, PureLRM, call, Mooncake	Float32	26293.0	5288	78	Float32
+VibratoMonteCarlo	VarianceGamma, PureLRM, call, ForwardDiff	Float32	1.749618e6	2303304	70	Float32
+VibratoMonteCarlo	VarianceGamma, PureLRM, call, Zygote	Float32	2.925752e6	6041656	1547	Float32
+VibratoMonteCarlo	BlackScholes, American put, ForwardDiff	Float32	1.8630261e7	21536336	73198	Float32
