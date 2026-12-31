@@ -1,7 +1,8 @@
+# julia deps.jl <folder of the clones>
 using Pkg
 deps() = Set(p.name for p in values(Pkg.dependencies()))
 Pkg.activate(temp = true)
-Pkg.develop([PackageSpec(path = "/home/user/$p.jl") for p in ("FinancialToolbox", "PatternVectors", "FinancialClosedForms", "FinancialMonteCarlo", "FinancialFFT")]; io = devnull)
+Pkg.develop([PackageSpec(path = joinpath(ARGS[1], "$p.jl")) for p in ("FinancialToolbox", "PatternVectors", "FinancialClosedForms", "FinancialMonteCarlo", "FinancialFFT")]; io = devnull)
 a = deps(); Pkg.add("SLEEFPirates"; io = devnull); b = deps()
 println("packages of FinancialFFT: ", length(a), ", with SLEEFPirates: ", length(b), "; new: ", join(sort(collect(setdiff(b, a))), ", "))
 for code in ("using FinancialFFT", "using FinancialFFT, SLEEFPirates")
