@@ -174,7 +174,8 @@ end
 ## which Zygote.hessian runs its reverse pass, and Zygote cannot differentiate the methods for dual numbers (#146).
 
 # the two derivatives of the functions of two arguments
-function derivatives(::typeof(atan), y::T, x::T, Ω) where {T}
+derivatives(::typeof(atan), y, x, Ω) = (d = inv(muladd(x, x, y * y)); (x * d, -y * d)) # dual numbers
+function derivatives(::typeof(atan), y::T, x::T, Ω) where {T <: IEEEFloat32or64}
     c = power_of_two(T, -exponent_of(max(abs(x), abs(y))))
     a, b = c * x, c * y
     d = c / muladd(a, a, b * b)
@@ -195,7 +196,7 @@ for f in (:exp, :log, :sqrt)
         end
     end
 end
-for (f, number, reverse_number) in ((:atan, :IEEEFloat32or64, :IEEEFloat32or64), (:divide, :ComplexFloat32or64, :(Complex{<:Real})))
+for (f, number, reverse_number) in ((:atan, :IEEEFloat32or64, :Real), (:divide, :ComplexFloat32or64, :(Complex{<:Real})))
     @eval begin
         function ChainRulesCore.frule((_, Δy, Δx)::Tuple, ::typeof($f), y::T, x::T) where {T <: $number}
             Ω = $f(y, x)

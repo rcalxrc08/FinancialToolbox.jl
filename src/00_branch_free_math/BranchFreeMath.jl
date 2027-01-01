@@ -45,6 +45,7 @@ log2_e(::Type{Float32}) = 1.442695f0
 log2_e(::Type{Float64}) = 1.4426950408889634
 two_over_sqrtπ(::Type{Float32}) = 1.1283792f0
 two_over_sqrtπ(::Type{Float64}) = 1.1283791670955126
+two_over_sqrtπ(::Type{T}) where {T} = convert(float(T), 1.1283791670955126) # dual numbers
 inv_sqrtπ(::Type{Float32}) = 0.5641896f0
 inv_sqrtπ(::Type{Float64}) = 0.5641895835477563
 sqrt_half(::Type{Float32}) = 0.70710677f0
@@ -269,7 +270,8 @@ erfc_and_erfcx_nonnegative(x) = erfc_and_erfcx(x)
 end
 
 ## Derivatives: the exact ones (AD engines would otherwise differentiate the polynomial approximations and the bit
-## manipulations). Enzyme and Mooncake rules are in the extensions.
+## manipulations). Enzyme and Mooncake rules are in the extensions. The reverse rules take any real number: the formulas hold for the dual numbers on which
+## Zygote.hessian runs its reverse pass, and Zygote cannot differentiate the methods for dual numbers (#146).
 
 derivative(::typeof(exp), x, Ω) = Ω
 derivative(::typeof(log), x, Ω) = inv(x)
@@ -284,7 +286,7 @@ for f in (:exp, :log, :sqrt, :cbrt, :erfc, :erfcx)
             Ω = $f(x)
             return Ω, derivative($f, x, Ω) * Δx
         end
-        function ChainRulesCore.rrule(::typeof($f), x::IEEEFloat32or64)
+        function ChainRulesCore.rrule(::typeof($f), x::Real)
             Ω = $f(x)
             pullback(ΔΩ) = (ChainRulesCore.NoTangent(), derivative($f, x, Ω) * ChainRulesCore.unthunk(ΔΩ))
             return Ω, pullback
