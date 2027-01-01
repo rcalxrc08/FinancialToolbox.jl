@@ -12,6 +12,11 @@
 <a class="fc-btn" href="https://github.com/rcalxrc08/FinancialToolbox.jl">View the source on GitHub</a>
 </nav>
 </div>
+<figure class="fc-pair-figure" style="margin: 2rem 0">
+<img src="assets/figures/fractal-home-dark.svg" width="1400" height="561" style="border-radius: 12px" alt="A fractal: wide blue areas with small flowers in them, and at their border fans of green, amber and pink petals edged with lace.">
+<img src="assets/figures/fractal-home-light.svg" width="1400" height="561" style="border-radius: 12px" alt="A fractal: wide blue areas with small flowers in them, and at their border fans of green, amber and pink petals edged with lace.">
+<figcaption>Newton's method looks for an implied volatility, and each point of the complex plane is a place to start. From the blue ones it finds the volatility of the option, from the other colours a different solution, and from the empty areas nothing. <code>blsimpv</code> does not depend on a lucky start: for a real price it arrives in at most two steps. <a href="implied_volatility_theory/#In-the-complex-plane">More about this picture</a></figcaption>
+</figure>
 <div class="fc-pair">
 <div class="fc-pair-code">
 ```
@@ -47,7 +52,7 @@ size(volatilities)
 </div>
 ```
 
-The code on this page runs each time the site is built, and the picture shows its result.
+The code on this page runs each time the site is built, and draws both pictures.
 
 ## Install
 

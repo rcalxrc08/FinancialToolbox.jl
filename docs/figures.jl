@@ -81,6 +81,75 @@ let page = from_page(page_module("index.md", "home", :volatilities), :K, :T, :vo
     end
 end
 
+# ---------- The fractal of the home page ----------
+
+# Where Newton's method for the implied volatility goes from each point of a rectangle of the complex plane. The colour
+# is the root that it reaches (blue is the real one), light where it arrives in few steps and dark where it needs many.
+# The number of steps has a fractional part, from the size of the last correction, so that the colour has no bands.
+using Base64, JpegTurbo
+const FRACTAL_WINDOW = (range(2.2, 3.3, length = 1400), range(2.505, 2.065, length = 561))
+const FRACTAL_RAMPS = (
+    light = (real_root = ["#f2f6ff", "#bcd0fa", "#6f9bf0", "#2c5fd0", "#14327c", "#0a1a45"], others = (["#e9fbf5", "#8fdcc8", "#22a98a", "#0b6350", "#052c24"], ["#fff6e2", "#f6cf87", "#e0962a", "#93590c", "#402503"], ["#fdeef4", "#f0b0ca", "#cd5686", "#832048", "#3a0b1f"]), none = "#f1efea"),
+    dark = (real_root = ["#e4edff", "#9dbdff", "#5a8dfb", "#2a55b5", "#15295c", "#0b142e"], others = (["#dcfff6", "#7beed6", "#10c09b", "#07695a", "#062824"], ["#fff3db", "#ffd28a", "#ec9f34", "#8a5510", "#2a1a0c"], ["#ffe7f0", "#ffa8c7", "#df5f92", "#782a4f", "#25101f"]), none = "#0e1529"),
+)
+
+"The root that Newton's method reaches from `σ` (0 for none, 1 for the real one, 2 to 4 for the others) and the number of steps."
+function newton_steps(σ, S0, K, T, V)
+    for n = 1:80
+        Δ = (V - FinancialToolbox.blprice_impl(S0, K, T, σ, true)) / FinancialToolbox.blvega_impl(S0, K, T, σ)
+        abs(Δ) < 1e8 || return 0, 0.0
+        σ += Δ
+        e = abs(Δ) / abs(σ)
+        if e < 1e-5
+            root = abs(σ - 0.2) < 1e-3 ? 1 : 2 + mod(round(Int, 4 * abs(σ)) + (imag(σ) < 0), 3)
+            # the correction is squared at each step: how far past 1e-5 the last one went is the fraction of a step
+            return root, n - clamp(log2(log(max(e, 1e-300)) / log(1e-5)), 0, 1)
+        end
+    end
+    return 0, 0.0
+end
+
+function newton_picture((xs, ys))
+    S0, K, T = 100.0, 120.0, 1.0
+    V = blsprice(S0, K, 0.0, T, 0.2, 0.0)
+    at(x, y) = newton_steps(complex(x, y), S0, K, T, V)
+    points = Matrix{Tuple{Int, Float64}}(undef, length(ys), length(xs))
+    Threads.@threads for j in eachindex(xs)
+        for i in eachindex(ys)
+            points[i, j] = at(xs[j], ys[i])
+        end
+    end
+    # on the boundaries a pixel is the mean of 5 points
+    pixels = [[p] for p in points]
+    Threads.@threads for j in 2:(length(xs)-1)
+        for i in 2:(length(ys)-1)
+            all(==(points[i, j][1]), (points[i-1, j][1], points[i+1, j][1], points[i, j-1][1], points[i, j+1][1])) && continue
+            append!(pixels[i, j], at(muladd(a, step(xs), xs[j]), muladd(b, step(ys), ys[i])) for a in (-0.3, 0.3), b in (-0.3, 0.3))
+        end
+    end
+    return pixels
+end
+
+function ramp_colour(stops, w)
+    x = clamp(w, 0, 1) * (length(stops) - 1)
+    i = min(floor(Int, x), length(stops) - 2)
+    return muladd.(x - i, stops[i+2] .- stops[i+1], stops[i+1])
+end
+
+let pixels = newton_picture(FRACTAL_WINDOW), fewest = log(3.5), most = log(40.0)
+    for (name, ramps) in pairs(FRACTAL_RAMPS)
+        stops = map(ramp -> hex_rgb.(ramp), (ramps.real_root, ramps.others...))
+        colour((root, n)) = root == 0 ? Float64.(hex_rgb(ramps.none)) : ramp_colour(stops[root], (log(n) - fewest) / (most - fewest))
+        picture = map(pixels) do points
+            mean = reduce((a, b) -> a .+ b, colour(p) for p in points) ./ length(points)
+            return RGB((clamp.(mean, 0, 255) ./ 255)...)
+        end
+        # a JPEG inside an SVG: the stylesheet of all the packages chooses between -light.svg and -dark.svg
+        height, width = size(picture)
+        write(joinpath(FIGURES, "fractal-home-$name.svg"), """<svg xmlns="http://www.w3.org/2000/svg" width="$width" height="$height" viewBox="0 0 $width $height"><image width="$width" height="$height" href="data:image/jpeg;base64,$(base64encode(jpeg_encode(picture; quality = 86)))"/></svg>""")
+    end
+end
+
 # ---------- The figures of the results ----------
 
 # the market of these figures
