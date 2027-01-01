@@ -26,4 +26,15 @@ end
 
 @testset "Branch-free complex functions" begin
     test_branch_free_derivatives((f, x) -> Zygote.gradient(f, x)[1])
+    # Zygote.hessian runs the reverse pass on dual numbers (#146)
+    B = FinancialToolbox.BranchFreeMath
+    for f in (B.exp, B.log, B.sqrt, z -> B.divide(z, z * z + 1), z -> complex(B.sincos(real(z) * imag(z))...))
+        g(x) = (z = f(complex(x[1], x[2])); real(z) + 2 * imag(z))
+        @test Zygote.hessian(g, [0.3, 0.7]) ≈ ForwardDiff.hessian(g, [0.3, 0.7]) rtol = 1e-13
+    end
+    # the functions of real numbers too
+    for f in (B.exp, B.log, B.sqrt, B.cbrt, B.erfc, B.erfcx, x -> B.atan(x, x * x + 1))
+        g(x) = f(x[1] * x[2])
+        @test Zygote.hessian(g, [0.3, 0.7]) ≈ ForwardDiff.hessian(g, [0.3, 0.7]) rtol = 1e-13
+    end
 end

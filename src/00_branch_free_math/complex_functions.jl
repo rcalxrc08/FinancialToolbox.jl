@@ -170,7 +170,8 @@ divide(z, w) = z / w
 end
 
 ## Derivatives (see those of the real functions): the exact ones. The complex functions are holomorphic, so the cotangent of the argument
-## is that of the result times the conjugate of the derivative.
+## is that of the result times the conjugate of the derivative. The reverse rules take any real or complex number: the formulas hold for the dual numbers on
+## which Zygote.hessian runs its reverse pass, and Zygote cannot differentiate the methods for dual numbers (#146).
 
 # the two derivatives of the functions of two arguments
 function derivatives(::typeof(atan), y::T, x::T, Ω) where {T}
@@ -187,21 +188,21 @@ for f in (:exp, :log, :sqrt)
             Ω = $f(z)
             return Ω, derivative($f, z, Ω) * Δz
         end
-        function ChainRulesCore.rrule(::typeof($f), z::ComplexFloat32or64)
+        function ChainRulesCore.rrule(::typeof($f), z::Complex{<:Real})
             Ω = $f(z)
             pullback(ΔΩ) = (ChainRulesCore.NoTangent(), conj(derivative($f, z, Ω)) * ChainRulesCore.unthunk(ΔΩ))
             return Ω, pullback
         end
     end
 end
-for (f, number) in ((:atan, :IEEEFloat32or64), (:divide, :ComplexFloat32or64))
+for (f, number, reverse_number) in ((:atan, :IEEEFloat32or64, :IEEEFloat32or64), (:divide, :ComplexFloat32or64, :(Complex{<:Real})))
     @eval begin
         function ChainRulesCore.frule((_, Δy, Δx)::Tuple, ::typeof($f), y::T, x::T) where {T <: $number}
             Ω = $f(y, x)
             ∂y, ∂x = derivatives($f, y, x, Ω)
             return Ω, muladd(∂y, Δy, ∂x * Δx)
         end
-        function ChainRulesCore.rrule(::typeof($f), y::T, x::T) where {T <: $number}
+        function ChainRulesCore.rrule(::typeof($f), y::T, x::T) where {T <: $reverse_number}
             Ω = $f(y, x)
             ∂y, ∂x = derivatives($f, y, x, Ω)
             pullback(ΔΩ_) = (ΔΩ = ChainRulesCore.unthunk(ΔΩ_); (ChainRulesCore.NoTangent(), conj(∂y) * ΔΩ, conj(∂x) * ΔΩ))
@@ -213,7 +214,7 @@ function ChainRulesCore.frule((_, Δx)::Tuple, ::typeof(sincos), x::T) where {T 
     s, c = sincos(x)
     return (s, c), ChainRulesCore.Tangent{Tuple{T, T}}(c * Δx, -s * Δx)
 end
-function ChainRulesCore.rrule(::typeof(sincos), x::IEEEFloat32or64)
+function ChainRulesCore.rrule(::typeof(sincos), x::Real)
     s, c = sincos(x)
     pullback(ΔΩ_) = (ΔΩ = ChainRulesCore.unthunk(ΔΩ_); (ChainRulesCore.NoTangent(), muladd(c, ΔΩ[1], -s * ΔΩ[2])))
     return (s, c), pullback
