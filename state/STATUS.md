@@ -5,8 +5,8 @@ the index an agent reads first._ Updated: 2027-01-01
 
 ## Current focus
 
-#143 (2027-01-01, branch `branch-free-complex`, D-022): `sincos`, `atan(y, x)` and the complex `exp`, `log`, `sqrt` and division in `BranchFreeMath`, for the
-characteristic exponents of FinancialFFT, which is changed after the release. Not released yet.
+0.8.16 (2027-01-01, LocalRegistry), #143 (PR #145, D-022): `sincos`, `atan(y, x)` and the complex `exp`, `log`, `sqrt` and division in `BranchFreeMath`, for the
+characteristic exponents of FinancialFFT, which uses them from its next version. ForwardDiff's duals have methods of their own. `test_args` of `Pkg.test` chooses the test files: the phone runs the suite in several processes.
 
 0.8.15 (2026-12-29, LocalRegistry and General): #140 and the GPU tests of Enzyme inside kernels, the two items below.
 
