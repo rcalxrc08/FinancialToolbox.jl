@@ -672,3 +672,99 @@ html:root .content .fc-case p.fc-outcome::before {
   content: "→ ";
   color: var(--secondary);
 }
+
+/* ---------- A hero in two rows: the title, then a piece of code next to the picture of its result ---------- */
+
+html:root .content .fc-hero.fc-hero-wide {
+  display: block;
+  margin-bottom: 0;
+}
+
+html:root .content .fc-hero-wide .fc-hero-text {
+  max-width: 50rem;
+}
+
+html:root .content .fc-hero-wide h1 {
+  font-size: clamp(2rem, 4vw, 3.1rem);
+}
+
+html:root .content .fc-hero-wide .fc-lede {
+  max-width: 44rem;
+}
+
+html:root .content .fc-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr);
+  gap: clamp(16px, 2.4vw, 32px);
+  align-items: center;
+}
+
+html:root .content .fc-pair > * {
+  min-width: 0;
+}
+
+html:root .content .fc-pair-code pre > code {
+  font-size: .8rem;
+  line-height: 1.55;
+}
+
+html:root .content .fc-pair-figure {
+  margin: 0;
+}
+
+html:root .content .fc-pair-figure img {
+  width: 100%;
+  height: auto;
+  margin: 0;
+}
+
+html:root .content .fc-pair-figure figcaption {
+  font-size: .92rem;
+  font-style: normal;
+  line-height: 1.55;
+  text-align: left;
+  color: var(--muted);
+}
+
+html:root .content .fc-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: 12px;
+  color: var(--text);
+}
+
+html:root .content .fc-dot.is-up { background: var(--fc-up); }
+html:root .content .fc-dot.is-down { background: var(--fc-down); }
+html:root { --fc-up: #c47a12; --fc-down: #2563d9; }
+html.theme--documenter-dark { --fc-up: #ffb84d; --fc-down: #4f8cff; }
+
+/* under a hero of this kind the page reads as the others: text and code in their own widths */
+html:root .content:has(.fc-hero-wide) > h2 {
+  margin-top: 3.4rem;
+  padding-top: 1.8rem;
+  font-size: clamp(1.4rem, 2.6vw, 1.75rem);
+}
+
+html:root .content:has(.fc-hero-wide) > :is(p, ul) {
+  max-width: var(--fc-measure);
+}
+
+html:root .content:has(.fc-hero-wide) > :is(pre, .documenter-example-output) {
+  max-width: var(--fc-column);
+}
+
+@media (max-width: 1100px) {
+  html:root .content .fc-pair {
+    grid-template-columns: 1fr;
+  }
+
+  html:root .content .fc-pair-figure {
+    order: -1;
+  }
+}
+
+/* the glow of the hero does not make the page scroll sideways */
+html:root .content:has(.fc-hero) {
+  overflow-x: clip;
+}
