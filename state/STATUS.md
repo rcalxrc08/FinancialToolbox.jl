@@ -5,7 +5,9 @@ the index an agent reads first._ Updated: 2027-01-01
 
 ## Current focus
 
-0.8.16 (2027-01-01, LocalRegistry), #143 (PR #145, D-022): `sincos`, `atan(y, x)` and the complex `exp`, `log`, `sqrt` and division in `BranchFreeMath`, for the
+0.8.17 (2027-01-01, LocalRegistry), #146 (PR #149): the reverse rules of every function of `BranchFreeMath` take dual numbers too, for `Zygote.hessian`; the tests compare all of them with ForwardDiff. The Enzyme rules take a batch of any width: with 32 directions or more their result was not inferred, and Enzyme rejected them.
+
+0.8.16 (2027-01-01, LocalRegistry and General), #143 (PR #145, D-022): `sincos`, `atan(y, x)` and the complex `exp`, `log`, `sqrt` and division in `BranchFreeMath`, for the
 characteristic exponents of FinancialFFT, which uses them from its next version. ForwardDiff's duals have methods of their own. `test_args` of `Pkg.test` chooses the test files: the phone runs the suite in several processes.
 
 0.8.15 (2026-12-29, LocalRegistry and General): #140 and the GPU tests of Enzyme inside kernels, the two items below.
