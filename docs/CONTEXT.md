@@ -7,7 +7,7 @@ The Documenter site, deployed by `DeployPage.yml` with GitHub Pages from Actions
 | Load | Why |
 |:--|:--|
 | `make.jl` | pages (Guides, Explanation and Reference), assets copied from `etc/` |
-| `figures.jl` | the picture of the home page, the figures and the charts of times (light and dark SVG) |
+| `figures.jl` | the fractal and the smiles of the home page, the figures and the charts of times (light and dark SVG) |
 | `formulas.jl` | the closed forms of the call Greeks of `pricing.md`, derived with Symbolics from the Black and Scholes formula and checked against `blsdelta`, `blsgamma`, ... |
 | `references/docs_design.md` | the shared design, what is static, citations |
 | `references/public_api.md` | every exported name is documented |

@@ -146,4 +146,6 @@ started from the implied volatility of the real parts. The start matters: the eq
 complex plane and colours it by the root it reaches: blue for the real implied volatility, darker the more iterations it takes; points that do not converge in 100 iterations are gray. The boundaries between the basins are fractal, as the zoom on
 the right shows. The starting point of `blsimpv`, on the real axis next to the solution, lies deep inside the basin of the real root.
 
+The picture of the [home page](index.md) is a smaller window, ``[2.2, 3.3] \times [2.065, 2.505]``, with the same colour for every third root.
+
 ![Newton basins of the complex implied volatility](assets/figures/fractal-light.svg)![Newton basins of the complex implied volatility](assets/figures/fractal-dark.svg)

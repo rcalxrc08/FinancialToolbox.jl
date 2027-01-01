@@ -33,14 +33,14 @@ An address never disappears: `make.jl` writes a page that leads to the new place
 
 ## Rules for the content and the look
 
-They are those of FinancialCalibrator.jl, in its `references/docs_design.md`: the answer first, plain English, no internal names nor issue numbers, a table only for a lookup with two or three columns, a chart for a comparison of numbers, one picture on the home page.
+They are those of FinancialCalibrator.jl, in its `references/docs_design.md`: the answer first, plain English, no internal names nor issue numbers, a table only for a lookup with two or three columns, a chart for a comparison of numbers, one picture of a result on the home page. Here the home page also has the fractal of Newton's method, which the author wants to keep: it is the face of the package.
 
 - No example needs a Julia later than 1.10.
 - In top-level loops of `@example` blocks update globals in place (Documenter's soft scope).
 
 ## How it is built
 
-- `figures.jl` draws the picture of the home page (an SVG written by hand, from the variables of its `@example` block), the figures of the guides and of the theory, and the charts of times, in a light and a dark variant.
+- `figures.jl` draws the fractal of the home page (a JPEG inside an SVG, 5 points for each pixel on the boundaries), the smiles of the home page (an SVG written by hand, from the variables of its `@example` block), the figures of the guides and of the theory, and the charts of times, in a light and a dark variant.
 - The chart of the gradients (`ad.md`) and that of the broadcasts (`performance.md`) are timed when the site is built, and each gradient is compared with that of ForwardDiff. The note under them says on which machine. The chart of the GPU (`gpu.md`) comes from `docs/src/assets/measurements.toml`, copied by hand from `benchmark/gpu/run.jl`.
 - The formulas of the Greeks are derived with Symbolics at build time (`formulas.jl`, called by an `@eval` block) and compared with the functions of the package: no derived formula is typed by hand.
 - `style.css`, `site.css`, `home.css`, `figures.css`, `theme.js` and `page.js` are identical in the docs of all the rcalxrc08 packages: edit them together.
