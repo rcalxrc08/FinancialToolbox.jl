@@ -166,3 +166,21 @@ end
         @test dx[1] ≈ g && dx[2] ≈ 2 * g
     end
 end
+
+# map over a tuple of 32 or more has no inferred result, and Enzyme rejects a rule that returns one
+@testset "A batch of 40 directions" begin
+    strikes = collect(range(80.0, 120.0, 40))
+    elementary = map(f -> (K -> sum(k -> f((k / 100, 0.7)), K)), values(BRANCH_FREE_CASES))
+    prices = (K -> sum(k -> blsimpv(S0, k, r, T, 30.0, d), K), K -> sum(blsimpv.(S0, K, r, T, 30.0, d)), K -> sum(blsprice.(S0, K, r, T, σ, d)), K -> sum(log.(blsprice.(S0, K, r, T, σ, d) .+ K)))
+    for total in (elementary..., prices...)
+        @test collect(Enzyme.gradient(Enzyme.Forward, Const(total), strikes)[1]) ≈ ForwardDiff.gradient(total, strikes) rtol = 1e-12
+    end
+    # 40 cotangents
+    for f in (BRANCH_FREE_CASES.real_functions, BRANCH_FREE_CASES.atan, BRANCH_FREE_CASES.sincos, x -> blsimpv(S0, 100 * x[2], r, T, 100 * x[1], d))
+        multiples!(out, y) = (v = f(y); foreach(b -> out[b] = b * v, eachindex(out)); nothing)
+        x = [0.3, 0.9]
+        dx = ntuple(_ -> zero(x), 40)
+        Enzyme.autodiff(Enzyme.Reverse, Const(multiples!), Const, BatchDuplicated(zeros(40), ntuple(b -> Float64.(1:40 .== b), 40)), BatchDuplicated(x, dx))
+        @test reduce(hcat, dx) ≈ ForwardDiff.gradient(f, x) * (1:40)' rtol = 1e-12
+    end
+end
