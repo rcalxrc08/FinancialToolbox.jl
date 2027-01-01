@@ -241,6 +241,8 @@ _Architecture decisions, oldest first. Append; a reversed decision gets a new en
   over 200 000 random options the implied volatility differs from master's by at most 3.6 ulp (`Float32`) and 7 ulp
   (`Float64`), with the same errors against the volatility of the price at the 99th and 99.9th percentiles; CUDA
   broadcasts of 10⁴ and 10⁶ options at par within the noise of the MX150 (±12% between runs).
+- **Measured again (2027-01-01):** on a phone, Cortex-A78 (`benchmark/simd/scalar_erfcx.jl`), scalar `blsimpv` with `BranchFreeMath`'s `erfcx` against SpecialFunctions': 429 ns against 421 in `Float32`, 577 against
+  523 in `Float64` (+10%; the `erfcx` alone 31 ns against 18). The decision stays: one solver for the CPU and the GPU, and the arrays in `Float32` and the prices do not call this function.
 - **Consequences:** the JLArrays suite passes with JLArrays 0.5 (test compat `0.2, 0.3, 0.4, 0.5`). The implied
   volatility of a scalar call differs from 0.8.4's by a few ulps. That moved the start of the complex Newton (complex
   step) by an ulp, and in `Float32` with a complex rate its steps then cycled at ~1.3e-6 relative, above the tolerance of
