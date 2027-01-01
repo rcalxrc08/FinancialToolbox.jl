@@ -368,7 +368,7 @@ were set at the same time.
 - **Range of `sincos`:** up to 1e6 in `Float32` and 1e14 in `Float64`, `NaN` above: there the nearest multiple of π/2 is no longer the right one, and the result
   would be wrong without an error (18 ulp at 6e6 in `Float32`).
 - **Derivatives:** never through the code: the multiple of π/2 comes from a rounding trick that Enzyme, Mooncake and Zygote take as proportional to x, which gives a derivative of 0.
-- **ForwardDiff:** methods for the duals of `Float32` and `Float64` in the extension, 1.2 to 5.6 times faster in a broadcast than Base's formulas on duals (3, 5 and 10 partials). On the branch cut of `sqrt` and `log` they stay on the side of
-  the plain numbers; Base's look at the sign of the first partial.
+- **ForwardDiff:** methods for the duals of `Float32` and `Float64` in the extension. In a broadcast, against Base's formulas on duals: 1.5 to 5.6 times faster with 3 partials, 1.2 to 3.4 with 10, where `sincos` in `Float32` is the same
+  (and 15% slower with 12: the loop no longer vectorizes, and most of the time is the copy of the partials). On the branch cut of `sqrt` and `log` they stay on the side of the plain numbers; Base's look at the sign of the first partial.
 - **Consequences:** for loops and broadcasts of arrays only, one call costs more than one of Base. Other number types, traced numbers and nested duals included, take Base's functions.
 - **Status:** active

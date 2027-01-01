@@ -104,7 +104,7 @@ end
 end
 
 # The functions of the characteristic exponents (#143) on duals of Float32/Float64: the value and the derivative with the branch-free function,
-# once, then the partials. Base's formulas on complex duals carry the partials through each step: 1.2 to 5.6 times slower in a broadcast.
+# once, then the partials. Base's formulas on complex duals carry the partials through each step: 1.5 to 5.6 times slower in a broadcast with 3 partials (D-022).
 # On the branch cut of log and sqrt they give the side of the plain numbers, where Base's look at the sign of the first partial.
 @inline complex_dual(::Val{Tag}, Ω, re, im) where {Tag} = Complex(Dual{Tag}(real(Ω), re), Dual{Tag}(imag(Ω), im))
 # the partials of d·z for a complex number d
