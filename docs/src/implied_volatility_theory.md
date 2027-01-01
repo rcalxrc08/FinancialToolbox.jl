@@ -1,14 +1,6 @@
-```@raw html
-<div class="fc-page-head">
-<p class="fc-kicker"><span>Theory</span> A function defined by an equation</p>
-```
-
 # Implied volatility: the inverse
 
-```@raw html
-<p class="fc-page-lede">When the implied volatility exists, how it is computed, how accurate it can be, and its derivatives of any order, which never go through the solver.</p>
-</div>
-```
+The implied volatility is defined by an equation. This page says when it exists, how the solver finds it, what limits its accuracy, and why it has derivatives of every order that do not involve the solver.
 
 ## Existence
 
@@ -25,7 +17,7 @@
     The derivative is the vega, ``S e^{-dT} \varphi(d_1) \sqrt T > 0``. As ``\sigma \to 0``, ``d_1`` and ``d_2`` tend to ``+\infty`` for ``F > K`` and to ``-\infty`` for ``F < K``, so the price tends to ``e^{-rT} (F - K)^+``. As ``\sigma \to \infty``,
     ``d_1 \to \infty`` and ``d_2 \to -\infty``, so it tends to ``e^{-rT} F``. The put follows from the put-call parity.
 
-[`blsimpv`](@ref) throws a `DomainError` outside of the bounds.
+[`blsimpv`](@ref) returns zero below the lower bound, and throws a `DomainError` above the upper one.
 
 ## The solver
 
@@ -60,7 +52,7 @@ The error after a step is of the order of the fourth power of the error before i
 
 Out of the money, for ``\sigma \sqrt T`` below ``\sqrt{2 |x|}``, the factor is below one: the price changes faster than the volatility, and the solver returns all the digits. It is large deep in the money, where the price is nearly all intrinsic
 value, and for very large volatilities, where the price flattens at its upper bound: there the digits are lost in the price itself.
-[Accuracy](implied_volatility.md#Accuracy) measures it.
+[How accurate it is](implied_volatility.md#How-accurate-it-is) measures it.
 
 ## First derivatives
 
@@ -90,7 +82,7 @@ The same holds in the Black model. The rules of [`blsimpv`](@ref) and [`blkimpv`
 \bar V = \frac{\bar\sigma}{\nu}, \quad \bar\theta = -\frac{\partial_\theta f}{\nu}\, \bar\sigma .
 ```
 
-The partial derivatives are the closed-form Greeks at the solution. A gradient costs little more than the implied volatility itself (see [Performance](performance.md)), and does not depend on how the solver converged.
+The partial derivatives are the closed-form Greeks at the solution. A gradient costs little more than the implied volatility itself ([times](ad.md#Which-package)), and does not depend on how the solver converged.
 
 The figure shows the derivatives for a call whose price corresponds to ``\sigma = 20\%``, as functions of the strike, one panel per input. All of them are proportional to the inverse of the vega, so they grow where the vega is small: deep in the
 money for the spot, the strike, the rate, the dividend and the maturity, deep out of the money for the price. The implied volatility does not change when spot, strike and price are multiplied by the same factor, hence

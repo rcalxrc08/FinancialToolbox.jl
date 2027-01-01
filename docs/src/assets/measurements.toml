@@ -1,0 +1,10 @@
+# The times shown in the chart of gpu.md, measured by hand on the author's PC with benchmark/gpu/run.jl. docs/figures.jl draws them.
+[gpu]
+measured = "November 2026"
+cpu = "Intel Core i7-8550U, one thread"
+gpu = "NVIDIA GeForce MX150"
+options = 1_000_000
+# ms, in the order of `cases`
+cases = ["blsprice, Float32", "blsimpv, Float32", "blsprice, Float64", "blsimpv, Float64"]
+cpu_ms = [91.6, 291.0, 104.0, 382.0]
+gpu_ms = [0.642, 2.38, 13.7, 53.5]

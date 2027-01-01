@@ -8,14 +8,15 @@ gr()
 
 const FIGURES = mkpath(joinpath(@__DIR__, "src", "assets", "figures"))
 
-# Categorical slots in fixed order (validated for colour vision deficiencies on adjacent pairs, in both modes), and
-# the ink of the text, of the axes and of the grid: the palette of the figures of FinancialFFT.jl.
-const THEMES = (light = (series = ["#2563d9", "#0a8a6f", "#b86e0b", "#0b7fb3", "#2f8a3c", "#c2456e"], text = "#1f2328", muted = "#5b6470", axis = "#b9b4ab", grid = "#e6e3de", diverging = ["#2563d9", "#f7f6f3", "#c47a12"]), dark = (series = ["#4f8cff", "#00d4aa", "#ffb84d", "#38cfff", "#7ee787", "#ff6b9d"], text = "#f5f7fa", muted = "#a0aec0", axis = "#3a4466", grid = "#252d47", diverging = ["#4f8cff", "#151b2e", "#ffb84d"]))
-# The secondary encoding of the series: the light slots 3-5 are below 3:1 contrast on the surface.
-const MARKERS = [:circle, :rect, :utriangle, :diamond, :dtriangle, :star5]
+# The palette of the figures, in the order of its use: blue, teal, amber; `quiet` for the marks that are context. The diverging
+# pair is blue below zero and amber above. The light variants are darker steps of the same hues.
+const THEMES = (light = (series = ["#2563d9", "#0a8a6f", "#b86e0b"], quiet = "#a7adb8", ring = "#ffffff", text = "#1f2328", muted = "#5b6470", axis = "#b9b4ab", grid = "#e6e3de", floor = "#f3f1ec", mesh = ["#dfe5f0", "#8fa9d6"], diverging = ["#2563d9", "#f1efeb", "#c47a12"], ramp = ["#9db8ec", "#2563d9", "#12306b"]), dark = (series = ["#4f8cff", "#00d4aa", "#ffb84d"], quiet = "#5a6684", ring = "#0b1020", text = "#f5f7fa", muted = "#a0aec0", axis = "#3a4466", grid = "#252d47", floor = "#151b2e", mesh = ["#1b2442", "#3d5596"], diverging = ["#4f8cff", "#1d2540", "#ffb84d"], ramp = ["#c3d6ff", "#4f8cff", "#2b4a8c"]))
+# The second encoding of the series, for a reader who does not see the colours
+const MARKERS = [:circle, :rect, :utriangle]
 
+# 760 points wide, the column of the text: on a phone a figure scrolls inside its frame instead of getting too small to read (site.css)
 function base_plot(theme; kwargs...)
-    return plot(; size = (760, 430), background_color = :transparent, foreground_color_text = theme.muted, foreground_color_guide = theme.muted, foreground_color_axis = theme.axis, foreground_color_border = theme.axis, foreground_color_legend = nothing, legend_background_color = :transparent, legendfontcolor = theme.text, titlefontcolor = theme.text, gridcolor = theme.grid, gridalpha = 1, gridlinewidth = 1, framestyle = :axes, fontfamily = "sans-serif", titlefontsize = 12, guidefontsize = 10, tickfontsize = 9, legendfontsize = 9, titlelocation = :left, left_margin = 4Plots.mm, bottom_margin = 4Plots.mm, kwargs...)
+    return plot(; size = (760, 430), background_color = :transparent, foreground_color_text = theme.muted, foreground_color_guide = theme.muted, foreground_color_axis = theme.axis, foreground_color_border = theme.axis, foreground_color_legend = nothing, legend_background_color = :transparent, legendfontcolor = theme.text, titlefontcolor = theme.text, gridcolor = theme.grid, gridalpha = 1, gridlinewidth = 1, framestyle = :axes, fontfamily = "sans-serif", titlefontsize = 11, guidefontsize = 10, tickfontsize = 9, legendfontsize = 10, titlelocation = :left, left_margin = 3Plots.mm, bottom_margin = 3Plots.mm, kwargs...)
 end
 
 function save_themes(draw, name)
@@ -24,6 +25,65 @@ function save_themes(draw, name)
     end
 end
 
+# The @example blocks of a page, run in a module of their own up to the one that defines `last_name`, so that a figure
+# shows the data of the page without a copy of its code. The bindings are newer than this function: they are read in
+# the latest world.
+function page_module(page_name, block_name, last_name)
+    page = read(joinpath(@__DIR__, "src", page_name), String)
+    # not the name of the block alone: a page may give it to a variable, and a module has its own name as a constant
+    example = Module(Symbol(block_name, :_page))
+    for block in eachmatch(Regex("```@example $block_name\\r?\\n(.*?)```", "s"), page)
+        Base.include_string(example, block.captures[1])
+        Base.invokelatest(isdefined, example, last_name) && break
+    end
+    return example
+end
+"The variables `names` of a page, as a named tuple."
+from_page(page, names...) = Base.invokelatest(() -> NamedTuple{names}(map(name -> getfield(page, name), names)))
+
+# The picture of the home page, an SVG written by hand: the implied volatilities of the @example block of index.md, a line for each maturity.
+using Printf, TOML
+hex_rgb(h) = (parse(Int, h[2:3]; base = 16), parse(Int, h[4:5]; base = 16), parse(Int, h[6:7]; base = 16))
+rgb_hex(c) = "#" * join(string(round(Int, clamp(x, 0, 255)); base = 16, pad = 2) for x in c)
+mix(a, b, w) = rgb_hex(muladd.(w, hex_rgb(b) .- hex_rgb(a), hex_rgb(a)))
+
+
+function hero_svg(theme, (; K, T, volatilities))
+    W, H, left, right, top, bottom = 960, 720, 84, 800, 44, 640
+    low, high = 0.14, 0.34
+    X(k) = muladd(right - left, (k - first(K)) / (last(K) - first(K)), left)
+    Y(s) = muladd(bottom - top, (high - s) / (high - low), top)
+    label(x, y, s; anchor = "middle", colour = theme.muted) = @sprintf("<text x=\"%.1f\" y=\"%.1f\" fill=\"%s\" font-size=\"21\" text-anchor=\"%s\">%s</text>", x, y, colour, anchor, s)
+    io = IOBuffer()
+    print(io, """<svg xmlns="http://www.w3.org/2000/svg" width="$W" height="$H" viewBox="0 0 $W $H" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif">""")
+    for s = 0.15:0.05:0.30
+        print(io, "<line x1=\"$left\" y1=\"$(Y(s))\" x2=\"$right\" y2=\"$(Y(s))\" stroke=\"$(theme.grid)\"/>", label(left - 12, Y(s) + 7, "$(round(Int, 100s))%"; anchor = "end"))
+    end
+    foreach(k -> print(io, label(X(k), bottom + 36, string(k))), 70:10:130)
+    print(io, label((left + right) / 2, bottom + 70, "strike, for a spot of 100"), label(left - 54, top - 16, "implied volatility"; anchor = "start"))
+    names = ["1 month", "3 months", "6 months", "1 year", "2 years", "4 years"]
+    # the shortest maturity stands out: dark on light, light on dark
+    near, middle, far = theme.ring == "#ffffff" ? theme.ramp : reverse(theme.ramp)
+    for j = length(T):-1:1
+        w = (j - 1) / (length(T) - 1)
+        colour = w < 0.5 ? mix(far, middle, 2w) : mix(middle, near, 2w - 1)
+        points = join((@sprintf("%.1f,%.1f", X(k), Y(s)) for (k, s) in zip(K, view(volatilities, :, j))), " ")
+        print(io, "<polyline points=\"$points\" fill=\"none\" stroke=\"$(theme.ring)\" stroke-width=\"8\" stroke-opacity=\"0.7\" stroke-linejoin=\"round\"/><polyline points=\"$points\" fill=\"none\" stroke=\"$colour\" stroke-width=\"4\" stroke-linejoin=\"round\"/>")
+        print(io, label(right + 14, Y(volatilities[end, j]) + 7, names[j]; anchor = "start", colour = theme.text))
+    end
+    print(io, "</svg>")
+    return String(take!(io))
+end
+
+let page = from_page(page_module("index.md", "home", :volatilities), :K, :T, :volatilities)
+    for (name, theme) in pairs(THEMES)
+        write(joinpath(FIGURES, "hero-$name.svg"), hero_svg(theme, page))
+    end
+end
+
+# ---------- The figures of the results ----------
+
+# the market of these figures
 const K, r, T, σ, d = 100.0, 0.02, 1.0, 0.2, 0.01
 
 # Price and Greeks of a call and a put as functions of the spot, one panel each. Gamma and vega do not depend on the
@@ -38,21 +98,24 @@ function greeks_figure(theme)
         for (j, (label, iscall)) in enumerate(options)
             values = f.(spots, K, r, T, σ, d, iscall)
             plot!(p, spots, values; label = nothing, color = theme.series[j], linewidth = 2)
-            scatter!(p, spots[marked], values[marked]; label = label, color = theme.series[j], marker = MARKERS[j], markersize = 5, markerstrokewidth = 0)
+            scatter!(p, spots[marked], values[marked]; label = label, color = theme.series[j], marker = MARKERS[j], markersize = 5, markerstrokecolor = theme.ring, markerstrokewidth = 1)
         end
         return p
     end
-    return plot(plots...; layout = (2, 2), size = (900, 620), plot_title = "European options, K = 100, r = 2%, d = 1%, T = 1, σ = 20%", plot_titlefontsize = 12, plot_titlefontcolor = theme.text, background_color = :transparent)
+    return plot(plots...; layout = (2, 2), size = (820, 560), plot_title = "European options, K = 100, r = 2%, d = 1%, T = 1, σ = 20%", plot_titlefontsize = 12, plot_titlefontcolor = theme.text, background_color = :transparent)
 end
 
 # Accuracy of blsimpv in Float64: the distance from the implied volatility of the same Float64 price computed in
 # BigFloat, in units of eps(Float64), for out of the money options across moneyness and volatilities. Prices that
 # underflow (deep out of the money, low volatility) have no implied volatility and are left out.
+const ACCURACY_MARKERS = [:circle, :rect, :utriangle, :diamond, :dtriangle]
+# the volatility grows from the light to the dark end of the ramp
+RAMP_ACCURACY(theme, j) = j < 3 ? mix(theme.ramp[1], theme.ramp[2], (j - 1) / 2) : mix(theme.ramp[2], theme.ramp[3], (j - 3) / 2)
 function accuracy_figure(theme)
     setprecision(BigFloat, 256) do
         S0 = 100.0
         x = range(-4.0, 4.0, length = 161)
-        p = base_plot(theme; title = "Error of blsimpv in Float64 against BigFloat, T = 1, out of the money options", xlabel = "log-moneyness log(S0 / K)", ylabel = "|σ̂ - σ| / σ, in eps(Float64)", legend = :outerright, size = (900, 430), ylims = (0, 4))
+        p = base_plot(theme; title = "Error of blsimpv for options out of the money, one year", xlabel = "log(spot / strike)", ylabel = "relative error, in units of eps(Float64)", legend = :outerright, size = (820, 420), ylims = (0, 4))
         for (j, vol) in enumerate((0.05, 0.2, 0.5, 1.0, 2.0))
             xs, errors = Float64[], Float64[]
             for xi in x
@@ -65,7 +128,7 @@ function accuracy_figure(theme)
                 push!(xs, xi)
                 push!(errors, Float64(abs(σ_float - σ_big) / σ_big) / eps(Float64))
             end
-            scatter!(p, xs, errors; label = "σ = $vol", color = theme.series[j], marker = MARKERS[j], markersize = 4, markerstrokewidth = 0)
+            scatter!(p, xs, errors; label = "σ = $vol", color = RAMP_ACCURACY(theme, j), marker = ACCURACY_MARKERS[j], markersize = 4, markerstrokewidth = 0)
         end
         return p
     end
@@ -112,7 +175,7 @@ function fractal_figure(theme)
     end
     rectangle = Shape([1.5, 3.5, 3.5, 1.5], [1.5, 1.5, 3.5, 3.5])
     plot!(panels[1], rectangle; fillalpha = 0, linecolor = theme.text, linewidth = 1.5, label = nothing)
-    return plot(panels...; layout = (1, 2), size = (900, 470), plot_title = "Newton basins of the complex implied volatility, S0 = 100, K = 120, T = 1, σ = 0.2", plot_titlefontsize = 12, plot_titlefontcolor = theme.text, background_color = :transparent)
+    return plot(panels...; layout = (1, 2), size = (820, 430), plot_title = "Newton basins of the complex implied volatility, S0 = 100, K = 120, T = 1, σ = 0.2", plot_titlefontsize = 12, plot_titlefontcolor = theme.text, background_color = :transparent)
 end
 
 # Derivatives of the implied volatility of a call with respect to each input, from ForwardDiff through blsimpv, against
@@ -120,7 +183,6 @@ end
 function implied_volatility_derivatives_figure(theme)
     S0 = 100.0
     strikes = collect(range(80.0, 200.0, length = 121))
-    marked = 1:12:length(strikes)
     gradients = map(strikes) do strike
         V = blsprice(S0, strike, r, T, σ, d)
         ForwardDiff.gradient(y -> blsimpv(y...), [S0, strike, r, T, V, d])
@@ -129,11 +191,10 @@ function implied_volatility_derivatives_figure(theme)
     plots = map(enumerate(panels)) do (j, (name, i))
         values = getindex.(gradients, i)
         p = base_plot(theme; title = name, xlabel = j > 3 ? "strike" : "", legend = false, xlims = extrema(strikes), left_margin = 3Plots.mm, bottom_margin = 2Plots.mm)
-        plot!(p, strikes, values; color = theme.series[j], linewidth = 2)
-        scatter!(p, strikes[marked], values[marked]; color = theme.series[j], marker = MARKERS[j], markersize = 4, markerstrokewidth = 0)
+        plot!(p, strikes, values; color = theme.series[1], linewidth = 2.5)
         return p
     end
-    return plot(plots...; layout = (2, 3), size = (900, 560), plot_title = "Derivatives of the implied volatility of a call, S0 = 100, σ = 20%, T = 1", plot_titlefontsize = 12, plot_titlefontcolor = theme.text, background_color = :transparent)
+    return plot(plots...; layout = (2, 3), size = (820, 500), plot_title = "Derivatives of the implied volatility of a call, S0 = 100, σ = 20%, T = 1", plot_titlefontsize = 12, plot_titlefontcolor = theme.text, background_color = :transparent)
 end
 
 # Barrier options against the spot: the knock-out, the knock-in and the European option (their sum) for a down barrier
@@ -154,7 +215,7 @@ function barrier_figure(theme)
                 values = transform(f).(spots)
                 lo, hi = min(lo, minimum(values)), max(hi, maximum(values))
                 plot!(p, spots, values; label = nothing, color = theme.series[j], linewidth = 2)
-                scatter!(p, spots[marked(spots)], values[marked(spots)]; label = label, color = theme.series[j], marker = MARKERS[j], markersize = 5, markerstrokewidth = 0)
+                scatter!(p, spots[marked(spots)], values[marked(spots)]; label = label, color = theme.series[j], marker = MARKERS[j], markersize = 5, markerstrokecolor = theme.ring, markerstrokewidth = 1)
             end
             # the vertical line of the barrier would stretch the vertical axis
             pad = (hi - lo) / 20
@@ -163,7 +224,7 @@ function barrier_figure(theme)
         end
     end
     # columns: down, up; rows: price, delta
-    return plot(plots[1], plots[3], plots[2], plots[4]; layout = (2, 2), size = (900, 620), plot_title = "Barrier options, K = 100, r = 2%, d = 1%, T = 1, σ = 20%", plot_titlefontsize = 12, plot_titlefontcolor = theme.text, background_color = :transparent)
+    return plot(plots[1], plots[3], plots[2], plots[4]; layout = (2, 2), size = (820, 560), plot_title = "Barrier options, K = 100, r = 2%, d = 1%, T = 1, σ = 20%", plot_titlefontsize = 12, plot_titlefontcolor = theme.text, background_color = :transparent)
 end
 
 save_themes(greeks_figure, "greeks")
@@ -171,24 +232,76 @@ save_themes(barrier_figure, "barriers")
 save_themes(accuracy_figure, "accuracy")
 save_themes(fractal_figure, "fractal")
 save_themes(implied_volatility_derivatives_figure, "impv_derivatives")
-# The hero of the home page: the Newton basins of the complex implied volatility, the zoom of the fractal figure, alone.
-function hero_figure(theme)
-    (xs, ys), basins = BASIN_ZOOM, BASINS[2]
-    p = plot(xs, ys, basin_colour.(Ref(theme), basins); size = (640, 640), background_color = :transparent, framestyle = :none, grid = false, legend = false, aspect_ratio = :equal, xlims = extrema(xs), ylims = extrema(ys), yflip = false, margin = 0Plots.mm)
+
+# ---------- Times ----------
+
+const MEASURED = TOML.parsefile(joinpath(@__DIR__, "src", "assets", "measurements.toml"))
+note(text) = HTML("<p class=\"fc-machine\">$text</p>")
+time_text(t) = t < 1e-6 ? @sprintf("%.0f ns", 1e9t) : t < 1e-3 ? @sprintf("%.3g μs", 1e6t) : @sprintf("%.3g ms", 1e3t)
+
+"Horizontal bars with their value at the end: no axis, a colour for each bar."
+function bars(theme, names, values; title, colors, text_of = time_text, kwargs...)
+    n = length(names)
+    p = base_plot(theme; title, legend = false, grid = false, xticks = false, xaxis = false, yticks = (1:n, names), yflip = true, ylims = (0.4, n + 0.6), xlims = (0, 1.35 * maximum(values)), tickfontsize = 10, kwargs...)
+    bar!(p, 1:n, values; orientation = :horizontal, bar_width = 0.5, color = colors, linewidth = 0)
+    for (i, x) in enumerate(values)
+        annotate!(p, muladd(0.02, maximum(values), x), i, text(text_of(x), 10, theme.text, :left))
+    end
     return p
 end
-save_themes(hero_figure, "hero-fractal")
 
-using BenchmarkTools, Printf
-"The key numbers of the home page, timed on the machine that builds the documentation."
-function hero_stats()
-    S0, K, r, T, σ, d = 100.0, 100.0, 0.02, 1.2, 0.2, 0.01
-    price = blsprice(S0, K, r, T, σ, d)
-    t_price = @belapsed blsprice($S0, $K, $r, $T, $σ, $d)
-    t_impv = @belapsed blsimpv($S0, $K, $r, $T, $price, $d)
-    tile(v, u, l; tone = "") = "<div class=\"fc-stat $tone\"><div class=\"fc-stat-value\">$v<span>$u</span></div><div class=\"fc-stat-label\">$l</div></div>"
-    fmt(t) = t < 1e-6 ? @sprintf("%.0f", 1e9 * t) : @sprintf("%.2f", 1e6 * t)
-    unit(t) = t < 1e-6 ? " ns" : " μs"
-    tiles = [tile(fmt(t_price), unit(t_price), "one blsprice, on the machine that built this page"), tile(fmt(t_impv), unit(t_impv), "one blsimpv, at most two Householder steps"; tone = "is-teal"), tile("≤ 2", " steps", "Householder iterations of order four after the rational initial guess"; tone = "is-amber"), tile("9", "", "AD backends tested, plus Symbolics.jl")]
-    return HTML("<div class=\"fc-stats\">" * join(tiles) * "</div>")
+function gpu_note()
+    (; cpu, gpu, measured) = (; (Symbol(k) => v for (k, v) in MEASURED["gpu"])...)
+    return note("Measured in $measured on a laptop: $cpu, and $gpu, a small card.")
+end
+save_themes("gpu") do theme
+    data = MEASURED["gpu"]
+    panels = map(enumerate(data["cases"])) do (i, title)
+        bars(theme, ["CPU", "GPU"], 1e-3 .* [data["cpu_ms"][i], data["gpu_ms"][i]]; title, colors = [theme.quiet, theme.series[1]])
+    end
+    plot(panels...; layout = (2, 2), size = (820, 300), background_color = :transparent)
+end
+
+# Timed on the machine that builds the documentation, and every gradient is compared with that of ForwardDiff
+using BenchmarkTools, Enzyme, Mooncake, Zygote
+timed_note() = note("Shortest time of each, measured when this site was built, on one thread ($(strip(Sys.cpu_info()[1].model)), Julia $VERSION). The first call, which compiles the code, is not in it.")
+
+function gradient_times(f, args)
+    x = collect(args)
+    on_vector(x) = f(x...)
+    config = ForwardDiff.GradientConfig(on_vector, x, ForwardDiff.Chunk{6}())
+    cache = Mooncake.prepare_gradient_cache(f, args...)
+    runs = (() -> ForwardDiff.gradient(on_vector, x, config), () -> Enzyme.autodiff(Enzyme.Reverse, Const(f), Active, Active.(args)...), () -> Mooncake.value_and_gradient!!(cache, f, args...), () -> Zygote.gradient(f, args...))
+    vectors = (identity, y -> collect(y[1]), y -> collect(y[2][2:end]), collect)
+    reference = ForwardDiff.gradient(on_vector, x)
+    for (run, to_vector) in zip(runs, vectors)
+        isapprox(to_vector(run()), reference; rtol = 1e-8) || error("a gradient of $f differs from that of ForwardDiff")
+    end
+    return [@belapsed($f($(args)...)); [@belapsed($run()) for run in runs]]
+end
+let option = (100.0, 100.0, 0.02, 1.2, 0.2, 0.01), quoted = (100.0, 100.0, 0.02, 1.2, blsprice(option...), 0.01)
+    times = (gradient_times(blsprice, option), gradient_times(blsimpv, quoted))
+    save_themes("gradient") do theme
+        panels = map(enumerate(("Price", "Implied volatility"))) do (i, title)
+            bars(theme, ["the value", "ForwardDiff", "Enzyme", "Mooncake", "Zygote"], times[i]; title, colors = [theme.quiet; fill(theme.series[1], 4)])
+        end
+        plot(panels...; layout = (1, 2), size = (820, 260), background_color = :transparent, left_margin = 5Plots.mm)
+    end
+end
+
+# F and Vararg{Any, N}: Julia does not specialize on a function argument or on varargs that are only passed along
+in_a_loop!(out, f::F, args::Vararg{Any, N}) where {F, N} = (out .= Broadcast.broadcasted(Broadcast.combine_styles(args...), f, args...))
+in_a_broadcast!(out, f::F, args::Vararg{Any, N}) where {F, N} = (out .= f.(args...))
+let n = 1000
+    times = map(((blsprice, Float64), (blsprice, Float32), (blsimpv, Float64), (blsimpv, Float32))) do (f, U)
+        K, σ = U.(collect(range(70, 140, length = n))), U.(collect(range(0.1, 0.5, length = n)))
+        S0, r, T, d = U(100), U(0.02), U(1.2), U(0.01)
+        args = f === blsprice ? (S0, K, r, T, σ, d) : (S0, K, r, T, blsprice.(S0, K, r, T, σ, d), d)
+        out = similar(K)
+        ("$f, $U", [@belapsed(in_a_loop!($out, $f, $(args)...)), @belapsed(in_a_broadcast!($out, $f, $(args)...))] ./ n)
+    end
+    save_themes("broadcast") do theme
+        panels = [bars(theme, ["loop", "broadcast"], values; title, colors = [theme.quiet, theme.series[1]]) for (title, values) in times]
+        plot(panels...; layout = (2, 2), size = (820, 300), background_color = :transparent, left_margin = 3Plots.mm)
+    end
 end

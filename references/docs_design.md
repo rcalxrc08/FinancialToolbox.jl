@@ -1,24 +1,47 @@
 # Documentation design
 
-_The site, its shared design and the examples run at build time._ (Layer 3 reference.)
+_The Documenter site: who reads it, what each page is for, how it looks._ (Layer 3 reference: stable facts, loaded only when a stage CONTEXT.md lists it.)
 
-- Documenter; the pages are Guides, Theory and Reference.
-- The design is shared by the docs of all the rcalxrc08 packages (identical copies of `src/assets/{style,site,home,figures}.css`, `theme.js` (the theme of the system, unless the reader picks one), `page.js`: edit them together). Its rules (2026-12-28): text at about 75 characters a
-  line, code, tables, figures and formulas across the column (lines of code up to about 90 characters, or they scroll); one colour for links, inline code without colour; no numbers, chips or strips of links by hand (`page.js` lists the
-  sections of a page on the right of a wide screen); table headers as they are written, never in capitals; statements as `!!! theorem "…"` or `!!! definition "…"`, a long proof or table as `!!! details "…"`; the home page is what it
-  is, how to start, the mathematics in short, then the rest.
-- `docs/figures.jl` computes the figures at build time, a light and a dark SVG each; the hero is `hero_figure`, the
-  zoom of the Newton basins of the complex implied volatility. The home page's stat tiles are timed at build time by
-  `hero_stats()` (called from a hidden `@example` block).
-- The performance table is measured at build time; the GPU page (`gpu.md`) has a static table measured on an MX150,
-  since CI has no GPU.
-- The theory is on two pages, with proofs that fold: `black_scholes.md` (the price, the identity of the Greeks, their relations, the normalized price) and `implied_volatility_theory.md` (existence, the solver, the derivatives of any order,
-  the complex plane). The guides say how to use the functions and link there. The calibration that `gpu.md` had was dropped (2026-12-28): it is the subject of FinancialCalibrator.jl.
-- In top-level loops of `@example` blocks update globals in place (`θ .-= …`, Documenter's soft scope).
-- `references.md` holds the bibliography; cite from the text with links to its sections.
-- `barriers.md` (Guide 02) has the barrier figure (`barrier_figure`: prices and ForwardDiff deltas against the spot)
-  and a Brownian bridge Monte Carlo check run at build time.
-- The logo and favicon live in `etc/` and are copied by `make.jl`.
-- Derived formulas are generated with Symbolics at build time (`docs/formulas.jl`, a module `DocumentationFormulas` of
-  its own in `make.jl`, called by `@eval` blocks), from the package's own functions, and each is checked numerically
-  against the package before it is shown (as in VibratoMonteCarlo.jl): no derived formula is typed by hand.
+## The reader
+
+A quant or a Julia programmer who needs a Black–Scholes price, a Greek or an implied volatility: one of them, or a million inside another program. Many come from MATLAB. In the first minute they want the name of the function and the order of its arguments.
+
+What the package does and similar ones do not, in the order the home page shows it, each with code and its result:
+
+1. The implied volatility has all the digits that the price allows, and a whole surface is one line.
+2. Every function can be differentiated, and the derivatives of the implied volatility do not go through the solver.
+3. The same call works in `Float32`, `BigFloat`, complex numbers and on a GPU.
+
+## The pages
+
+One job for each page ([Diataxis](https://diataxis.fr)): how-to guides, explanations, a reference. `make.jl` has their order. There is no tutorial: each guide starts from nothing, and the home page is the first example.
+
+| Page | The question it answers |
+|:--|:--|
+| `index.md` | What is it, and is it for me? |
+| `pricing.md` | Which function gives this price or this Greek? |
+| `implied_volatility.md` | How do I go from quotes to volatilities, and how accurate are they? |
+| `barriers.md` | How do I price a barrier option? |
+| `ad.md` | Which differentiation package? |
+| `performance.md` | How do I make a broadcast fast? |
+| `gpu.md` | A GPU or Reactant? |
+| `dates.md` | How do I get years from two dates? |
+| `black_scholes.md`, `implied_volatility_theory.md` | Why does it work? All the mathematics, with its proofs |
+| `api.md`, `references.md` | Reference |
+
+An address never disappears: `make.jl` writes a page that leads to the new place when one goes.
+
+## Rules for the content and the look
+
+They are those of FinancialCalibrator.jl, in its `references/docs_design.md`: the answer first, plain English, no internal names nor issue numbers, a table only for a lookup with two or three columns, a chart for a comparison of numbers, one picture on the home page.
+
+- No example needs a Julia later than 1.10.
+- In top-level loops of `@example` blocks update globals in place (Documenter's soft scope).
+
+## How it is built
+
+- `figures.jl` draws the picture of the home page (an SVG written by hand, from the variables of its `@example` block), the figures of the guides and of the theory, and the charts of times, in a light and a dark variant.
+- The chart of the gradients (`ad.md`) and that of the broadcasts (`performance.md`) are timed when the site is built, and each gradient is compared with that of ForwardDiff. The note under them says on which machine. The chart of the GPU (`gpu.md`) comes from `docs/src/assets/measurements.toml`, copied by hand from `benchmark/gpu/run.jl`.
+- The formulas of the Greeks are derived with Symbolics at build time (`formulas.jl`, called by an `@eval` block) and compared with the functions of the package: no derived formula is typed by hand.
+- `style.css`, `site.css`, `home.css`, `figures.css`, `theme.js` and `page.js` are identical in the docs of all the rcalxrc08 packages: edit them together.
+- The logo and the favicon live in `etc/` and are copied by `make.jl`.

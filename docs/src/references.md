@@ -1,22 +1,15 @@
-```@raw html
-<div class="fc-page-head">
-<p class="fc-kicker"><span>Reference</span> Bibliography</p>
-```
-
 # References
 
-```@raw html
-</div>
-```
+The papers and the books behind the formulas, by subject.
 
 ## Option pricing
 
 - F. Black and M. Scholes, *The Pricing of Options and Corporate Liabilities*, Journal of Political Economy 81(3),
-  637–654, 1973. The Black and Scholes model ([Pricing and Greeks](pricing.md)).
+  637–654, 1973. The Black and Scholes model ([The Black–Scholes formula](black_scholes.md)).
 - F. Black, *The Pricing of Commodity Contracts*, Journal of Financial Economics 3(1–2), 167–179, 1976. The Black model,
   options on forwards.
 - R. C. Merton, *Theory of Rational Option Pricing*, Bell Journal of Economics and Management Science 4(1), 141–183,
-  1973. The down-and-out call ([Barrier options](barriers.md)).
+  1973. The down-and-out call ([Barrier options by reflection](black_scholes.md#Barrier-options-by-reflection)).
 - E. Reiner and M. Rubinstein, *Breaking Down the Barriers*, Risk 4(8), 28–35, 1991. The eight standard barrier
   options, by the reflection principle.
 
@@ -60,4 +53,4 @@ It gives the derivatives of the implied volatility without differentiating the s
 
 - MathWorks, Financial Toolbox documentation of
   [`yearfrac`](https://www.mathworks.com/help/finance/yearfrac.html): the day count conventions selected by `basis`
-  ([Dates](api.md#Dates)).
+  ([Count days between dates](dates.md)).

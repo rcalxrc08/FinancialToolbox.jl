@@ -52,7 +52,7 @@ html:root .content li + li {
 }
 
 /* a paragraph that holds a figure is as wide as the column */
-html:root .content:not(:has(.fc-hero)) > p:has(> img) {
+html:root .content:not(:has(.fc-hero)) > p:not(.math-container):has(> img) {
   max-width: none;
 }
 
@@ -679,4 +679,95 @@ html:root .content .fc-card p.fc-pick b {
   letter-spacing: .06em;
   text-transform: uppercase;
   color: var(--secondary);
+}
+
+/* ---------- Pages written in Markdown alone ---------- */
+
+/* the first paragraph after the title is the summary of the page */
+html:root .content:not(:has(.fc-hero)) > h1 + p {
+  margin-bottom: 1.6rem;
+  font-size: clamp(1.05rem, 1.5vw, 1.18rem);
+  line-height: 1.6;
+  color: color-mix(in srgb, var(--text) 82%, var(--muted));
+}
+
+html:root .content :is(h1, h2, h3) {
+  text-wrap: balance;
+}
+
+/* a heading reached by a link is not under the top bar */
+html:root .content :is(h1, h2, h3)[id] {
+  scroll-margin-top: 5rem;
+}
+
+/* the titles of the groups as they are written */
+html:root #documenter .docs-sidebar ul.docs-menu > li > input + label.tocitem,
+html:root #documenter .docs-sidebar ul.docs-menu > li > span.tocitem {
+  font-size: .86rem;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--text);
+}
+
+/* the search box too shows where the keyboard is, in the dark theme */
+html:root #documenter .docs-sidebar #documenter-search-query:focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: 2px;
+}
+
+/* the index of a reference in columns */
+html:root .content > ul:has(> li > a[href^="#"] > code) {
+  columns: 16rem;
+  max-width: none;
+}
+
+@media (max-width: 760px) {
+  /* a figure keeps the size of its text and scrolls inside its frame */
+  html:root .content p:has(> img[src$="-dark.svg"]) {
+    overflow-x: auto;
+    padding: 12px;
+  }
+
+  html:root .content p:has(> img[src$="-dark.svg"]) img {
+    min-width: 36rem;
+    max-width: none;
+  }
+
+  /* a table of two columns as a list: the second under the first */
+
+  html:root .content table:has(th:nth-child(2):last-child) :is(tbody, tr, td) {
+    display: block;
+  }
+
+  html:root .content table:has(th:nth-child(2):last-child) tr {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  /* the headers, a row of the body in the pages of Documenter: for a screen reader only */
+  html:root .content table tr:has(> th:nth-child(2):last-child) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  html:root .content table:has(th:nth-child(2):last-child) tr:last-child {
+    border-bottom: 0;
+  }
+
+  html:root .content table:has(th:nth-child(2):last-child) td {
+    min-width: 0;
+    padding: 2px 0;
+    border: 0;
+    overflow-wrap: anywhere;
+  }
+
+  html:root .content table:has(th:nth-child(2):last-child) td:first-child :is(code) {
+    color: var(--muted);
+    background: transparent;
+    padding-left: 0;
+  }
 }
