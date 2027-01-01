@@ -1,7 +1,7 @@
 # Stage 00: branch-free math
 
-`FinancialToolbox.BranchFreeMath`: `exp`, `log`, `sqrt`, `cbrt`, `erfc`, `erfcx` (and `erfc_and_erfcx`) of `Float32` and
-`Float64` that inline, never branch nor throw, so that a broadcast of them vectorizes (#94, #95, #96). Every other number
+`FinancialToolbox.BranchFreeMath`: `exp`, `log`, `sqrt`, `cbrt`, `erfc`, `erfcx` (and `erfc_and_erfcx`), `sincos`, `atan(y, x)` of `Float32` and
+`Float64`, and `exp`, `log`, `sqrt`, `divide` of their complex numbers (#143, D-022), that inline, never branch nor throw, so that a broadcast of them vectorizes (#94, #95, #96). Every other number
 type falls back to Base and SpecialFunctions. Self-contained, so that it can become a package of its own or be replaced
 (D-012).
 
@@ -10,7 +10,8 @@ type falls back to Base and SpecialFunctions. Self-contained, so that it can bec
 | Load | Why |
 |:--|:--|
 | `BranchFreeMath.jl` | the module: type constants, minimax coefficients, `exp_minus` (Cody–Waite), `erfcx_nonnegative` (Shepherd & Laframboise), the functions, `derivative` and the ChainRules `frule`/`rrule` |
-| `fit.jl` | the Remez.jl fits of the coefficients (`fit_exp`, `fit_log`, `fit_erfcx`, `print_fits`); not included by the module |
+| `complex_functions.jl` | the functions of the characteristic exponents: `sincos` (the reduction by π/2), `scaled_angle`, `exponent_of` and `power_of_two` (the scaling against overflow), the complex functions, `derivatives` of the functions of two arguments and their rules |
+| `fit.jl` | the Remez.jl fits of the coefficients (`fit_exp`, `fit_log`, `fit_sin`, `fit_cos`, `fit_atan`, `fit_erfcx`, `print_fits`); not included by the module |
 | `references/conventions.md` | `muladd`/`fma`, no Float64 constants in generic code |
 | `references/performance.md` | what keeps a broadcast from vectorizing |
 | `references/autodiff.md` | the rules of the branch-free functions in every backend |
@@ -26,6 +27,7 @@ type falls back to Base and SpecialFunctions. Self-contained, so that it can bec
 - `fma`, not `muladd`, where it carries an error-free correction (an unfused `muladd` would drop it).
 - New coefficients come from `fit.jl` and are checked by the refit in `test/core/branch_free_math.jl` (the cheap ones);
   the accuracy bounds of the docstrings are the bounds of the test.
+- Integers stay of `inttype(T)`: a literal (`2 * k`) makes an `Int32` an `Int64`, and a vector of half the lanes.
 - Derivatives are the exact ones (`derivative(f, x, Ω)`), never the derivative of the approximation: ChainRules here,
   Enzyme and Mooncake rules in `ext/`.
 

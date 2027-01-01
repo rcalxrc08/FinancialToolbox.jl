@@ -119,3 +119,9 @@ end
         end
     end
 end
+
+@testset "Branch-free complex functions" begin
+    for backend in (DI.AutoMooncake(), DI.AutoMooncakeForward())
+        test_branch_free_derivatives((f, x) -> DI.gradient(f, backend, x))
+    end
+end

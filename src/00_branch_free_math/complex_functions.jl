@@ -7,7 +7,7 @@ const ComplexFloat32or64 = Complex{<:IEEEFloat32or64}
 
 # π/2 as a sum of three numbers of the type, each the rounding of what is left
 half_pi(::Type{Float32}) = (1.5707964f0, -4.371139f-8, -1.7151245f-15)
-half_pi(::Type{Float64}) = (1.5707963267948966, 6.123233995736766e-17, -1.4973849048591833e-33)
+half_pi(::Type{Float64}) = (1.5707963267948966, 6.123233995736766e-17, -1.4973849048591698e-33)
 two_over_pi(::Type{Float32}) = 0.63661975f0
 two_over_pi(::Type{Float64}) = 0.6366197723675814
 # 1.5 · 2^(mantissa bits): added to a small number, it leaves its nearest integer in the last bits

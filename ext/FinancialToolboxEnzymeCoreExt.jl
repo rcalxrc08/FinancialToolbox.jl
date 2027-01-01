@@ -55,24 +55,67 @@ PrimalValues.differentiates_floats(::Union{typeof(PrimalValues.primal_value), ty
 # polynomial approximations and the bit manipulations)
 const BranchFreeFunction = Union{typeof(BranchFreeMath.exp), typeof(BranchFreeMath.log), typeof(BranchFreeMath.sqrt), typeof(BranchFreeMath.cbrt), typeof(BranchFreeMath.erfc), typeof(BranchFreeMath.erfcx)}
 const Float32or64Arg = Annotation{<:Union{Float32, Float64}}
+# those with a method for complex numbers, holomorphic: the cotangent of the argument takes the conjugate of the derivative (the identity on
+# a real number)
+const HolomorphicFunction = Union{typeof(BranchFreeMath.exp), typeof(BranchFreeMath.log), typeof(BranchFreeMath.sqrt)}
+const Complex32or64Arg = Annotation{<:BranchFreeMath.ComplexFloat32or64}
 
-function EnzymeRules.forward(config::FwdConfig, func::Const{<:BranchFreeFunction}, ::Type{<:Annotation}, x::Float32or64Arg)
-    Ω = func.val(x.val)
+for (functions, argument) in ((:BranchFreeFunction, :Float32or64Arg), (:HolomorphicFunction, :Complex32or64Arg))
+    @eval begin
+        function EnzymeRules.forward(config::FwdConfig, func::Const{<:$functions}, ::Type{<:Annotation}, x::$argument)
+            Ω = func.val(x.val)
+            needs_shadow(config) || return needs_primal(config) ? Ω : nothing
+            derivative = BranchFreeMath.derivative(func.val, x.val, Ω)
+            dΩ = map(dx -> dx * derivative, tangents(x, Val(width(config))))
+            needs_primal(config) || return dΩ
+            return width(config) == 1 ? Duplicated(Ω, dΩ) : BatchDuplicated(Ω, dΩ)
+        end
+        function EnzymeRules.augmented_primal(config::RevConfig, func::Const{<:$functions}, ::Type{<:Active}, x::$argument)
+            Ω = func.val(x.val)
+            return AugmentedReturn(needs_primal(config) ? Ω : nothing, nothing, Ω)
+        end
+        function EnzymeRules.reverse(::RevConfig, func::Const{<:$functions}, dret::Union{Active, NTuple{N, Active} where {N}}, Ω, x::$argument)
+            derivative = conj(BranchFreeMath.derivative(func.val, x.val, Ω))
+            return (x isa Active ? map(d -> d * derivative, cotangents(dret)) : nothing,)
+        end
+    end
+end
+# atan(y, x) and the division
+for (f, number) in ((BranchFreeMath.atan, :(Union{Float32, Float64})), (BranchFreeMath.divide, :(BranchFreeMath.ComplexFloat32or64)))
+    @eval begin
+        function EnzymeRules.forward(config::FwdConfig, func::Const{$(typeof(f))}, ::Type{<:Annotation}, y::Annotation{T}, x::Annotation{T}) where {T <: $number}
+            Ω = func.val(y.val, x.val)
+            needs_shadow(config) || return needs_primal(config) ? Ω : nothing
+            ∂y, ∂x = BranchFreeMath.derivatives(func.val, y.val, x.val, Ω)
+            dΩ = map((dy, dx) -> muladd(∂y, dy, ∂x * dx), tangents(y, Val(width(config))), tangents(x, Val(width(config))))
+            needs_primal(config) || return dΩ
+            return width(config) == 1 ? Duplicated(Ω, dΩ) : BatchDuplicated(Ω, dΩ)
+        end
+        function EnzymeRules.augmented_primal(config::RevConfig, func::Const{$(typeof(f))}, ::Type{<:Active}, y::Annotation{T}, x::Annotation{T}) where {T <: $number}
+            Ω = func.val(y.val, x.val)
+            return AugmentedReturn(needs_primal(config) ? Ω : nothing, nothing, Ω)
+        end
+        function EnzymeRules.reverse(::RevConfig, func::Const{$(typeof(f))}, dret::Union{Active, NTuple{N, Active} where {N}}, Ω, y::Annotation{T}, x::Annotation{T}) where {T <: $number}
+            return map((v, ∂) -> v isa Active ? map(d -> d * conj(∂), cotangents(dret)) : nothing, (y, x), BranchFreeMath.derivatives(func.val, y.val, x.val, Ω))
+        end
+    end
+end
+# sincos, whose result is a pair
+function EnzymeRules.forward(config::FwdConfig, func::Const{typeof(BranchFreeMath.sincos)}, ::Type{<:Annotation}, x::Float32or64Arg)
+    Ω = (s, c) = func.val(x.val)
     needs_shadow(config) || return needs_primal(config) ? Ω : nothing
-    derivative = BranchFreeMath.derivative(func.val, x.val, Ω)
-    dΩ = map(dx -> dx * derivative, tangents(x, Val(width(config))))
+    dΩ = map(dx -> (c * dx, -s * dx), tangents(x, Val(width(config))))
     needs_primal(config) || return dΩ
     return width(config) == 1 ? Duplicated(Ω, dΩ) : BatchDuplicated(Ω, dΩ)
 end
-
-function EnzymeRules.augmented_primal(config::RevConfig, func::Const{<:BranchFreeFunction}, ::Type{<:Active}, x::Float32or64Arg)
+function EnzymeRules.augmented_primal(config::RevConfig, func::Const{typeof(BranchFreeMath.sincos)}, ::Type{<:Active}, x::Float32or64Arg)
     Ω = func.val(x.val)
     return AugmentedReturn(needs_primal(config) ? Ω : nothing, nothing, Ω)
 end
-
-function EnzymeRules.reverse(::RevConfig, func::Const{<:BranchFreeFunction}, dret::Union{Active, NTuple{N, Active} where {N}}, Ω, x::Float32or64Arg)
-    derivative = BranchFreeMath.derivative(func.val, x.val, Ω)
-    return (x isa Active ? map(d -> d * derivative, cotangents(dret)) : nothing,)
+function EnzymeRules.reverse(::RevConfig, ::Const{typeof(BranchFreeMath.sincos)}, dret::Union{Active, NTuple{N, Active} where {N}}, (s, c), x::Float32or64Arg)
+    # not a map over cotangents(dret), which for one cotangent is the pair itself
+    adjoint(d::Active) = muladd(c, d.val[1], -s * d.val[2])
+    return (x isa Active ? (dret isa Active ? adjoint(dret) : map(adjoint, dret)) : nothing,)
 end
 
 # The Black price of the vectorized broadcasts: the closed form partials, value included, one scalar evaluation (Enzyme

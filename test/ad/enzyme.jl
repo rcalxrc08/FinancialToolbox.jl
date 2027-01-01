@@ -150,3 +150,16 @@ end
         @test s.K == strikes
     end
 end
+
+@testset "Branch-free complex functions" begin
+    test_branch_free_derivatives((f, x) -> Enzyme.gradient(Enzyme.Reverse, f, x)[1])
+    test_branch_free_derivatives((f, x) -> collect(Enzyme.gradient(Enzyme.Forward, f, x)[1])) # both directions in one batch
+    # one direction, and two cotangents at once
+    for f in (BRANCH_FREE_CASES.sincos, BRANCH_FREE_CASES.divide, BRANCH_FREE_CASES.log)
+        x = [0.7, -1.9]
+        g = Enzyme.gradient(Enzyme.Reverse, f, x)[1]
+        @test Enzyme.autodiff(Enzyme.Forward, Const(f), Duplicated(x, [1.0, 2.0]))[1] ≈ g[1] + 2 * g[2]
+        pair(y) = [f(y), 2 * f(y)]
+        @test Enzyme.jacobian(Enzyme.Reverse, pair, x; chunk = Val(2))[1] ≈ [g'; 2 * g']
+    end
+end

@@ -1,9 +1,12 @@
 # Status
 
 _What is in flight. Layer 4: volatile, rewritten freely; GitHub issues are the source of truth for tasks, this file is
-the index an agent reads first._ Updated: 2026-12-29
+the index an agent reads first._ Updated: 2027-01-01
 
 ## Current focus
+
+#143 (2027-01-01, branch `branch-free-complex`, D-022): `sincos`, `atan(y, x)` and the complex `exp`, `log`, `sqrt` and division in `BranchFreeMath`, for the
+characteristic exponents of FinancialFFT, which is changed after the release. Not released yet.
 
 0.8.15 (2026-12-29, LocalRegistry and General): #140 and the GPU tests of Enzyme inside kernels, the two items below.
 

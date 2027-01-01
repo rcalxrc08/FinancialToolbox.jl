@@ -32,6 +32,15 @@ Mooncake.@mooncake_overlay FinancialToolbox.PrimalValues.differentiates_floats(:
 for f in (BranchFreeMath.exp, BranchFreeMath.log, BranchFreeMath.sqrt, BranchFreeMath.cbrt, BranchFreeMath.erfc, BranchFreeMath.erfcx)
     @eval @from_chainrules DefaultCtx Tuple{typeof($f), Union{Float32, Float64}}
 end
+# and those of complex numbers, atan(y, x) and sincos
+for f in (BranchFreeMath.exp, BranchFreeMath.log, BranchFreeMath.sqrt), T in (Float32, Float64)
+    @eval @from_chainrules DefaultCtx Tuple{typeof($f), Complex{$T}}
+end
+for T in (Float32, Float64)
+    @eval @from_chainrules DefaultCtx Tuple{typeof(BranchFreeMath.divide), Complex{$T}, Complex{$T}}
+    @eval @from_chainrules DefaultCtx Tuple{typeof(BranchFreeMath.atan), $T, $T}
+    @eval @from_chainrules DefaultCtx Tuple{typeof(BranchFreeMath.sincos), $T}
+end
 # A whole vectorized broadcast (stage 06): native rules, instead of a rule per element without SIMD. The reverse rule
 # writes the cotangents of the array arguments into Mooncake's own (fdata), in the single pass of the pullback, and
 # returns those of the numbers; the ChainRules rrule returned new arrays that Mooncake then added (#99: 2.01× the memory

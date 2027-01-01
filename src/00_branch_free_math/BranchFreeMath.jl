@@ -1,7 +1,8 @@
 """
     FinancialToolbox.BranchFreeMath
 
-Branch-free `exp`, `log`, `sqrt`, `cbrt`, `erfc` and `erfcx` of `Float32` and `Float64`, in pure Julia (#94, #95, #96).
+Branch-free `exp`, `log`, `sqrt`, `cbrt`, `erfc`, `erfcx`, `sincos` and `atan(y, x)` of `Float32` and `Float64`, and `exp`, `log`, `sqrt` and
+`divide` of their complex numbers, in pure Julia (#94, #95, #96, #143).
 
 Base's `exp` and `log` have branches (special cases, table lookups) and SpecialFunctions' `erfc` and `erfcx` are
 `ccall`s: neither lets a broadcast vectorize. These inline, never branch nor throw (every special case is a select, so
@@ -9,7 +10,10 @@ both sides of a select can be evaluated), and compile in GPU kernels. Every othe
 SpecialFunctions, so `BranchFreeMath.erfc(x)` is a drop-in replacement of `SpecialFunctions.erfc(x)`.
 
 Accuracy against BigFloat, maximum error in ulp (Float32/Float64): `exp` 0.97/0.91, `log` 1.62/1.42, `erfc` 2.68/2.66,
-`erfcx` 2.25/2.22, `cbrt` 0.72/0.73 (`test/core/branch_free_math.jl`). The minimax coefficients come from Remez.jl
+`erfcx` 2.25/2.22, `cbrt` 0.72/0.73, `sincos` 1.48/1.46, `atan` 2.10/2.29; the complex functions within 2 `eps` of the modulus of the result
+(`test/core/branch_free_math.jl`).
+
+Use them in the loops and broadcasts of arrays: one call costs more than one of Base. The minimax coefficients come from Remez.jl
 (`fit.jl` in this folder, rerun for the cheap fits by the tests).
 
 The module is self-contained (it depends on ChainRulesCore for the derivative rules and on SpecialFunctions for the

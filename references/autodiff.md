@@ -80,7 +80,8 @@ _What each backend needs and why._ (Layer 3 reference.)
   the rules of the scalar ones (`blprice_impl_branch_free` the closed-form partials,
   `blimpv_branch_free` the implicit function theorem; Enzyme rules shared by a `Union` of the two `blimpv`s, Mooncake
   `@from_chainrules`), the `BranchFreeMath` functions their exact derivatives (ChainRules in the module, Enzyme and
-  Mooncake rules in the extensions), and `use_branch_free` (a Bool) is in `CONSTANTS`. Never
+  Mooncake rules in the extensions; the complex ones are holomorphic, so the cotangent of the argument is the one of the result times the conjugate
+  of the derivative, D-022), and `use_branch_free` (a Bool) is in `CONSTANTS`. Never
   differentiate through the selects themselves: an AD engine differentiates both sides of a select, and the unselected
   side may be NaN (`log` of a negative number), which makes the gradient NaN.
   Such a rule runs one element at a time, without SIMD (Enzyme never inlines a function with a rule), so the rules of

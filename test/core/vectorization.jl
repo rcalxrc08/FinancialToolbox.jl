@@ -22,6 +22,16 @@ else
         for T in (Float32, Float64), f in (B.exp, B.log, B.cbrt, B.erfc, B.erfcx)
             @test occursin(vector_type(T), llvm_code(bc!, (typeof(f), Vector{T}, Vector{T})))
         end
+        # complex numbers, and the functions of two numbers
+        for T in (Float32, Float64)
+            for f in (B.exp, B.log, B.sqrt)
+                @test occursin(vector_type(T), llvm_code(bc!, (typeof(f), Vector{Complex{T}}, Vector{Complex{T}})))
+            end
+            @test occursin(vector_type(T), llvm_code(bc!, (typeof(B.sincos), Vector{Tuple{T, T}}, Vector{T})))
+            two!(f::F, zs, xs, ys) where {F} = (zs .= f.(xs, ys))
+            @test occursin(vector_type(T), llvm_code(two!, (typeof(B.atan), Vector{T}, Vector{T}, Vector{T})))
+            @test occursin(vector_type(T), llvm_code(two!, (typeof(B.divide), Vector{Complex{T}}, Vector{Complex{T}}, Vector{Complex{T}})))
+        end
         # measured inside a function, after a first call: at top level Julia 1.10 boxes the result (16 B)
         sum_of(f::F, xs) where {F} = sum(f, xs)
         function allocations_of_sum(f::F, xs) where {F}
