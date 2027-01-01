@@ -36,6 +36,19 @@ const FORWARD_TYPES = ("ForwardDiff" => (x -> ForwardDiff.Dual(x, one(x)), y -> 
     @test_throws DomainError blsimpv(seed(S0), K, r, T, -0.2, d)
 end
 
+# The branch-free functions have methods for the duals of Float32 and Float64; nested duals take Base's functions
+@testset "Branch-free complex functions" begin
+    test_branch_free_derivatives(ForwardDiff.gradient)
+    for f in (BRANCH_FREE_CASES.exp, BRANCH_FREE_CASES.divide, BRANCH_FREE_CASES.sincos)
+        x = [0.7, -1.9]
+        @test ForwardDiff.hessian(f, x) ≈ ForwardDiff.hessian(f, big.(x)) rtol = 1e-14
+    end
+    # on the branch cut, the root of the plain numbers, whatever the partials
+    z = Complex(ForwardDiff.Dual(-4.0, 1.0), ForwardDiff.Dual(0.0, -1.0))
+    root = BRANCH_FREE.sqrt(z)
+    @test ForwardDiff.value(imag(root)) == 2 && ForwardDiff.partials(imag(root))[1] ≈ -1 / 4 && ForwardDiff.partials(real(root))[1] ≈ -1 / 4
+end
+
 @testset "HyperDualNumbers: second order" begin
     test_derivative_cases(gamma = (f, x) -> f(Hyper(x[1], 1.0, 1.0, 0.0), Base.tail(x)...).epsilon12)
     (; S0, K, r, T, σ, d) = REFERENCE

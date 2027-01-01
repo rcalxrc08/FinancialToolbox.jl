@@ -91,6 +91,7 @@ const BRANCH_FREE = FinancialToolbox.BranchFreeMath
 const MULTIPLES = [1, 2, 3, 4]
 real_part(z) = 2 * real(z) + 3 * imag(z)
 const BRANCH_FREE_CASES = (
+    real_functions = x -> BRANCH_FREE.exp(x[1]) * BRANCH_FREE.sqrt(BRANCH_FREE.log(x[2]^2 + 3)),
     exp = x -> real_part(BRANCH_FREE.exp(complex(x[1], x[2]))),
     log = x -> real_part(BRANCH_FREE.log(complex(x[1], x[2]))),
     sqrt = x -> real_part(BRANCH_FREE.sqrt(complex(x[1], x[2]))),

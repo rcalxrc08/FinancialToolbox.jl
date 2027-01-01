@@ -6,7 +6,7 @@ How the suite is organized, how to run a part of it, what CI runs.
 
 | Load | Why |
 |:--|:--|
-| `runtests.jl` | `TEST_FILES`: each file runs in a module of its own, from its directory, in a testset, with its time |
+| `runtests.jl` | `TEST_FILES`: each file runs in a module of its own, from its directory, in a testset, with its time; with `test_args`, the files whose path starts with one of them (`core`, `ad/zygote`), to split the suite in more processes (the phone needs it) |
 | `setup.jl` | `REFERENCE`, `MATLAB`, `QUANTLIB_BARRIER`, `closed_form_greeks`, `DERIVATIVE_CASES`, `test_derivative_cases`, `BRANCH_FREE_CASES`, `test_branch_free_derivatives` (every back-end against differences in BigFloat); `VECTORIZED_FLOAT64_SOLVER` on, so that arm64 tests the vectorized `Float64` solver too (D-014) |
 | `core/pricing.jl` | Matlab values, BigFloat/Float32/Float16, input validation |
 | `core/barrier.jl` | QuantLib 1.32 values, in-out parity, limits, validation |
@@ -18,7 +18,7 @@ How the suite is organized, how to run a part of it, what CI runs.
 | `core/broadcasts.jl` | the vectorized broadcasts (stage 06): which path (flags as a `BitVector`, grids and matrices on the scalar path), values against the scalar calls, the same errors, borderline elements, the branch-free implied volatility on a wide grid, the values and partials of the rules of whole broadcasts, their `rrule`/`frule` against the scalar partials (an argument of length 1, empty arrays) and their memory (no partial stored, #99), allocations (a `BitVector` of flags: its copy only) |
 | `core/vectorization.jl` | as users compile the code: vectors of `Float32`/`Float64` in the LLVM code of the loops of the branch-free functions and element functions (stages 00, 06) and vector loads and no bounds check in the single passes of the rules of whole broadcasts (#99: one left in the forward pass kept it scalar on the AVX2 runners with Julia 1.10), a reduction without allocations; under `--check-bounds=yes` (`Pkg.test`), which keeps a bounds check in the loops of `erfc`/`erfcx`/`cbrt`, or `--code-coverage` (CI), whose counters keep loops scalar, it runs again in a process without them |
 | `numbers/complex.jl` | complex step |
-| `numbers/dual_numbers.jl` | ForwardDiff, DualNumbers, HyperDualNumbers against the closed-form Greeks |
+| `numbers/dual_numbers.jl` | ForwardDiff, DualNumbers, HyperDualNumbers against the closed-form Greeks; the branch-free functions on ForwardDiff's duals |
 | `numbers/taylor_series.jl` | TaylorSeries |
 | `numbers/taylor_diff.jl` | TaylorDiff |
 | `numbers/symbolics.jl` | derivatives, not simplified |

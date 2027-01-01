@@ -159,7 +159,10 @@ end
         x = [0.7, -1.9]
         g = Enzyme.gradient(Enzyme.Reverse, f, x)[1]
         @test Enzyme.autodiff(Enzyme.Forward, Const(f), Duplicated(x, [1.0, 2.0]))[1] ≈ g[1] + 2 * g[2]
-        pair(y) = [f(y), 2 * f(y)]
-        @test Enzyme.jacobian(Enzyme.Reverse, pair, x; chunk = Val(2))[1] ≈ [g'; 2 * g']
+        # written into an array of the caller: with one allocated in the function Enzyme 0.13.240 aborts, for two cotangents (0.13.245 does not)
+        pair!(out, y) = (v = f(y); out[1] = v; out[2] = 2 * v; nothing)
+        dx = (zero(x), zero(x))
+        Enzyme.autodiff(Enzyme.Reverse, Const(pair!), Const, BatchDuplicated(zero(x), ([1.0, 0.0], [0.0, 1.0])), BatchDuplicated(x, dx))
+        @test dx[1] ≈ g && dx[2] ≈ 2 * g
     end
 end

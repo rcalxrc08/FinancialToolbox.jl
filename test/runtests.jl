@@ -2,6 +2,7 @@
 # (core/implied_volatility_dataset.jl reads its JSON by a relative path), inside a testset. A file also runs alone:
 #     julia --project=test -e 'include("test/core/pricing.jl")'
 # The core tests come first, then the number types and the AD backends (slow to load), then the GPU and Aqua.
+# With arguments, only the files whose path starts with one of them: Pkg.test("FinancialToolbox"; test_args = ["core", "ad/zygote"]).
 using Test
 
 const TEST_FILES = [
@@ -49,6 +50,8 @@ function run_test_file(file)
     return
 end
 
+const SELECTED_FILES = isempty(ARGS) ? TEST_FILES : filter(file -> any(prefix -> startswith(file, prefix), ARGS), TEST_FILES)
+isempty(SELECTED_FILES) && error("no test file starts with one of $(ARGS)")
 @testset "FinancialToolbox" begin
-    foreach(run_test_file, TEST_FILES)
+    foreach(run_test_file, SELECTED_FILES)
 end
