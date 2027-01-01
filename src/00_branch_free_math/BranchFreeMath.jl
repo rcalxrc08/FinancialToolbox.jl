@@ -288,4 +288,6 @@ for f in (:exp, :log, :sqrt, :cbrt, :erfc, :erfcx)
     end
 end
 
+include("complex_functions.jl")
+
 end

@@ -29,14 +29,33 @@ function fit_erfcx(k, n)
     return p, e
 end
 
+# sin r = r + r·z·P(z) and cos r = 1 - z/2 + z²·Q(z), z = r², |r| <= π/4, absolute error
+function fit_sin(n)
+    P(z) = iszero(z) ? -big(1) / 6 : (sin(sqrt(z)) / sqrt(z) - 1) / z
+    p, _, e = ratfn_minimax(P, (big(0), (big(π) / 4)^2), n, 0)
+    return p, e
+end
+function fit_cos(n)
+    Q(z) = iszero(z) ? big(1) / 24 : (cos(sqrt(z)) - 1 + z / 2) / z^2
+    p, _, e = ratfn_minimax(Q, (big(0), (big(π) / 4)^2), n, 0)
+    return p, e
+end
+
+# atan t = t + t·z·P(z), z = t², |t| <= tan(π/8), absolute error
+function fit_atan(n)
+    P(z) = iszero(z) ? -big(1) / 3 : (atan(sqrt(z)) / sqrt(z) - 1) / z
+    p, _, e = ratfn_minimax(P, (big(0), (sqrt(big(2)) - 1)^2), n, 0)
+    return p, e
+end
+
 # The degrees of BranchFreeMath: (Float32, Float64)
-const FITS = (exp = (6, 11), log = (2, 6), erfcx = (11, 24))
+const FITS = (exp = (6, 11), log = (2, 6), sin = (2, 5), cos = (2, 5), atan = (4, 10), erfcx = (11, 24))
 
 # COV_EXCL_START: run by hand, when a fit changes
 function print_fits()
     setprecision(BigFloat, 512) do
         for (i, T) in enumerate((Float32, Float64))
-            for (name, fit) in ((:exp, fit_exp), (:log, fit_log), (:erfcx, n -> fit_erfcx(3, n)))
+            for (name, fit) in ((:exp, fit_exp), (:log, fit_log), (:sin, fit_sin), (:cos, fit_cos), (:atan, fit_atan), (:erfcx, n -> fit_erfcx(3, n)))
                 n = FITS[name][i]
                 p, e = fit(n)
                 println(name, ", ", T, ", degree ", n, ", error ", Float64(e), ":\n    (", join(repr.(T.(p)), ", "), ")")
