@@ -150,3 +150,19 @@ end
         @test s.K == strikes
     end
 end
+
+@testset "Branch-free complex functions" begin
+    test_branch_free_derivatives((f, x) -> Enzyme.gradient(Enzyme.Reverse, f, x)[1])
+    test_branch_free_derivatives((f, x) -> collect(Enzyme.gradient(Enzyme.Forward, f, x)[1])) # both directions in one batch
+    # one direction, and two cotangents at once
+    for f in (BRANCH_FREE_CASES.sincos, BRANCH_FREE_CASES.divide, BRANCH_FREE_CASES.log)
+        x = [0.7, -1.9]
+        g = Enzyme.gradient(Enzyme.Reverse, f, x)[1]
+        @test Enzyme.autodiff(Enzyme.Forward, Const(f), Duplicated(x, [1.0, 2.0]))[1] ≈ g[1] + 2 * g[2]
+        # written into an array of the caller: with one allocated in the function Enzyme 0.13.240 aborts, for two cotangents (0.13.245 does not)
+        pair!(out, y) = (v = f(y); out[1] = v; out[2] = 2 * v; nothing)
+        dx = (zero(x), zero(x))
+        Enzyme.autodiff(Enzyme.Reverse, Const(pair!), Const, BatchDuplicated(zero(x), ([1.0, 0.0], [0.0, 1.0])), BatchDuplicated(x, dx))
+        @test dx[1] ≈ g && dx[2] ≈ 2 * g
+    end
+end

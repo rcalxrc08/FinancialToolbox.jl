@@ -2,7 +2,8 @@ module FinancialToolboxForwardDiffExt
 
 using ForwardDiff
 using ForwardDiff: Dual, value, partials
-using FinancialToolbox: PrimalValues, blimpv_first_order, use_branch_free, value_and_partials_branch_free, n_inputs, BranchFreeNumber, plain_argument
+using MuladdMacro: @muladd
+using FinancialToolbox: BranchFreeMath, PrimalValues, blimpv_first_order, use_branch_free, value_and_partials_branch_free, n_inputs, BranchFreeNumber, plain_argument
 import FinancialToolbox: blimpv_impl, blimpv_of_values, other_broadcast
 
 PrimalValues.primal_value(x::Dual) = value(x)
@@ -100,6 +101,38 @@ end
         duals[i] = Dual{Tag}(first(result), dual_partials(result, inputs, i))
     end
     return duals
+end
+
+# The functions of the characteristic exponents (#143) on duals of Float32/Float64: the value and the derivative with the branch-free function,
+# once, then the partials. Base's formulas on complex duals carry the partials through each step: 1.5 to 5.6 times slower in a broadcast with 3 partials (D-022).
+# On the branch cut of log and sqrt they give the side of the plain numbers, where Base's look at the sign of the first partial.
+@inline complex_dual(::Val{Tag}, Ω, re, im) where {Tag} = Complex(Dual{Tag}(real(Ω), re), Dual{Tag}(imag(Ω), im))
+# the partials of d·z for a complex number d
+@inline @muladd scaled_partials(d, re, im) = (real(d) * re - imag(d) * im, imag(d) * re + real(d) * im)
+@inline complex_value(z) = Complex(value(real(z)), value(imag(z)))
+for f in (:exp, :log, :sqrt)
+    @eval begin
+        @inline function BranchFreeMath.$f(x::Dual{Tag, V, N}) where {Tag, V <: PlainFloat, N}
+            Ω = BranchFreeMath.$f(value(x))
+            return Dual{Tag}(Ω, BranchFreeMath.derivative(BranchFreeMath.$f, value(x), Ω) * partials(x))
+        end
+        @inline function BranchFreeMath.$f(z::Complex{Dual{Tag, V, N}}) where {Tag, V <: PlainFloat, N}
+            v = complex_value(z)
+            Ω = BranchFreeMath.$f(v)
+            return complex_dual(Val(Tag), Ω, scaled_partials(BranchFreeMath.derivative(BranchFreeMath.$f, v, Ω), partials(real(z)), partials(imag(z)))...)
+        end
+    end
+end
+# Ω = z/w: dΩ = (dz - Ω dw)/w
+@inline function BranchFreeMath.divide(z::Complex{D}, w::Complex{D}) where {Tag, V <: PlainFloat, N, D <: Dual{Tag, V, N}}
+    i = BranchFreeMath.divide(one(Complex{V}), complex_value(w))
+    Ω = BranchFreeMath.divide(complex_value(z), complex_value(w))
+    re, im = scaled_partials(Ω, partials(real(w)), partials(imag(w)))
+    return complex_dual(Val(Tag), Ω, scaled_partials(i, partials(real(z)) - re, partials(imag(z)) - im)...)
+end
+@inline function BranchFreeMath.sincos(x::Dual{Tag, V, N}) where {Tag, V <: PlainFloat, N}
+    s, c = BranchFreeMath.sincos(value(x))
+    return Dual{Tag}(s, c * partials(x)), Dual{Tag}(c, -s * partials(x))
 end
 
 end

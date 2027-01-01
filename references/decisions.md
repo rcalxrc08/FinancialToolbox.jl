@@ -353,3 +353,22 @@ were set at the same time.
   for ruled, and its reverse mode around ForwardDiff stopped with a `MethodError`.
 - **Consequences:** a new number type whose implied volatility is solved on the values adds a `lower_level` method.
 - **Status:** active
+
+## D-022 (2027-01-01, #143) The complex functions of the characteristic exponents are in `BranchFreeMath`
+
+- **Decision:** `sincos`, `atan(y, x)`, and `exp`, `log`, `sqrt` and `divide` of complex numbers of `Float32` and `Float64`, in the style of the
+  other functions (D-012), with the exact derivatives for ChainRules, Enzyme and Mooncake. Not SLEEFPirates.jl.
+- **Why:** FinancialFFT evaluates the exponents of its models in broadcasts of these functions, and Base's branch and compute `Float32` in
+  `Float64`. One function alone gains nothing, since the others keep the loop scalar; with all of them whole prices are 1.5 to 4.4 times faster on a surface
+  (FinancialFFT 0.11.13, i7-8550U, #143). In a broadcast, per number, Base against these (`Float32`, `Float64`): `exp` 24.4 → 2.9 ns, 32.8 → 9.3; `log` 48.2 → 5.3,
+  61.5 → 11.8; `sqrt` 24.3 → 2.3, 29.9 → 5.7; division 9.4 → 1.4, 13.5 → 3.4; `sincos` 15.4 → 1.7, 21.1 → 3.6; `atan` 20.6 → 2.3, 18.3 → 5.7.
+- **SLEEFPirates.jl:** its `sincos_fast` is slower (1.9 and 7.5 ns against 1.6 and 4.0 in the same test), it has no complex functions, and it adds 15 to 23 packages.
+- **Scaling:** the arguments are multiplied by a power of two from the exponent bits of the larger component, so that no square overflows or loses digits. Next to the unit
+  circle the logarithm takes |z|² - 1 as (hi - 1)(hi + 1) + lo². Both cost little, and the errors are those of Base.
+- **Range of `sincos`:** up to 1e6 in `Float32` and 1e14 in `Float64`, `NaN` above: there the nearest multiple of π/2 is no longer the right one, and the result
+  would be wrong without an error (18 ulp at 6e6 in `Float32`).
+- **Derivatives:** never through the code: the multiple of π/2 comes from a rounding trick that Enzyme, Mooncake and Zygote take as proportional to x, which gives a derivative of 0.
+- **ForwardDiff:** methods for the duals of `Float32` and `Float64` in the extension. In a broadcast, against Base's formulas on duals: 1.5 to 5.6 times faster with 3 partials, 1.2 to 3.4 with 10, where `sincos` in `Float32` is the same
+  (and 15% slower with 12: the loop no longer vectorizes, and most of the time is the copy of the partials). On the branch cut of `sqrt` and `log` they stay on the side of the plain numbers; Base's look at the sign of the first partial.
+- **Consequences:** for loops and broadcasts of arrays only, one call costs more than one of Base. Other number types, traced numbers and nested duals included, take Base's functions.
+- **Status:** active

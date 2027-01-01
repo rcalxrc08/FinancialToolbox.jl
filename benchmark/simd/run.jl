@@ -50,6 +50,17 @@ for T in (Float32, Float64)
     end
 end
 
+println("\nComplex functions, sincos and atan (#143): broadcast of 1000, per element")
+divide_base(z, w) = z / w
+for T in (Float32, Float64)
+    z, w = Complex{T}.(range(-20, 1; length = 1000), range(-300, 300; length = 1000)), Complex{T}.(range(3, 50; length = 1000), range(-7, 40; length = 1000))
+    for (n, base, k, args) in ((:exp, exp, B.exp, (z,)), (:log, log, B.log, (z,)), (:sqrt, sqrt, B.sqrt, (z,)), (:divide, divide_base, B.divide, (z, w)), (:atan, atan, B.atan, reim(z)), (:sincos, sincos, B.sincos, (imag(z),)))
+        out = k.(args...)
+        times = map(f -> t(@benchmark $out .= $f.($args...)) / 1000, (base, k))
+        @printf("  %-8s %-6s Base %6.2f ns   branch-free %6.2f ns\n", T, n, times...)
+    end
+end
+
 # the broadcast of the scalar function (as before stage 06) and the broadcast as it is
 scalar_broadcast!(out, f, args...) = (out .= Broadcast.broadcasted(Broadcast.combine_styles(args...), f, args...))
 vectorized!(out, f, args...) = (out .= f.(args...))

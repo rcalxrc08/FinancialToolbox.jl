@@ -83,3 +83,32 @@ function test_derivative_cases(gradient = nothing; gamma = nothing, cases = DERI
         end
     end
 end
+
+# The functions of BranchFreeMath that the characteristic exponents need (#143), as functions of two numbers: every argument active, one of the
+# two constant, and in broadcasts. A package that differentiated their reductions would give a derivative of 0, without an error.
+# The module and the strikes are constants: in a local variable they make the calls dynamic, which Enzyme does not differentiate.
+const BRANCH_FREE = FinancialToolbox.BranchFreeMath
+const MULTIPLES = [1, 2, 3, 4]
+real_part(z) = 2 * real(z) + 3 * imag(z)
+const BRANCH_FREE_CASES = (
+    real_functions = x -> BRANCH_FREE.exp(x[1]) * BRANCH_FREE.sqrt(BRANCH_FREE.log(x[2]^2 + 3)),
+    exp = x -> real_part(BRANCH_FREE.exp(complex(x[1], x[2]))),
+    log = x -> real_part(BRANCH_FREE.log(complex(x[1], x[2]))),
+    sqrt = x -> real_part(BRANCH_FREE.sqrt(complex(x[1], x[2]))),
+    divide = x -> real_part(BRANCH_FREE.divide(complex(x[1], x[2]), complex(x[2], 3 * x[1]))),
+    divide_constant = x -> real_part(BRANCH_FREE.divide(complex(x[1], x[2]), oftype(complex(x[1]), 1 + 2im)) + BRANCH_FREE.divide(oftype(complex(x[1]), 1 + 2im), complex(x[1], x[2]))),
+    atan = x -> BRANCH_FREE.atan(x[1], x[2]) + 2 * BRANCH_FREE.atan(x[1], one(x[1])) + 3 * BRANCH_FREE.atan(one(x[1]), x[2]),
+    sincos = x -> ((s, c) = BRANCH_FREE.sincos(x[1] * x[2]); 2 * s + 3 * c),
+    complex_arrays = x -> sum(abs2, BRANCH_FREE.log.(BRANCH_FREE.divide.(BRANCH_FREE.exp.(complex.(x[1] .* MULTIPLES, x[2])), BRANCH_FREE.sqrt.(complex.(x[2], x[1] .* MULTIPLES))))),
+    real_arrays = x -> sum(BRANCH_FREE.atan.(x[1] .* MULTIPLES, x[2]) .+ first.(BRANCH_FREE.sincos.(x[2] .* MULTIPLES)))
+)
+# `gradient(f, x)` of a backend against central differences in BigFloat, where these functions are Base's
+function test_branch_free_derivatives(gradient)
+    step = big(1e-30)
+    for T in (Float32, Float64), (name, f) in pairs(BRANCH_FREE_CASES), x in (T[0.7, -1.9], T[-0.4, 2.3])
+        exact = [(f(big.(x) .+ step .* e) - f(big.(x) .- step .* e)) / 2step for e in ([1, 0], [0, 1])]
+        @testset "$name, $T" begin
+            @test gradient(f, x) ≈ exact rtol = 50 * eps(T)
+        end
+    end
+end

@@ -4,7 +4,7 @@ Find the task, open the contract it points to, and load only the inputs listed t
 
 | Task | Contract |
 |:--|:--|
-| Branch-free `exp`, `log`, `sqrt`, `cbrt`, `erfc`, `erfcx` of Float32/Float64 (`BranchFreeMath`), their fits and rules | `src/00_branch_free_math/CONTEXT.md` |
+| Branch-free `exp`, `log`, `sqrt`, `cbrt`, `erfc`, `erfcx`, `sincos`, `atan` of Float32/Float64, and the functions of complex numbers (`BranchFreeMath`), their fits and rules | `src/00_branch_free_math/CONTEXT.md` |
 | Day counts: `yearfrac`, `daysact`, Excel dates | `src/01_dates/CONTEXT.md` |
 | The value of a number without its derivatives, shared with the downstream packages (`PrimalValues`, #81) | `src/07_primal_values/CONTEXT.md` |
 | Black and Black–Scholes prices, Greeks, `normcdf`, domain checks, the closed-form rules of `blprice_impl` | `src/02_pricing/CONTEXT.md` |

@@ -23,3 +23,7 @@ end
         @test dp ≈ ForwardDiff.derivative(h -> FinancialToolbox.blprice_impl(S0 + h, K + 2h, T + 3h, σ + 4h, FlagIsCall), 0.0)
     end
 end
+
+@testset "Branch-free complex functions" begin
+    test_branch_free_derivatives((f, x) -> Zygote.gradient(f, x)[1])
+end
