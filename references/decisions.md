@@ -217,6 +217,10 @@ _Architecture decisions, oldest first. Append; a reversed decision gets a new en
   Mooncake gradients 0.58-0.59, 1.47-1.48, 0.95-1.03. In `Float32` `blsimpv` 0.22, 0.54, 0.37; `blsprice` in `Float64`
   0.36, 0.65, 0.52, its gradients 0.34-0.73. The solver evaluates both sides of every branch of Let's Be Rational,
   about 3× the work of the scalar one, which 2 lanes do not repay; the prices have no such branches.
+- **Measured again (2027-01-01):** on a phone, Cortex-A78, 2 lanes (`benchmark/simd/paths.jl`, 100 and 1000 options, vectorized over scalar). `blsimpv` in `Float64`: 1.33-1.35
+  near the money, 1.07-1.09 on a wide smile, 0.96 far in the wings, where the scalar solver takes its slower branches; its Zygote gradients 1.12-1.18, 0.94-0.96, 0.83-0.84.
+  `Float32`: 0.42-0.62, gradients 0.38-0.58. `blsprice`: 0.45-0.71 in `Float64`, 0.23-0.27 in `Float32`, gradients 0.30-0.81. The decision stays: the scalar path wins where
+  most quotes are, and loses little elsewhere.
 - **Consequences:** the gate is known from the types and the architecture: no cost per element. x86 processors without
   AVX (2 `Float64` lanes) would need the same gate but are not detected; an arm64 processor whose vectors LLVM makes
   wider (SVE) is gated too, until measured. The tests force the vectorized path (`test/setup.jl`), so that arm64
