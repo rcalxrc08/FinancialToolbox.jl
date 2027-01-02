@@ -9,7 +9,7 @@ on:
     tags: '*'
 jobs:
   test:
-    name: Julia ${{ matrix.version }} - ${{ matrix.os }} - ${{ matrix.arch }} - ${{ github.event_name }}
+    name: Julia ${{ matrix.version }} - ${{ matrix.files }}
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -21,24 +21,54 @@ jobs:
           - ubuntu-latest
         arch:
           - x64
+        # one job per line, of about the same length: a new file goes in the shortest one (test/context.jl checks that every file is here once)
+        files:
+          - core numbers gpu aqua context
+          - ad
     steps:
       - uses: actions/checkout@v7
       - uses: julia-actions/setup-julia@v3
         with:
           version: ${{ matrix.version }}
           arch: ${{ matrix.arch }}
-      - uses: actions/cache@v6
-        env:
-          cache-name: cache-artifacts
+      - uses: julia-actions/cache@v3
         with:
-          path: ~/.julia/artifacts
-          key: ${{ runner.os }}-test-${{ env.cache-name }}-${{ hashFiles('**/Project.toml') }}
-          restore-keys: |
-            ${{ runner.os }}-test-${{ env.cache-name }}-
-            ${{ runner.os }}-test-
-            ${{ runner.os }}-
+          cache-name: tests-julia-${{ matrix.version }}
+          include-matrix: 'false' # the jobs of a version have the same packages
       - uses: julia-actions/julia-buildpkg@v1
       - uses: julia-actions/julia-runtest@v1
+        with:
+          test_args: ${{ matrix.files }}
+      # the raw counts, which the job below puts together
+      - run: find . -name '*.cov' -print0 | tar --null -czf coverage.tgz --files-from=-
+      - uses: actions/upload-artifact@v7
+        with:
+          name: coverage-${{ strategy.job-index }}
+          path: coverage.tgz
+          retention-days: 1
+  # One report for all the jobs: a method that no test of a job calls has no counts there, and a report of that job alone gives its first line as not covered, also
+  # where another job covers the method
+  coverage:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: julia-actions/setup-julia@v3
+        with:
+          version: '1'
+      - uses: actions/download-artifact@v8
+        with:
+          path: coverage
+      # file.jl.PID.cov, with the number of the job before the PID
+      - run: |
+          for job in coverage/*/; do
+            number=$(basename "$job" | tr -dc 0-9)
+            mkdir unpacked && tar -xzf "$job/coverage.tgz" -C unpacked
+            (cd unpacked && find . -name '*.cov') | while read -r file; do
+              mv "unpacked/$file" "$(echo "$file" | sed -E "s/\.([0-9]+)\.cov$/.9$number\1.cov/")"
+            done
+            rm -r unpacked
+          done
       - uses: julia-actions/julia-processcoverage@v1
       - uses: codecov/codecov-action@v7
         with:

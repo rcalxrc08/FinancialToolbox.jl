@@ -5,6 +5,8 @@ the index an agent reads first._ Updated: 2027-01-02
 
 ## Current focus
 
+CI (2027-01-02): the tests run in two parallel jobs for each Julia version, the lines of `files` in `.github/workflows/CI.yml`, with one report of the coverage; the benchmark suite has a row for each path and none of a few nanoseconds (D-024).
+
 0.8.18 (2027-01-02, LocalRegistry), #152 (PR #154, D-023): `blsimpv` and `blkimpv` throw a `DomainError` for a price below its value at a volatility of zero, in place of returning 0. FinancialCalibrator needs the same check before its GPU kernel.
 
 0.8.17 (2027-01-01, LocalRegistry), #146 (PR #149): the reverse rules of every function of `BranchFreeMath` take dual numbers too, for `Zygote.hessian`; the tests compare all of them with ForwardDiff. The Enzyme rules take a batch of any width: with 32 directions or more their result was not inferred, and Enzyme rejected them.

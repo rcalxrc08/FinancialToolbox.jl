@@ -24,8 +24,8 @@ _Where the numbers live and how to measure._ (Layer 3 reference; `benchmark/` up
   result of a change that leaves the compiled code of the suite as it was. They say nothing about code that no benchmark reaches.
 - A version is one process on a shared runner: the gradients of arrays moved within 7% on unchanged code (#109, #117, #119, #120), other suites by up to a
   third (rcalxrc08/FinancialFFT.jl#162). A ratio beyond 20% is measured again in alternating processes before it is believed.
-- `"<input>"` and `"<input>, scalar path"` are the two paths of a broadcast (`FinancialToolbox.VECTORIZED_BROADCASTS[]`): compare the two rows of one
-  version. `blsimpv` in `Float64` takes the same time in both on arm64, which takes the scalar path (D-014).
+- "one by one" is the scalar path of 1000 options, "broadcast" the vectorized one (`FinancialToolbox.VECTORIZED_BROADCASTS[]`): compare the two rows of one version. `blsimpv` in `Float64` takes the same time in both on arm64, which takes the
+  scalar path (D-014).
 - Times are comparable within one job only: the processor changes between runs.
 
 ## How to measure

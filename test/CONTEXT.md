@@ -41,7 +41,7 @@ How the suite is organized, how to run a part of it, what CI runs.
 ## Process
 
 - A new pricing function is a new row of `DERIVATIVE_CASES`, not a new check in every file.
-- A new test file is added to `TEST_FILES`; it includes `setup.jl` so it also runs alone.
+- A new test file is added to `TEST_FILES`, and `.github/workflows/CI.yml` has its folder in one line of `files` (a job per line, in parallel; `context.jl` checks it); it includes `setup.jl` so it also runs alone.
 - Keep the tests lean: a property checked once per code path, not once per number type.
 - CI has no GPU: run `test/cuda/` locally before pushing any change to `src/` or `ext/`.
 - Code reached only on GPUs or by compiled tapes needs a CPU test that calls it directly (coverage).

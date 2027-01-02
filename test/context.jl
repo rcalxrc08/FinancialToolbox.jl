@@ -54,3 +54,13 @@ using Test
     end
     @test occursin(r"Updated: \d{4}-\d{2}-\d{2}", text) || error("state/STATUS.md has no 'Updated: YYYY-MM-DD' date")
 end
+
+# CI runs the files in parallel jobs: each file must be in one of them, and in one only.
+const CI_WORKFLOW = joinpath(@__DIR__, "..", ".github", "workflows", "CI.yml")
+isfile(CI_WORKFLOW) && @testset "Every file is in one job of CI" begin
+    jobs = match(r"^        files:\n((?:          - .*\n)+)"m, replace(read(CI_WORKFLOW, String), "\r" => ""))
+    names = split(replace(jobs.captures[1], "- " => ""))
+    for file in Main.TEST_FILES
+        @test count(name -> startswith(file, name), names) == 1 || error("$file must be in one line of files in CI.yml")
+    end
+end
