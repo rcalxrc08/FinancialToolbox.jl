@@ -57,6 +57,21 @@ end
     @test_throws DomainError blsimpv(S0, K, r, T, -price, d)
     @test_throws DomainError blkimpv(S0, K, r, T, -price)
     @test_throws DomainError blsimpv(S0, K, r, T, 10 * S0, d)
+    # below the price for a volatility of zero, for a call and a put in the money (#152)
+    for N in (Float64, Float32), (strike, iscall) in ((0.8S0, true), (1.25S0, false))
+        x = N.((S0, strike, r, T))
+        bound = abs(x[1] * exp(-N(d) * x[4]) - x[2] * exp(-x[3] * x[4]))
+        @test_throws DomainError blsimpv(x..., N(0.9) * bound, N(d), iscall)
+        @test_throws DomainError blsimpv(x..., bound * (1 - sqrt(eps(N))), N(d), iscall)
+        @test_throws DomainError blkimpv(x..., N(0.9) * abs(x[1] - x[2]) * exp(-x[3] * x[4]), iscall)
+        @test blsimpv(x..., bound * (1 + sqrt(eps(N))), N(d), iscall) > 0
+        # a price for a small volatility is at the bound, a few ulps below it or above it: no error, and a volatility that gives it back
+        for σ in N.((1e-3, 1e-2, 2e-2))
+            price = blsprice(x..., σ, N(d), iscall)
+            @test blsprice(x..., max(blsimpv(x..., price, N(d), iscall), N(1e-3)), N(d), iscall) ≈ price
+            @test blsimpv.(x[1], [x[2], x[2]], x[3], x[4], price, N(d), iscall) isa Vector{N}
+        end
+    end
     # tolerance and number of iterations
     @test_throws DomainError blsimpv(S0, K, r, T, price, d, true, -1e-12, 1)
     @test_throws DomainError blkimpv(S0, K, r, T, price, true, -1e-12, 1)

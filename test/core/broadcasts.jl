@@ -62,7 +62,7 @@ const n = 101
         @test blsprice.(10, K, 0, 2, σ, 0) ≈ map((k, v) -> blsprice(10, k, 0, 2, v, 0), K, σ) rtol = tol
         # mixed types promote as in the scalar calls
         @test eltype(blsprice.(S0, K, 0.02, M, σ, d)) == typeof(blsprice(S0, K[1], 0.02, M, σ[1], d))
-        @test eltype(blsimpv.(S0, K, r, M, P, 0.01)) == typeof(blsimpv(S0, K[1], r, M, P[1], 0.01))
+        @test eltype(blsimpv.(S0, K, r, M, P, 0.01, flags)) == typeof(blsimpv(S0, K[1], r, M, P[1], 0.01, flags[1]))
     end
 end
 
@@ -83,6 +83,9 @@ end
         @test same_error(() -> blsimpv.(S0, with(K, 5, -one(T)), r, M, P, d), () -> blsimpv(S0, -one(T), r, M, P[5], d))
         @test same_error(() -> blsimpv.(S0, K, r, M, with(P, 9, zero(T)), d), () -> blsimpv(S0, K[9], r, M, zero(T), d))
         @test same_error(() -> blsimpv.(S0, K, r, M, with(P, 9, S0), d), () -> blsimpv(S0, K[9], r, M, S0, d))
+        # a price below the one for a volatility of zero
+        @test same_error(() -> blsimpv.(S0, with(K, 9, T(5)), r, M, with(P, 9, T(4)), d), () -> blsimpv(S0, T(5), r, M, T(4), d))
+        @test same_error(() -> blkimpv.(S0, with(K, 9, T(5)), r, M, with(P, 9, T(4))), () -> blkimpv(S0, T(5), r, M, T(4)))
         @test same_error(() -> blkimpv.(S0, K, r, M, P, false, T(1e-6), 0), () -> blkimpv(S0, K[1], r, M, P[1], false, T(1e-6), 0))
         @test same_error(() -> blsimpv.(S0, K, r, M, P, d, true, -one(T)), () -> blsimpv(S0, K[1], r, M, P[1], d, true, -one(T)))
         # a flag of another type: the MethodError of call_put_sign

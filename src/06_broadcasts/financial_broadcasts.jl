@@ -44,7 +44,9 @@ end
 @inline function blimpv_valid(S0, K, T, price_d, FlagIsCall, xtol, n_iter_max)
     is_flag(FlagIsCall) && xtol isa Real && n_iter_max isa Integer || return false
     valid = clearly_positive(S0) & clearly_positive(K) & clearly_positive(T) & clearly_positive(price_d) & (xtol > 0) & (n_iter_max > 0)
-    return valid & clearly_below(price_d, ifelse(FlagIsCall, S0, K))
+    upper = ifelse(FlagIsCall, S0, K)
+    # half of the margin of the scalar check: a price between the two takes the scalar broadcast
+    return valid & clearly_below(price_d, upper) & (excess_over_lower_bound(S0, K, price_d, FlagIsCall) >= -(price_rounding(price_d) / 2) * upper)
 end
 @inline function blsimpv_valid(S0, K, r, T, Price, d, FlagIsCall = true, xtol = 1, n_iter_max = 4)
     cv = BranchFreeMath.exp(r * T)
