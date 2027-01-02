@@ -18,6 +18,10 @@ permissions:
 concurrency:
   group: ${{ github.event_name == 'pull_request' && github.ref || 'pages' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+env:
+  # The runners have different CPUs, and Julia takes a compiled package from the cache only on a CPU like the one it was compiled on: most jobs compiled every
+  # package again. This target is the same for all of them, with AVX2 and FMA.
+  JULIA_CPU_TARGET: x86-64-v3
 jobs:
   build:
     runs-on: ubuntu-latest
