@@ -46,7 +46,7 @@ for F in (Float64, Float32)
     market = (F(S0), F.(strikes), F(r), F(T))
     SUITE["broadcast"]["blsprice, $F"] = @benchmarkable blsprice.($(market)..., $(F(σ)), $(F(d)))
     SUITE["broadcast"]["blsimpv, $F"] = @benchmarkable blsimpv.($(market)..., $(F.(prices)), $(F(d)))
-    SUITE["broadcast"]["blsimpv in the money, $F"] = @benchmarkable blsimpv.($(market)..., $(F.(prices_in_the_money)), $(F(d)), $(F(0.01)), $in_the_money)
+    SUITE["broadcast"]["blsimpv in the money, $F"] = @benchmarkable blsimpv.($(market)..., $(F.(prices_in_the_money)), $(F(d)), $in_the_money)
 end
 sum_of_prices(σ) = sum(blsprice.(S0, strikes, r, T, σ, d))
 sum_of_implied(prices) = sum(blsimpv.(S0, strikes, r, T, prices, d))
