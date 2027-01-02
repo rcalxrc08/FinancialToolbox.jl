@@ -378,3 +378,14 @@ were set at the same time.
   (and 15% slower with 12: the loop no longer vectorizes, and most of the time is the copy of the partials). On the branch cut of `sqrt` and `log` they stay on the side of the plain numbers; Base's look at the sign of the first partial.
 - **Consequences:** for loops and broadcasts of arrays only, one call costs more than one of Base. Other number types, traced numbers and nested duals included, take Base's functions.
 - **Status:** active
+
+## D-023 (2027-01-02, #152) A price below its lower bound is a `DomainError`
+
+- **Decision:** `blsimpv` and `blkimpv` check the lower bound of the price, its value for a volatility of zero, as they check the upper one. Before,
+  the result was a volatility of 0 without an error. The user's choice.
+- **Margin:** 16 eps of the spot (call) or the strike (put). By rounding `blsprice` is below its own bound for 7 to 10% of random options with many small volatilities,
+  by up to 3 eps, and 6 with `r T = 5`; within the margin the volatility is 0. The vectorized broadcasts take the scalar path from half of it.
+- **Derivatives:** the check is in `check_implied_volatility`, a constant for every back-end (`CHECKS`).
+- **Consequences:** a broadcast with one such quote stops. On CUDA an error inside a kernel is a `KernelException`: FinancialCalibrator checks the bounds before.
+  A `Float32` price of an option deep in the money, passed with `Float64` inputs, can be below the bound by its own rounding.
+- **Status:** active

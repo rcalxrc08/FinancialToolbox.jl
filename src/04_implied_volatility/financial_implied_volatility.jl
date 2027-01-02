@@ -9,9 +9,16 @@ function check_implied_volatility(S0, K, T, price_d, FlagIsCall, xtol, n_iter_ma
     check_positive(n_iter_max, "maximum number of iterations must be positive")
     check_positive(price_d, "Price must be positive")
     # through domain_value, as the other checks: skipped for a traced flag (Reactant)
-    check_positive(ifelse(FlagIsCall, S0, K) - price_d, "Price must be below the spot price (call) or the strike price (put)")
+    upper = ifelse(FlagIsCall, S0, K)
+    check_positive(upper - price_d, "Price must be below the spot price (call) or the strike price (put)")
+    check_positive(excess_over_lower_bound(S0, K, price_d, FlagIsCall) + price_rounding(price_d) * upper, "Price must not be below the discounted value of the spot minus the strike (call) or of the strike minus the spot (put)")
     return
 end
+# The price minus its limit for a volatility of zero, F - K for a call and K - F for a put (negative out of the money, where any positive price is above it).
+@inline excess_over_lower_bound(S0, K, price_d, FlagIsCall) = price_d - ifelse(FlagIsCall, S0 - K, K - S0)
+# The rounding of a price, relative to the spot (call) or the strike (put): a price of blsprice for a small volatility is up to 3 eps below its own limit, and up
+# to 6 eps with r T = 5. Within it the volatility is zero, without an error (D-023).
+@inline price_rounding(price_d) = 16 * eps(typeof(price_d))
 ChainRulesCore.@non_differentiable check_implied_volatility(::Any, ::Any, ::Any, ::Any, ::Any, ::Any, ::Any)
 
 # Complex inputs: blprice(σ) = price has many complex roots σ. This returns the analytic continuation of the
@@ -96,7 +103,8 @@ moneyness, maturity and volatility.
 - `K`: strike price.
 - `r`: continuously compounded zero rate.
 - `T`: time to maturity, in years.
-- `Price`: price of the option.
+- `Price`: price of the option. Must be positive, below the discounted spot (call) or strike (put), and not below the
+  price for a volatility of zero: otherwise no volatility gives it, and the result is a `DomainError`.
 - `d`: continuously compounded dividend yield of the underlying.
 - `FlagIsCall`: `true` for a call, `false` for a put.
 - `xtol`: relative tolerance of the Newton iteration that computes the implied volatility of complex inputs: it stops
@@ -138,7 +146,7 @@ Implied volatility of a European option on a forward in the Black model: the `σ
 - `K`: strike price.
 - `r`: continuously compounded zero rate.
 - `T`: time to maturity, in years.
-- `Price`: price of the option.
+- `Price`: price of the option, between the same bounds as in [`blsimpv`](@ref).
 - `FlagIsCall`: `true` for a call, `false` for a put.
 - `xtol`: relative tolerance of the Newton iteration for complex inputs, not used for the other number types (see
   [`blsimpv`](@ref)). Must be positive. The default is `1e-14`, or `8eps` of the element type when the inputs are in

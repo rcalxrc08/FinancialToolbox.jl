@@ -17,7 +17,7 @@ The implied volatility is defined by an equation. This page says when it exists,
     The derivative is the vega, ``S e^{-dT} \varphi(d_1) \sqrt T > 0``. As ``\sigma \to 0``, ``d_1`` and ``d_2`` tend to ``+\infty`` for ``F > K`` and to ``-\infty`` for ``F < K``, so the price tends to ``e^{-rT} (F - K)^+``. As ``\sigma \to \infty``,
     ``d_1 \to \infty`` and ``d_2 \to -\infty``, so it tends to ``e^{-rT} F``. The put follows from the put-call parity.
 
-[`blsimpv`](@ref) returns zero below the lower bound, and throws a `DomainError` above the upper one.
+[`blsimpv`](@ref) throws a `DomainError` for a price outside of the bounds, and returns zero for one at the lower bound, up to rounding.
 
 ## The solver
 

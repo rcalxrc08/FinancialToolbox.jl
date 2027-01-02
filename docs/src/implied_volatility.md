@@ -35,15 +35,17 @@ blsimpv.(S, strikes, r, T, quotes, d, is_call)
 
 The price of a call has an implied volatility when it is between two bounds, ``e^{-rT} (F - K)^+ < V < e^{-rT} F``, with ``F`` the forward ([proof](implied_volatility_theory.md#Existence)). Quotes outside of them exist, when they are old or wide:
 
-- **Below the lower bound the result is zero**, without an error. Look for zeros, and remove those quotes
-- **Above the upper bound, or with a price that is not positive**, you get a `DomainError`. In a broadcast it stops the whole call, so remove those quotes first
-
-This is the lower bound of a call, and the result for a price below it:
+`blsimpv` throws a `DomainError` for them. In a broadcast the error stops the whole call, so remove those quotes first. For calls:
 
 ```@example impv
-lower_bound = S * exp(-d * T) - 80.0 * exp(-r * T)
-lower_bound, blsimpv(S, 80.0, r, T, 15.0, d)
+call_strikes = [80.0, 90.0, 100.0]
+call_quotes = [15.0, 13.1, 8.4]   # the first is too low
+discounted_spot, discounted_strikes = S * exp(-d * T), call_strikes .* exp(-r * T)
+has_volatility = max.(discounted_spot .- discounted_strikes, 0) .< call_quotes .< discounted_spot
+blsimpv.(S, call_strikes[has_volatility], r, T, call_quotes[has_volatility], d)
 ```
+
+A price that is at the lower bound but for rounding has a volatility of zero, without an error.
 
 ## How accurate it is
 
