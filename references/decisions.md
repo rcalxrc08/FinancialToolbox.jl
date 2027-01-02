@@ -389,3 +389,10 @@ were set at the same time.
 - **Consequences:** a broadcast with one such quote stops. On CUDA an error inside a kernel is a `KernelException`: FinancialCalibrator checks the bounds before.
   A `Float32` price of an option deep in the money, passed with `Float64` inputs, can be below the bound by its own rounding.
 - **Status:** active
+
+## D-024 (2027-01-02) The benchmark suite has a row for each path, and none of a few nanoseconds
+
+- **Decision:** a scalar function is timed on 1000 options one by one, a gradient on one call for each back-end, Enzyme and ForwardDiff included. New: implied volatilities in the money, ForwardDiff's numbers in the broadcasts, the functions of `BranchFreeMath`, which
+  FinancialFFT and FinancialMonteCarlo call in their loops. Gone: `Float16`, and each broadcast again with the vectorization off.
+- **Why:** 37 of the 47 rows always moved together on the past pull requests, and single calls of 20 to 30 ns moved by 15% without a change in the code. A change of `BranchFreeMath` was not measured at all.
+- **Status:** active

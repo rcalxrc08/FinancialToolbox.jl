@@ -6,7 +6,7 @@ The suite that AirspeedVelocity.jl compares on every pull request, on x64 and ar
 
 | Load | Why |
 |:--|:--|
-| `benchmarks.jl` | the suite: scalar calls in Float64, Float32, Float16, DualNumbers; Zygote, Mooncake and ReverseDiff gradients of `blsprice`, `blsvega`, `blsimpv`, `blsdownout`; a smile of 1000 options (`blsimpv` broadcasts and gradients), a strip of 1000 strikes (`blsprice` broadcasts and gradients); for these two, each benchmark again as `"<input>, scalar path"`, with `FinancialToolbox.VECTORIZED_BROADCASTS[]` off during its samples; 1000 score weights `exp(x - innermost_value(x))` (`PrimalValues` on floats, D-016) |
+| `benchmarks.jl` | `SUITE`, in `Float64` and `Float32`: 1000 scalar calls one by one (the scalar path), one call with its gradient for every back-end, the vectorized broadcasts of 1000 options (out of and in the money) with their gradients, the loops on `BranchFreeMath` that FinancialFFT and FinancialMonteCarlo run, 1000 score weights `exp(x - innermost_value(x))` (D-016) |
 | `Project.toml` | the environment of the suite |
 | `gpu/run.jl` | the GPU vs CPU table of `docs/src/gpu.md` |
 | `simd/run.jl` | vectorized broadcasts on the CPU (stage 06) and `BranchFreeMath` (stage 00), its own environment, not in the suite: accuracy and timings of the branch-free functions against Base and SpecialFunctions, broadcasts with the branch-free and the scalar element functions, the width of each loop |
@@ -25,6 +25,8 @@ The suite that AirspeedVelocity.jl compares on every pull request, on x64 and ar
 - **A ratio beyond 20%** is measured again before it is believed: a version is one process on a shared runner, and processes differ by up to a third on
   the same code (rcalxrc08/FinancialFFT.jl#162). A wide ± is noise by itself (2.01 ± 2.7 on the same code, FinancialClosedForms.jl#13). Locally `ab_bench.py` of the kaimon-workflow tools runs the same suite, or a part of it, on
   two versions in alternating fresh processes.
+- **A row has a reason** (D-024): it measures a path of the package that no other row measures, or a use in a package that depends on this one. At least about a microsecond: of a single call of some nanoseconds the clock decides the time. A new row
+  replaces one that always moved with another: `bench_history.py` of the kaimon-workflow tools reads the comments of the past pull requests.
 - On a breaking release keep the previous version in the package's own `[compat]` of `Project.toml` here: AirspeedVelocity installs both versions in it.
 - Zygote benchmarks: interpolated non-constant arguments, no `$(args)...` splat (`references/performance.md`).
 - A change to a hot path is timed before and after (old commit in a `git worktree`, fresh processes).
